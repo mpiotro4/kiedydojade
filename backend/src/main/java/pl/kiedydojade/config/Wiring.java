@@ -23,7 +23,7 @@ class Wiring {
 
     @Bean
     TimetableSource timetableSource(KiedyProperties p) {
-        return new GtfsTimetableSource(p.gtfsDir(), p.lines());
+        return new GtfsTimetableSource(java.nio.file.Path.of(p.gtfsDir()), p.lines());
     }
 
     @Bean

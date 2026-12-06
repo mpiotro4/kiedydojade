@@ -51,16 +51,18 @@ class JdbcObservationStoreTest {
     @Test
     void savesObservationsOnceAndAnswersTheAgreementQuery() {
         var store = new JdbcObservationStore(jdbc);
+        assertThat(observations).hasSize(45);
         store.save(observations);
         store.save(observations);   // the same vehicle and GPS time again: ignored
+        // 45 observations, but bus 1918 repeats one GPS reading (a gps_jump) with the same GPS time: stored once
 
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM positions", Integer.class)).isEqualTo(45);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM positions", Integer.class)).isEqualTo(44);
         assertThat(jdbc.queryForObject("SELECT COUNT(DISTINCT matcher_version) FROM positions", Integer.class)).isEqualTo(1);
         // the point is stored as lon/lat in WGS 84
         assertThat(jdbc.queryForObject("SELECT ST_SRID(geom) FROM positions LIMIT 1", Integer.class)).isEqualTo(4326);
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM positions WHERE ST_Y(geom) BETWEEN 52 AND 53 AND ST_X(geom) BETWEEN 20 AND 22",
-                Integer.class)).isEqualTo(45);
+                Integer.class)).isEqualTo(44);
 
         var stats = store.agreement(null);
         // as in the Python reference: 43 matched readings with a GTFS-RT trip, 2 of them disagree (bus 1918)
@@ -70,7 +72,7 @@ class JdbcObservationStoreTest {
         assertThat(stats.mismatches()).hasSize(1);
         assertThat(stats.mismatches().getFirst().vehicle()).isEqualTo("1918");
         assertThat(stats.filterCounts()).extracting(c -> c.filterStatus() + ":" + c.n())
-                .containsExactlyInAnyOrder("ok:43", "gps_jump:2");
+                .containsExactlyInAnyOrder("ok:43", "gps_jump:1");
 
         assertThat(store.agreement(Instant.parse("2030-01-01T00:00:00Z")).counts().total()).isZero();
     }

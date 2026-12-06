@@ -1,6 +1,5 @@
 package pl.kiedydojade.config;
 
-import java.nio.file.Path;
 import java.time.Duration;
 import java.time.LocalTime;
 import java.util.List;
@@ -18,7 +17,7 @@ public record KiedyProperties(
         String ztmApiUrl,
         String ztmApiKey,
         String gtfsRtUrl,                 // used only to cross-check our matching
-        Path gtfsDir,
+        String gtfsDir,
         Filters filters,
         Matching matching,
         Basemap basemap) {
