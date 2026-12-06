@@ -71,7 +71,8 @@ class LiveService:
     def snapshot(self) -> dict:
         with self.lock:
             if self.proc:
-                snap = presenter.live_snapshot(self.proc.views, self.cfg.lines, now_utc(), self.cfg.max_age_s * 2)
+                snap = presenter.live_snapshot(self.proc.views, self.cfg.lines, now_utc(), self.cfg.max_age_s * 2,
+                                              self.proc.timetable.shapes)
             else:
                 snap = {"vehicles": [], "unmatched": []}
         snap.update(last_poll=f"{to_local(self.last_poll):%H:%M:%S}" if self.last_poll else None,
@@ -80,7 +81,13 @@ class LiveService:
 
     def vehicle_detail(self, vehicle: str) -> dict | None:
         with self.lock:
-            return presenter.vehicle_detail(self.proc.trackers.get(vehicle) if self.proc else None)
+            if not self.proc:
+                return None
+            return presenter.vehicle_detail(self.proc.trackers.get(vehicle), self.proc.timetable.shapes)
+
+    def routes(self) -> dict:
+        with self.lock:
+            return presenter.route_shapes(self.proc.timetable) if self.proc else {"routes": []}
 
     def agreement(self, since: str | None) -> dict:
         with self.lock:

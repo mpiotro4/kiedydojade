@@ -56,8 +56,17 @@ class Polyline:
                 best = Projection(d, a0 + f * (a1 - a0))
         return best
 
+    def latlons(self) -> list[tuple[float, float]]:
+        return [xy_to_latlon(x, y) for x, y in self.xy]
+
+    def bearing_at(self, along_m: float, span_m: float = 15.0) -> float:
+        """Direction of travel at a point along the line, degrees clockwise from north."""
+        x0, y0 = self.point_at(max(0.0, along_m - span_m))
+        x1, y1 = self.point_at(min(self.length_m, along_m + span_m))
+        return math.degrees(math.atan2(x1 - x0, y1 - y0)) % 360
+
     def point_at(self, along_m: float) -> tuple[float, float]:
-        """(x, y) at a given distance along; used in tests."""
+        """(x, y) at a given distance along."""
         i = max(0, min(bisect_right(self.along, along_m) - 1, len(self.along) - 2))
         a0, a1 = self.along[i], self.along[i + 1]
         f = 0.0 if a1 == a0 else (along_m - a0) / (a1 - a0)

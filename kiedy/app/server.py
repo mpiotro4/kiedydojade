@@ -32,4 +32,4 @@ async def lifespan(_: FastAPI):
     stop.set()
 
 
-app = create_app(service, lifespan)
+app = create_app(service, cfg.basemap, lifespan)

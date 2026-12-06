@@ -4,16 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kiedy dojadę – na żywo</title>
+<link rel="icon" type="image/png" href="/static/favicon.png">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
-  :root { --early:#2b6cb0; --ok:#2f855a; --d1:#d69e2e; --d3:#dd6b20; --d6:#c53030; --unk:#718096; }
+  :root { --early:#2b6cb0; --ok:#2f855a; --d1:#d69e2e; --d3:#dd6b20; --d6:#c53030; --unk:#718096;
+          --dir0:#6d28d9; --dir1:#0891b2; }
   body { font: 14px/1.4 system-ui, sans-serif; margin: 0; color: #1a202c; background: #fff; }
-  header { padding: 10px 16px; display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; border-bottom: 1px solid #e2e8f0; }
+  header { padding: 6px 16px; display: flex; gap: 8px 16px; align-items: center; flex-wrap: wrap; border-bottom: 1px solid #e2e8f0; }
+  header .logo { height: 64px; width: auto; display: block; }
   header h1 { font-size: 18px; margin: 0; }
   header .meta { color: #4a5568; }
   header .err { color: var(--d6); }
-  #map { height: 55vh; }
+  #map { height: 62vh; min-height: 320px; background: #f2f2f0; }
+  /* the basemap stays in the background, the route and buses on top */
+  #map .leaflet-tile-pane { filter: grayscale(1) opacity(.85); }
+  #map.dimmed .leaflet-tile-pane { filter: grayscale(1) contrast(.75) brightness(1.12) opacity(.55); }
+  .bus { filter: drop-shadow(0 1px 2px rgba(0,0,0,.45)); }
+  .bus svg { display: block; overflow: visible; }
+  .swatch { display: inline-block; width: 22px; height: 6px; border-radius: 3px; margin-right: 5px; vertical-align: 2px; }
   .legend { display: flex; gap: 12px; flex-wrap: wrap; padding: 8px 16px; font-size: 13px; }
   .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
   main { padding: 0 16px 24px; }
@@ -32,12 +41,14 @@
 </head>
 <body>
 <header>
+  <img class="logo" src="/static/logo.png" alt="Kiedy dojadę?" width="62" height="64">
   <h1>Opóźnienia na żywo</h1>
   <span class="meta" id="meta"></span>
   <span class="err" id="err"></span>
   <a href="/agreement">zgodność z GTFS-RT →</a>
 </header>
 <div id="map"></div>
+<div class="legend" id="routes-legend"></div>
 <div class="legend">
   <span><span class="dot" style="background:var(--early)"></span>przed czasem (≥1 min)</span>
   <span><span class="dot" style="background:var(--ok)"></span>na czas (&lt;1 min)</span>
@@ -45,7 +56,7 @@
   <span><span class="dot" style="background:var(--d3)"></span>3–6 min</span>
   <span><span class="dot" style="background:var(--d6)"></span>&gt;6 min</span>
   <span><span class="dot" style="background:var(--unk)"></span>brak danych / niedopasowany</span>
-  <span class="muted">obwódka przerywana = kierunek niepotwierdzony</span>
+  <span class="muted">strzałka = kierunek jazdy · liczba = opóźnienie w min · obwódka przerywana = kierunek niepotwierdzony</span>
 </div>
 <main>
   <h2>Pojazdy dopasowane do kursu</h2>
@@ -69,11 +80,50 @@ const fmtDelay = d => d == null ? '–' : (d > 0 ? '+' : '') + d.toFixed(1) + ' 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const shortTrip = id => id ? id.split(':').slice(3).join(':') : '–';
 
-const map = L.map('map').setView([52.30, 21.02], 12);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-  { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map);
-const layer = L.layerGroup().addTo(map);
-let fitted = false, selected = null;
+const map = L.map('map', { zoomSnap: 0.25 }).setView([52.30, 21.02], 12);
+// basemap from config.yaml: CARTO Positron with CARTO_API_KEY, otherwise OSM shown dimmed
+fetch('/api/map').then(r => r.json()).then(b => {
+  L.tileLayer(b.url, { maxZoom: 19, subdomains: b.subdomains, attribution: b.attribution }).addTo(map);
+  document.getElementById('map').classList.toggle('dimmed', b.dimmed);
+});
+map.createPane('stops').style.zIndex = 450;   // above route lines, below buses
+const routeLayer = L.layerGroup().addTo(map);     // all routes, faint: context only
+const selLayer = L.layerGroup().addTo(map);       // the selected bus's trip: route and stops
+const layer = L.layerGroup().addTo(map);          // buses
+let selected = null;
+
+const dirColor = i => css(+i % 2 ? '--dir1' : '--dir0');
+const textOn = d => d != null && d >= 1 && d < 3 ? '#1a202c' : '#fff';   // dark text on yellow
+
+// A bus: circle in the delay colour with an arrowhead pointing in the direction of travel.
+function busIcon(v, isSelected) {
+  const fill = color(v.delay_min), dash = v.status === 'tentative' ? 'stroke-dasharray="7 4"' : '';
+  const ring = isSelected ? '<circle cx="20" cy="20" r="17" fill="none" stroke="#1a202c" stroke-width="3"/>' : '';
+  const label = v.delay_min == null ? '?' : (v.delay_min > 0 ? '+' : '') + Math.round(v.delay_min);
+  const arrow = v.bearing == null ? '' :
+    `<g transform="rotate(${v.bearing} 20 20)"><path d="M20 -2 L29 12 L11 12 Z" fill="${fill}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></g>`;
+  return L.divIcon({ className: 'bus', iconSize: [40, 40], iconAnchor: [20, 20], html:
+    `<svg width="40" height="40" viewBox="0 0 40 40">${ring}${arrow}
+       <circle cx="20" cy="20" r="12.5" fill="${fill}" stroke="#fff" stroke-width="2.5" ${dash}/>
+       <text x="20" y="24.2" text-anchor="middle" font-size="11.5" font-weight="700"
+             font-family="system-ui, sans-serif" fill="${textOn(v.delay_min)}">${label}</text></svg>` });
+}
+
+async function loadRoutes() {
+  let data;
+  try { data = await (await fetch('/api/routes')).json(); } catch (e) { data = { routes: [] }; }
+  if (!data.routes.length) { setTimeout(loadRoutes, 3000); return; }  // timetable still loading
+  routeLayer.clearLayers();
+  const bounds = L.latLngBounds([]);
+  data.routes.forEach((r, i) => {
+    routeLayer.addLayer(L.polyline(r.points, { color: dirColor(i), weight: 3, opacity: .35, interactive: false }));
+    bounds.extend(r.points);
+  });
+  map.fitBounds(bounds, { padding: [40, 40] });
+  document.getElementById('routes-legend').innerHTML = data.routes.map((r, i) =>
+    `<span><span class="swatch" style="background:${dirColor(i)}"></span>linia ${esc(r.line)} → ${esc(r.headsign)}</span>`
+  ).join('') + '<span class="muted">kliknij autobus, aby pokazać trasę jego kursu z przystankami (nazwa po najechaniu)</span>';
+}
 
 async function refresh() {
   try {
@@ -82,20 +132,20 @@ async function refresh() {
       `linie: ${(s.lines||[]).join(', ')} · ostatnie odpytanie: ${s.last_poll ?? '–'}`;
     document.getElementById('err').textContent = s.last_error ? `błąd: ${s.last_error}` : '';
     layer.clearLayers();
-    const pts = [];
-    for (const v of s.vehicles) {
-      const m = L.circleMarker([v.lat, v.lon], { radius: 9, color: '#1a202c', weight: 2,
-        dashArray: v.status === 'tentative' ? '3 3' : null, fillColor: color(v.delay_min), fillOpacity: .9 });
-      m.bindTooltip(`${v.line} → ${esc(v.direction)} · bryg. ${v.brigade} · ${fmtDelay(v.delay_min)}`);
-      m.on('click', () => showDetail(v.vehicle));
-      layer.addLayer(m); pts.push([v.lat, v.lon]);
-    }
     for (const v of s.unmatched) {
-      layer.addLayer(L.circleMarker([v.lat, v.lon], { radius: 7, color: css('--unk'), weight: 2, fillOpacity: .3 })
-        .bindTooltip(`${v.line} bryg. ${v.brigade}: ${esc(v.reason)}`));
-      pts.push([v.lat, v.lon]);
+      layer.addLayer(L.circleMarker([v.lat, v.lon], { radius: 8, color: '#fff', weight: 2,
+          fillColor: css('--unk'), fillOpacity: .8 })
+        .bindTooltip(`${esc(v.line)} bryg. ${esc(v.brigade)} (${esc(v.vehicle)}): niedopasowany – ${esc(v.reason)}`));
     }
-    if (!fitted && pts.length) { map.fitBounds(pts, { padding: [30, 30] }); fitted = true; }
+    for (const v of s.vehicles) {
+      const m = L.marker([v.lat, v.lon], { icon: busIcon(v, v.vehicle === selected),
+                                            zIndexOffset: v.vehicle === selected ? 2000 : 1000 });
+      m.bindTooltip(`${esc(v.line)} → ${esc(v.direction)} · bryg. ${esc(v.brigade)} · ${esc(v.vehicle)}<br>`
+        + `${fmtDelay(v.delay_min)}${v.last_stop ? ' · ' + esc(v.last_stop) : ' · ' + esc(v.delay_note)}`,
+        { direction: 'top', offset: [0, -16] });
+      m.on('click', e => { L.DomEvent.stopPropagation(e); select(v.vehicle); });
+      layer.addLayer(m);
+    }
 
     document.querySelector('#tbl tbody').innerHTML = s.vehicles.map(v => `
       <tr class="row ${v.status === 'tentative' ? 'tent' : ''}" data-v="${esc(v.vehicle)}" title="${esc(v.note)}">
@@ -108,7 +158,7 @@ async function refresh() {
         <td>${v.age_s} s</td><td>${esc(shortTrip(v.trip_id))}</td>
         <td>${v.rt_agrees == null ? '<span class="muted">brak</span>' : v.rt_agrees ? '✓' : '✗ ' + esc(shortTrip(v.rt_trip_id))}</td>
       </tr>`).join('') || '<tr><td colspan="11" class="muted">brak pojazdów</td></tr>';
-    document.querySelectorAll('#tbl tr.row').forEach(tr => tr.onclick = () => showDetail(tr.dataset.v));
+    document.querySelectorAll('#tbl tr.row').forEach(tr => tr.onclick = () => select(tr.dataset.v));
 
     document.querySelector('#unm tbody').innerHTML = s.unmatched.map(v => `
       <tr><td>${esc(v.line)}</td><td>${esc(v.brigade)}</td><td>${esc(v.vehicle)}</td><td>${esc(v.reason)}</td>
@@ -120,12 +170,53 @@ async function refresh() {
   }
 }
 
-async function showDetail(vehicle, quiet) {
+function select(vehicle) {
   selected = vehicle;
+  showDetail(vehicle);
+  refresh();                       // redraw markers with the selection ring
+}
+
+function clearSelection() {
+  selected = null;
+  selLayer.clearLayers();
+  routeLayer.eachLayer(l => l.setStyle({ opacity: .35 }));
+  document.getElementById('detail').innerHTML = '';
+  refresh();
+}
+map.on('click', () => { if (selected) clearSelection(); });
+
+// Only the selected bus's trip is drawn bold, with its stops; the other routes are hidden.
+function drawSelectedRoute(d) {
+  selLayer.clearLayers();
+  routeLayer.eachLayer(l => l.setStyle({ opacity: 0 }));
+  if (!d.points.length) return;
+  const c = dirColor(d.direction_id);
+  selLayer.addLayer(L.polyline(d.points, { color: '#fff', weight: 12, opacity: .9, interactive: false }));
+  selLayer.addLayer(L.polyline(d.points, { color: c, weight: 7, opacity: .95, lineJoin: 'round', interactive: false }));
+  for (const s of d.stops) {
+    const passed = s.delay_min != null;
+    selLayer.addLayer(L.circleMarker([s.lat, s.lon], { pane: 'stops', radius: 4.5, color: c, weight: 2,
+        fillColor: passed ? color(s.delay_min) : '#fff', fillOpacity: 1 })
+      .bindTooltip(`<b>${esc(s.name)}</b>${s.request_stop ? ' <span class="muted">(na żądanie)</span>' : ''}<br>`
+        + `rozkład ${s.scheduled}` + (passed ? ` · odjazd ${s.actual} (${fmtDelay(s.delay_min)})` : ''),
+        { direction: 'top', offset: [0, -4] })
+      .on('click', L.DomEvent.stopPropagation));  // clicking a stop keeps the selection
+  }
+}
+
+async function showDetail(vehicle, quiet) {
   const r = await fetch('/api/vehicle/' + encodeURIComponent(vehicle));
+  if (vehicle !== selected) return;  // selection changed while loading
   const el = document.getElementById('detail');
-  if (!r.ok) { if (!quiet) el.innerHTML = '<p class="muted">Pojazd nie jest dopasowany do kursu.</p>'; return; }
+  if (!r.ok) {
+    selLayer.clearLayers();
+    routeLayer.eachLayer(l => l.setStyle({ opacity: .35 }));
+    if (!quiet) el.innerHTML = '<p class="muted">Pojazd nie jest dopasowany do kursu.</p>';
+    return;
+  }
   const d = await r.json();
+  if (vehicle !== selected) return;
+  drawSelectedRoute(d);
   el.innerHTML = `<h2>Pojazd ${esc(vehicle)} · bryg. ${esc(d.brigade)} → ${esc(d.direction)}
       <span class="muted">(${esc(d.trip_id)})</span> <a href="#" id="close">zamknij</a></h2>
     <div class="scroll"><table><thead><tr><th>#</th><th>Przystanek</th><th>Rozkład</th><th>Rzecz.</th><th>Metoda</th><th>Opóźnienie</th></tr></thead><tbody>
@@ -133,9 +224,10 @@ async function showDetail(vehicle, quiet) {
       <td>${s.scheduled}</td><td>${s.actual ?? ''}</td><td class="muted">${s.method ?? ''}</td>
       <td class="delay" style="color:${s.delay_min == null ? 'inherit' : color(s.delay_min)}">${s.delay_min == null ? '' : fmtDelay(s.delay_min)}</td></tr>`).join('')}
     </tbody></table></div>`;
-  document.getElementById('close').onclick = e => { e.preventDefault(); selected = null; el.innerHTML = ''; };
+  document.getElementById('close').onclick = e => { e.preventDefault(); clearSelection(); };
 }
 
+loadRoutes();
 refresh();
 setInterval(refresh, 10000);
 </script>

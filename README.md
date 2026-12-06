@@ -8,6 +8,7 @@ Stan: **etap 1** (opóźnienia na żywo) + zapis pozycji z porównaniem do GTFS-
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 export ZTM_API_KEY=...            # albo wpis ZTM_API_KEY=... w pliku .env (nie jest commitowany)
+export CARTO_API_KEY=...          # opcjonalnie: podkład CARTO Positron; bez klucza przygaszony OSM
 .venv/bin/uvicorn kiedy.app.server:app --port 8134
 ```
 
@@ -19,6 +20,11 @@ Dane, których nie ma w repozytorium (`data/` jest w `.gitignore`):
 - `data/gtfs/` – rozpakowany GTFS Warszawy z https://mkuran.pl/gtfs/warsaw.zip (aktualizowany co noc).
 - `data/cache/` – wycinek rozkładu dla naszych linii na dany dzień (tworzony automatycznie, ~3 s).
 - `data/kiedy.db` – SQLite z zapisanymi pozycjami.
+
+Podkład mapy: CARTO od 2026-09-25 wydaje kafelki rastrowe tylko z kluczem (darmowy:
+https://carto.com/basemaps/apikey, do 5 mln kafelków/mies. niekomercyjnie). Klucz trafia do przeglądarki,
+więc w panelu CARTO ogranicz go do swoich hostów. Bez klucza strona używa kafelków OpenStreetMap
+w szarości i przygaszonych. Adresy podkładów i atrybucje są w `config.yaml` (`mapa`).
 
 Konfiguracja: [config.yaml](config.yaml) (linie, interwał, filtry, progi dopasowania). Nic nie jest zaszyte w kodzie.
 

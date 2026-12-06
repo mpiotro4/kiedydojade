@@ -29,3 +29,17 @@ dopasowanie:
 przystanki:
   promien_m: 50                   # a vehicle within this distance (along the route) is "at" the stop
   promien_petli_m: 200            # at the last stop: buses park in layover bays short of the stop point
+
+mapa:
+  # CARTO Positron. Since 2026-09-25 CARTO serves raster tiles only with a key: free from
+  # https://carto.com/basemaps/apikey, put it in the CARTO_API_KEY env var or .env.
+  # The key is used by the browser (it is visible in the page); restrict it to your hosts in CARTO's dashboard.
+  podklad:
+    url: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png?key={key}"
+    subdomeny: "abcd"
+    atrybucja: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+  # used when CARTO_API_KEY is not set; shown grey and faded so the route stays on top
+  podklad_bez_klucza:
+    url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+    subdomeny: ""
+    atrybucja: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'

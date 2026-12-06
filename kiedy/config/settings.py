@@ -30,6 +30,7 @@ class Config:
     max_speed_kmh: float
     tracker: TrackerConfig
     api_key: str
+    basemap: dict  # for the page: url, subdomains, attribution, dimmed
 
     def collecting_now(self, now: datetime) -> bool:
         if not self.hours:
@@ -56,4 +57,11 @@ def load(path: str | Path = ROOT / "config.yaml") -> Config:
                               post_min=m["okno_po_kursie_min"], min_move_m=m["min_ruch_kierunek_m"],
                               radius_m=p["promien_m"], terminus_radius_m=p["promien_petli_m"]),
         api_key=os.environ.get("ZTM_API_KEY", ""),
+        basemap=_basemap(c["mapa"], os.environ.get("CARTO_API_KEY", "").strip()),
     )
+
+
+def _basemap(m: dict, carto_key: str) -> dict:
+    b = m["podklad"] if carto_key else m["podklad_bez_klucza"]
+    return {"url": b["url"].replace("{key}", carto_key), "subdomains": b.get("subdomeny") or "abc",
+            "attribution": b["atrybucja"], "dimmed": not carto_key}

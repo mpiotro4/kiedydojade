@@ -1,15 +1,19 @@
 """Turn pipeline state into the JSON the pages read (local times, rounding, field names)."""
 from __future__ import annotations
 
+from collections import Counter
 from datetime import datetime
 
 from ...core.pipeline import VehicleView
 from ...core.tracker import VehicleTracker
+from ...model.geometry import Polyline
 from ...model.time import to_local
+from ...model.timetable import Timetable
 from ...model.tracking import UNMATCHED
 
 
-def live_snapshot(views: dict[str, VehicleView], lines: list[str], now: datetime, max_age_s: float) -> dict:
+def live_snapshot(views: dict[str, VehicleView], lines: list[str], now: datetime, max_age_s: float,
+                  shapes: dict[str, Polyline] | None = None) -> dict:
     matched, unmatched = [], []
     for v in sorted(views.values(), key=lambda v: (v.reading.line, v.reading.brigade.zfill(4))):
         r, st = v.reading, v.status
@@ -23,6 +27,7 @@ def live_snapshot(views: dict[str, VehicleView], lines: list[str], now: datetime
             unmatched.append({**base, "reason": st.reason})
             continue
         lp = st.last_passage
+        shape = (shapes or {}).get(st.trip.shape_id)
         matched.append({
             **base, "status": st.status, "note": st.reason, "trip_id": st.trip.trip_id,
             "direction": st.trip.headsign, "variant": st.trip.variant,
@@ -35,20 +40,48 @@ def live_snapshot(views: dict[str, VehicleView], lines: list[str], now: datetime
             "delay_note": st.delay_note,
             "rt_agrees": (v.rt.trip_id == st.trip.trip_id) if v.rt else None,
             "dist_from_route_m": round(st.dist_m),
+            "direction_id": st.trip.direction_id,
+            "bearing": round(shape.bearing_at(st.along_m)) if shape and st.along_m is not None else None,
         })
     return {"now": f"{to_local(now):%Y-%m-%d %H:%M:%S}", "lines": lines,
             "vehicles": matched, "unmatched": unmatched}
 
 
-def vehicle_detail(tr: VehicleTracker | None) -> dict | None:
+def vehicle_detail(tr: VehicleTracker | None, shapes: dict[str, Polyline] | None = None) -> dict | None:
+    """The bus's current trip: stops with scheduled/actual times, and its route shape for the map."""
     if not tr or not tr.trip:
         return None
     t = tr.trip
     passed = {p.index: p for p in tr.passages}
-    return {"trip_id": t.trip_id, "direction": t.headsign, "brigade": t.brigade, "stops": [
-        {"seq": s.seq, "name": s.name, "request_stop": s.request_stop,
+    shape = (shapes or {}).get(t.shape_id)
+    return {"trip_id": t.trip_id, "line": t.line, "direction": t.headsign, "direction_id": t.direction_id,
+            "brigade": t.brigade,
+            "points": [[round(lat, 6), round(lon, 6)] for lat, lon in shape.latlons()] if shape else [],
+            "stops": [
+        {"seq": s.seq, "name": s.name, "request_stop": s.request_stop, "lat": s.lat, "lon": s.lon,
          "scheduled": f"{to_local(s.dep):%H:%M}",
          "actual": f"{to_local(passed[i].actual):%H:%M:%S}" if i in passed else None,
          "method": passed[i].method if i in passed else None,
          "delay_min": round(passed[i].delay_min, 1) if i in passed else None}
         for i, s in enumerate(t.stops)]}
+
+
+def route_shapes(tt: Timetable) -> dict:
+    """One route per line and direction: the shape most trips use, with its stops.
+    Short or depot variants are left out; they mostly overlap the main route anyway."""
+    groups: dict[tuple[str, str], list] = {}
+    for t in tt.trips.values():
+        groups.setdefault((t.line, t.direction_id), []).append(t)
+    routes = []
+    for (line, direction_id), trips in sorted(groups.items()):
+        shape_id = max(Counter(t.shape_id for t in trips).items(),
+                       key=lambda kv: (kv[1], tt.shapes[kv[0]].length_m))[0]
+        main = [t for t in trips if t.shape_id == shape_id]
+        headsign = Counter(t.headsign for t in main).most_common(1)[0][0]
+        stops = main[0].stops
+        routes.append({
+            "line": line, "direction_id": direction_id, "headsign": headsign,
+            "points": [[round(lat, 6), round(lon, 6)] for lat, lon in tt.shapes[shape_id].latlons()],
+            "stops": [{"name": s.name, "lat": s.lat, "lon": s.lon, "request_stop": s.request_stop} for s in stops],
+        })
+    return {"routes": routes}
