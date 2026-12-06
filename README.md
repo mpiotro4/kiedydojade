@@ -70,7 +70,8 @@ Konwersja tylko na brzegach, w adapterach ([kiedy/adapter/ztm_api.py](kiedy/adap
 
 ## Jak liczone jest opóźnienie
 
-[kiedy/core/tracker.py](kiedy/core/tracker.py), osobny stan dla każdego pojazdu:
+Osobny stan dla każdego pojazdu ([kiedy/core/tracker.py](kiedy/core/tracker.py)); każdy krok w osobnym module:
+[candidates.py](kiedy/core/candidates.py), [trip_choice.py](kiedy/core/trip_choice.py), [passages.py](kiedy/core/passages.py), [status.py](kiedy/core/status.py).
 
 1. **Dopasowanie do kursu.** Linia + brygada → kursy tej brygady → te, których okno czasowe obejmuje teraz
    (20 min przed pierwszym odjazdem, 40 min po ostatnim przyjeździe; plus najbliższy kurs, jeśli autobus

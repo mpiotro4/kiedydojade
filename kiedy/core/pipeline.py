@@ -12,7 +12,8 @@ from ..model.timetable import Timetable
 from ..model.tracking import DUPLICATE, OK, Observation, Status
 from ..model.vehicle import Reading, RtVehicle
 from .filters import ReadingFilter
-from .tracker import TrackerConfig, VehicleTracker
+from .track import TrackerConfig
+from .tracker import VehicleTracker
 
 
 @dataclass

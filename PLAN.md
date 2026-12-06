@@ -29,8 +29,8 @@ Cel: wyraźne warstwy. Zależności tylko do środka: `model` ← `core` ← `ad
 
 Kolejność, testy zielone po każdym kroku:
 
-1. Przeniesienie kodu do warstw bez zmiany zachowania (pipeline zwraca typowane obserwacje zamiast wierszy SQL, formatowanie dla strony w adapterze WWW).
-2. Podział `VehicleTracker.update()` na: kandydaci, wybór kursu (lepkość, przekazanie, cofanie), przejazdy przez przystanki, status.
+1. ✅ (`9355f87`) Przeniesienie kodu do warstw bez zmiany zachowania (pipeline zwraca typowane obserwacje zamiast wierszy SQL, formatowanie dla strony w adapterze WWW).
+2. ✅ Podział `VehicleTracker.update()` (moduły `candidates`, `trip_choice`, `passages`, `status`; wynik replay identyczny odczyt po odczycie) na: kandydaci, wybór kursu (lepkość, przekazanie, cofanie), przejazdy przez przystanki, status.
 3. Opcjonalnie: core zwraca kody powodów, polskie teksty powstają w adapterze WWW.
 
 ## Cel

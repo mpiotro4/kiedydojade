@@ -10,7 +10,7 @@ import yaml
 from dotenv import load_dotenv
 
 from ..core.filters import ReadingFilter
-from ..core.tracker import TrackerConfig
+from ..core.track import TrackerConfig
 from ..model.time import to_local
 
 ROOT = Path(__file__).resolve().parents[2]

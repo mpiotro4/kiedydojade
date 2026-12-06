@@ -6,7 +6,8 @@ from pathlib import Path
 import pytest
 
 from kiedy.adapter.gtfs_feed import build_timetable
-from kiedy.core.tracker import TrackerConfig, VehicleTracker
+from kiedy.core.track import TrackerConfig
+from kiedy.core.tracker import VehicleTracker
 from kiedy.model.geometry import Polyline, to_xy, xy_to_latlon
 from kiedy.model.time import UTC
 from kiedy.model.timetable import StopTime, Timetable, Trip
