@@ -1,0 +1,153 @@
+package pl.kiedydojade.domain.tracking;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import pl.kiedydojade.domain.model.Passage;
+import pl.kiedydojade.domain.model.Projection;
+import pl.kiedydojade.domain.model.Reading;
+import pl.kiedydojade.domain.model.Status;
+import pl.kiedydojade.domain.model.Timetable;
+import pl.kiedydojade.domain.model.Times;
+import pl.kiedydojade.domain.model.TrackPoint;
+import pl.kiedydojade.domain.model.TrackerSettings;
+import pl.kiedydojade.domain.model.Trip;
+import pl.kiedydojade.domain.tracking.TripChoice.Assessment;
+import pl.kiedydojade.domain.tracking.TripChoice.OnRoute;
+import pl.kiedydojade.domain.tracking.TripChoice.Verdict;
+
+/**
+ * Per-vehicle state: which trip it runs, which stops it passed, how late it is. One reading goes through four
+ * steps: candidates (brigade's trips whose window covers the reading, projected onto their routes), trip
+ * choice (keep the current trip or pick a new one), passages (stops now passed, with times) and status
+ * (confirmed / tentative, delay, note). This class holds the state between readings and runs them in order.
+ */
+public final class VehicleTracker {
+    private final TrackerSettings cfg;
+    private Trip trip;
+    private List<TrackPoint> history = new ArrayList<>();   // readings on the current trip
+    private int nextIdx;                                    // first stop not passed yet
+    private List<Passage> passages = new ArrayList<>();
+    private final Set<String> finished = new HashSet<>();   // trip_ids this bus is done with
+    private Double previousTripDelay;
+    private double maxAlong = Double.NEGATIVE_INFINITY;
+
+    public VehicleTracker(TrackerSettings cfg) {
+        this.cfg = cfg;
+    }
+
+    /** The trip being tracked, or null. */
+    public Trip trip() {
+        return trip;
+    }
+
+    public List<Passage> passages() {
+        return List.copyOf(passages);
+    }
+
+    private boolean arrived() {
+        return trip != null && nextIdx >= trip.stops().size();
+    }
+
+    public Status update(Reading r, Timetable tt) {
+        List<Trip> trips = tt.brigadeTrips(r.line(), r.brigade());
+        if (trips.isEmpty()) {
+            return unmatched("brygada " + r.brigade() + " nie ma kursów w rozkładzie (GTFS)");
+        }
+        if (trip != null && r.time().isAfter(trip.end().plus(Times.minutes(cfg.postMin())))) {  // window ran out
+            finished.add(trip.tripId());
+        }
+
+        // 1. candidates on route
+        List<Trip> cands = Candidates.candidateTrips(trips, r, finished, cfg);
+        if (cands.isEmpty()) {
+            return unmatched("brak kursu brygady " + r.brigade() + " około " + Times.hm(r.time()));
+        }
+        Double near = history.isEmpty() ? null : history.getLast().along();
+        List<OnRoute> onRoute = new ArrayList<>();
+        double nearest = Double.POSITIVE_INFINITY;
+        for (Trip t : cands) {
+            Projection p = Candidates.projectOnto(tt.shapes().get(t.shapeId()), r, t.equals(trip) ? near : null, cfg);
+            nearest = Math.min(nearest, p.distM());
+            if (p.distM() <= cfg.maxDistM()) {
+                onRoute.add(new OnRoute(t, p));
+            }
+        }
+        if (onRoute.isEmpty()) {
+            return unmatched(String.format(java.util.Locale.ROOT, "poza trasą kursów brygady %s (najbliżej %.0f m)",
+                    r.brigade(), nearest));
+        }
+
+        // 2. which trip
+        Chosen chosen = choose(onRoute, r.time());
+        if (chosen.pick() == null) {
+            return unmatched(chosen.reason().isEmpty() ? "brak pasującego kursu" : chosen.reason());
+        }
+        Trip tr = chosen.pick().trip();
+        Projection proj = chosen.pick().proj();
+
+        // 3. stop passages
+        history.add(new TrackPoint(r.time(), proj.alongM(), proj.distM()));
+        if (history.size() > cfg.historyLen()) {
+            history = new ArrayList<>(history.subList(history.size() - cfg.historyLen(), history.size()));
+        }
+        maxAlong = Math.max(maxAlong, proj.alongM());
+        Instant since = passages.isEmpty() ? null : passages.getLast().actual();
+        Passages.Detected d = Passages.detect(tr, history, nextIdx, since, cfg);
+        passages.addAll(d.passages());
+        nextIdx = d.nextIdx();
+
+        // 4. status
+        Status status = StatusBuilder.build(tr, proj, history, maxAlong, passages, arrived(), previousTripDelay,
+                r.time(), cfg);
+        if (!chosen.reason().isEmpty() && status.reason().isEmpty()) {
+            status = status.withReason(chosen.reason());
+        }
+        return status;
+    }
+
+    private record Chosen(OnRoute pick, String reason) {}
+
+    private Chosen choose(List<OnRoute> onRoute, Instant now) {
+        String reason = "";
+        if (trip != null) {
+            Assessment a = TripChoice.assessCurrent(trip, onRoute, arrived(), history, now, cfg);
+            if (a.verdict() == Verdict.KEEP) {
+                return new Chosen(a.current(), "");
+            }
+            if (a.verdict() == Verdict.HANDOVER || a.verdict() == Verdict.WRONG_DIRECTION) {
+                finished.add(trip.tripId());
+            }
+            if (a.verdict() == Verdict.WRONG_DIRECTION) {
+                reason = "pojazd cofnął się na trasie poprzedniego kursu, zmieniono kurs";
+            }
+            Trip current = trip;
+            onRoute = onRoute.stream().filter(o -> !o.trip().equals(current)).toList();
+            if (onRoute.isEmpty()) {
+                return new Chosen(null, reason);
+            }
+        }
+        OnRoute pick = TripChoice.pickFresh(onRoute, now, cfg);
+        setTrip(pick.trip());
+        return new Chosen(pick, reason);
+    }
+
+    private void setTrip(Trip next) {
+        if (trip != null && !trip.equals(next) && !passages.isEmpty()) {
+            previousTripDelay = passages.getLast().delayMin();
+        }
+        trip = next;
+        history = new ArrayList<>();
+        nextIdx = 0;
+        passages = new ArrayList<>();
+        maxAlong = Double.NEGATIVE_INFINITY;
+    }
+
+    private Status unmatched(String reason) {
+        setTrip(null);
+        return Status.unmatched(reason);
+    }
+}

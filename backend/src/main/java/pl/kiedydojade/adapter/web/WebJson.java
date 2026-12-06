@@ -1,0 +1,43 @@
+package pl.kiedydojade.adapter.web;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The exact JSON the pages read (snake_case names). These differ from the domain types: times are local display
+ * strings, delays are rounded to 0.1 min, and the vehicle status is flattened. Points are [lat, lon].
+ */
+public final class WebJson {
+    private WebJson() {}
+
+    public record MatchedVehicle(String line, String brigade, String vehicle, double lat, double lon, long ageS,
+                                 String time, String rtTripId, String status, String note, String tripId,
+                                 String direction, String variant, String tripStart, String lastStop,
+                                 String lastStopScheduled, String lastStopActual, String lastStopMethod,
+                                 Double delayMin, String delayNote, Boolean rtAgrees, long distFromRouteM,
+                                 String directionId, Long bearing) {}
+
+    public record UnmatchedVehicle(String line, String brigade, String vehicle, double lat, double lon, long ageS,
+                                   String time, String rtTripId, String reason) {}
+
+    public record LiveSnapshot(String now, List<String> lines, List<MatchedVehicle> vehicles,
+                               List<UnmatchedVehicle> unmatched, String lastPoll, String lastError) {
+        public static LiveSnapshot empty(List<String> lines) {
+            return new LiveSnapshot(null, lines, new ArrayList<>(), new ArrayList<>(), null, null);
+        }
+    }
+
+    public record StopDetail(int seq, String name, boolean requestStop, double lat, double lon, String scheduled,
+                             String actual, String method, Double delayMin) {}
+
+    public record VehicleDetail(String tripId, String line, String direction, String directionId, String brigade,
+                                List<double[]> points, List<StopDetail> stops) {}
+
+    public record RouteStop(String name, double lat, double lon, boolean requestStop) {}
+
+    public record Route(String line, String directionId, String headsign, List<double[]> points, List<RouteStop> stops) {}
+
+    public record Routes(List<Route> routes) {}
+
+    public record Basemap(String url, String subdomains, String attribution, boolean dimmed) {}
+}

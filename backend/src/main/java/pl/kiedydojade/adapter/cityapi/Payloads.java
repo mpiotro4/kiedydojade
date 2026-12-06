@@ -1,0 +1,93 @@
+package pl.kiedydojade.adapter.cityapi;
+
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import pl.kiedydojade.domain.model.Reading;
+import pl.kiedydojade.domain.model.RtVehicle;
+import pl.kiedydojade.domain.model.Times;
+
+/** Parsing of the two JSON payloads we read: ZTM vehicle positions and the mkuran.pl GTFS-RT vehicles. */
+final class Payloads {
+    static final JsonMapper JSON = JsonMapper.builder().build();
+    private static final DateTimeFormatter API_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
+    private Payloads() {}
+
+    /**
+     * '2026-12-06 12:16:43' (local Warsaw time) to an instant. During the autumn DST change one local hour
+     * happens twice; the API gives no offset, so the first occurrence is taken.
+     */
+    static Instant parseApiTime(String s) {
+        return LocalDateTime.parse(s.strip(), API_TIME).atZone(Times.LOCAL).toInstant();
+    }
+
+    /**
+     * Accepts the bare list the API returns today, or the documented {"result": [...]}. A "result" that is a
+     * string is an error message from the API. Records of other lines and malformed records are skipped.
+     */
+    static List<Reading> parsePositions(JsonNode payload, Set<String> lines) {
+        JsonNode rows = payload;
+        if (payload.isObject()) {
+            rows = payload.get("result");
+            if (rows == null || !rows.isArray()) {
+                String what = rows != null ? rows.asString() : payload.toString();
+                throw new ApiError(("API error: " + what).substring(0, Math.min(300, ("API error: " + what).length())));
+            }
+        }
+        if (!rows.isArray()) {
+            throw new ApiError("Unexpected payload type " + rows.getNodeType());
+        }
+        List<Reading> out = new ArrayList<>();
+        for (JsonNode r : rows) {
+            try {
+                String line = text(r, "Lines");
+                if (lines != null && !lines.isEmpty() && !lines.contains(line)) {
+                    continue;
+                }
+                out.add(new Reading(text(r, "VehicleNumber"), line, text(r, "Brigade"), parseApiTime(text(r, "Time")),
+                        number(r, "Lat"), number(r, "Lon")));
+            } catch (RuntimeException e) {
+                // malformed record: skipped
+            }
+        }
+        return out;
+    }
+
+    /** GTFS-RT JSON from mkuran.pl to {side number (= ZTM VehicleNumber): RtVehicle}. */
+    static Map<String, RtVehicle> parseRt(JsonNode payload) {
+        Map<String, RtVehicle> out = new HashMap<>();
+        for (JsonNode p : payload.path("positions")) {
+            String side = p.path("side_number").asString("");
+            String tripId = p.path("trip_id").asString("");
+            if (!side.isEmpty() && !tripId.isEmpty()) {
+                out.put(side, new RtVehicle(tripId, OffsetDateTime.parse(p.get("timestamp").asString()).toInstant()));
+            }
+        }
+        return out;
+    }
+
+    private static String text(JsonNode r, String field) {
+        JsonNode n = r.get(field);
+        if (n == null || n.isNull()) {
+            throw new IllegalArgumentException("missing " + field);
+        }
+        return n.asString().strip();
+    }
+
+    private static double number(JsonNode r, String field) {
+        JsonNode n = r.get(field);
+        if (n == null || n.isNull()) {
+            throw new IllegalArgumentException("missing " + field);
+        }
+        return n.isNumber() ? n.doubleValue() : Double.parseDouble(n.asString().strip());
+    }
+}

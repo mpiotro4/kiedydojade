@@ -1,0 +1,90 @@
+package pl.kiedydojade.adapter.cityapi;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.util.Map;
+import java.util.Set;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.MediaType;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.web.client.RestClient;
+import pl.kiedydojade.domain.model.Poll;
+import pl.kiedydojade.domain.model.Reading;
+import pl.kiedydojade.domain.model.RtVehicle;
+import pl.kiedydojade.domain.port.PositionSource;
+
+/**
+ * The live city data: positions from the ZTM open-data API (POST with the API key, retried), plus the
+ * GTFS-RT trips from mkuran.pl as a best-effort cross-check that must never block the main pipeline.
+ */
+public final class LivePositionSource implements PositionSource {
+    private static final Logger log = LoggerFactory.getLogger(LivePositionSource.class);
+
+    private final RestClient http;
+    private final String apiUrl;
+    private final String apiKey;
+    private final String rtUrl;
+    private final Set<String> lines;
+    private final Clock clock;
+    private final int attempts;
+    private final long backoffMs;
+
+    public LivePositionSource(String apiUrl, String apiKey, String rtUrl, Set<String> lines, Clock clock) {
+        this(apiUrl, apiKey, rtUrl, lines, clock, 3, 2000);
+    }
+
+    LivePositionSource(String apiUrl, String apiKey, String rtUrl, Set<String> lines, Clock clock, int attempts,
+                       long backoffMs) {
+        var factory = new JdkClientHttpRequestFactory();
+        factory.setReadTimeout(Duration.ofSeconds(20));
+        this.http = RestClient.builder().requestFactory(factory).build();
+        this.apiUrl = apiUrl;
+        this.apiKey = apiKey;
+        this.rtUrl = rtUrl;
+        this.lines = lines;
+        this.clock = clock;
+        this.attempts = attempts;
+        this.backoffMs = backoffMs;
+    }
+
+    @Override
+    public Poll fetch() {
+        java.util.List<Reading> readings = fetchPositions();
+        Map<String, RtVehicle> rt = fetchRt();
+        return new Poll(readings, rt, clock.instant());
+    }
+
+    private java.util.List<Reading> fetchPositions() {
+        Exception last = null;
+        for (int i = 0; i < attempts; i++) {
+            try {
+                String body = http.post().uri(apiUrl).header("Authorization", apiKey)
+                        .contentType(MediaType.APPLICATION_JSON).body("{\"type\":1}").retrieve().body(String.class);
+                return Payloads.parsePositions(Payloads.JSON.readTree(body), lines);
+            } catch (Exception e) {
+                last = e;
+                log.warn("ZTM API attempt {}/{} failed: {}", i + 1, attempts, e.toString());
+                if (i + 1 < attempts) {
+                    try {
+                        Thread.sleep(backoffMs * (i + 1));
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        break;
+                    }
+                }
+            }
+        }
+        throw new ApiError("ZTM API failed after " + attempts + " attempts: " + last, last);
+    }
+
+    private Map<String, RtVehicle> fetchRt() {
+        try {
+            String body = http.get().uri(rtUrl).retrieve().body(String.class);
+            return Payloads.parseRt(Payloads.JSON.readTree(body));
+        } catch (Exception e) {
+            log.warn("GTFS-RT fetch failed: {}", e.toString());
+            return Map.of();
+        }
+    }
+}

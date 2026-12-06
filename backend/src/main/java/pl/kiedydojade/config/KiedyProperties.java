@@ -1,0 +1,53 @@
+package pl.kiedydojade.config;
+
+import java.nio.file.Path;
+import java.time.Duration;
+import java.time.LocalTime;
+import java.util.List;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import pl.kiedydojade.domain.model.FilterSettings;
+import pl.kiedydojade.domain.model.TrackerSettings;
+import pl.kiedydojade.domain.tracking.LiveTracking;
+
+/** Everything configurable, from application.yml. The API keys come from the environment or a .env file. */
+@ConfigurationProperties("kiedy")
+public record KiedyProperties(
+        List<String> lines,
+        List<Hours> collectionHours,      // empty = all day
+        Duration pollInterval,
+        String ztmApiUrl,
+        String ztmApiKey,
+        String gtfsRtUrl,                 // used only to cross-check our matching
+        Path gtfsDir,
+        Filters filters,
+        Matching matching,
+        Basemap basemap) {
+
+    public record Hours(LocalTime from, LocalTime to) {}
+
+    public record Filters(double maxAgeS, double maxSpeedKmh, int maxConsecutiveJumps) {}
+
+    public record Matching(double maxDistM, double preMin, double postMin, double minMoveM, double stopRadiusM,
+                           double terminusRadiusM, double dwellMinS, double parkedMoveM, int historyLen,
+                           double backwardsWindowS) {}
+
+    /** CARTO needs a key (the browser uses it, so it is visible in the page); without one the OSM fallback is shown dimmed. */
+    public record Basemap(String cartoApiKey, Tiles keyed, Tiles fallback) {
+        public record Tiles(String url, String subdomains, String attribution) {}
+    }
+
+    public FilterSettings filterSettings() {
+        return new FilterSettings(filters.maxAgeS(), filters.maxSpeedKmh(), filters.maxConsecutiveJumps());
+    }
+
+    public TrackerSettings trackerSettings() {
+        return new TrackerSettings(matching.maxDistM(), matching.preMin(), matching.postMin(), matching.minMoveM(),
+                matching.stopRadiusM(), matching.terminusRadiusM(), matching.dwellMinS(), matching.parkedMoveM(),
+                matching.historyLen(), matching.backwardsWindowS());
+    }
+
+    public List<LiveTracking.Window> windows() {
+        return collectionHours == null ? List.of()
+                : collectionHours.stream().map(h -> new LiveTracking.Window(h.from(), h.to())).toList();
+    }
+}

@@ -1,0 +1,139 @@
+package pl.kiedydojade.adapter.web;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import pl.kiedydojade.domain.model.MatchStatus;
+import pl.kiedydojade.domain.model.Passage;
+import pl.kiedydojade.domain.model.Polyline;
+import pl.kiedydojade.domain.model.Reading;
+import pl.kiedydojade.domain.model.Status;
+import pl.kiedydojade.domain.model.StopTime;
+import pl.kiedydojade.domain.model.Timetable;
+import pl.kiedydojade.domain.model.Times;
+import pl.kiedydojade.domain.model.Trip;
+import pl.kiedydojade.domain.model.VehicleView;
+import pl.kiedydojade.domain.tracking.LiveTracking;
+import pl.kiedydojade.domain.tracking.LiveTracking.TripProgress;
+
+/** Domain objects to the JSON the pages read: local display times, rounding, field names. */
+final class Presenter {
+    private Presenter() {}
+
+    static WebJson.LiveSnapshot live(LiveTracking.State state, List<String> lines, Instant now, double maxAgeS) {
+        var snap = new WebJson.LiveSnapshot(Times.local(now).format(
+                java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")), lines, new ArrayList<>(),
+                new ArrayList<>(), state.lastPoll() != null ? Times.hms(state.lastPoll()) : null, state.lastError());
+        List<VehicleView> views = state.views().values().stream()
+                .sorted(Comparator.comparing((VehicleView v) -> v.reading().line())
+                        .thenComparing(v -> zfill(v.reading().brigade(), 4)))
+                .toList();
+        for (VehicleView v : views) {
+            Reading r = v.reading();
+            Status st = v.status();
+            double age = Times.seconds(r.time(), now);
+            if (age > maxAgeS) {
+                continue;
+            }
+            String rtTrip = v.rt() != null ? v.rt().tripId() : null;
+            if (st.status() == MatchStatus.UNMATCHED) {
+                snap.unmatched().add(new WebJson.UnmatchedVehicle(r.line(), r.brigade(), r.vehicle(), r.lat(), r.lon(),
+                        Math.round(age), Times.hms(r.time()), rtTrip, st.reason()));
+                continue;
+            }
+            Trip trip = st.trip();
+            Passage lp = st.lastPassage();
+            Polyline shape = state.shapes().get(trip.shapeId());
+            snap.vehicles().add(new WebJson.MatchedVehicle(r.line(), r.brigade(), r.vehicle(), r.lat(), r.lon(),
+                    Math.round(age), Times.hms(r.time()), rtTrip, st.status().code(), st.reason(), trip.tripId(),
+                    trip.headsign(), trip.variant(), Times.hm(trip.start()),
+                    lp != null ? lp.stop().name() : null,
+                    lp != null ? Times.hm(lp.scheduled()) : null,
+                    lp != null ? Times.hms(lp.actual()) : null,
+                    lp != null ? lp.method().code() : null,
+                    st.delayMin() != null ? round1(st.delayMin()) : null, st.delayNote(),
+                    v.rt() != null ? v.rt().tripId().equals(trip.tripId()) : null,
+                    Math.round(st.distM()), trip.directionId(),
+                    shape != null && st.alongM() != null ? Math.round(shape.bearingAt(st.alongM())) : null));
+        }
+        return snap;
+    }
+
+    static WebJson.VehicleDetail detail(TripProgress p) {
+        Trip t = p.trip();
+        Map<Integer, Passage> passed = new LinkedHashMap<>();
+        p.passages().forEach(x -> passed.put(x.index(), x));
+        List<WebJson.StopDetail> stops = new ArrayList<>();
+        for (int i = 0; i < t.stops().size(); i++) {
+            StopTime s = t.stops().get(i);
+            Passage x = passed.get(i);
+            stops.add(new WebJson.StopDetail(s.seq(), s.name(), s.requestStop(), s.lat(), s.lon(), Times.hm(s.dep()),
+                    x != null ? Times.hms(x.actual()) : null, x != null ? x.method().code() : null,
+                    x != null ? round1(x.delayMin()) : null));
+        }
+        return new WebJson.VehicleDetail(t.tripId(), t.line(), t.headsign(), t.directionId(), t.brigade(),
+                latLons(p.shapes().get(t.shapeId())), stops);
+    }
+
+    /**
+     * One route per line and direction: the shape most trips use, with its stops. Short or depot variants are
+     * left out; they mostly overlap the main route anyway.
+     */
+    static WebJson.Routes routes(Timetable tt) {
+        Map<String, List<Trip>> groups = new TreeMap<>();
+        for (Trip t : tt.trips()) {
+            groups.computeIfAbsent(t.line() + "\0" + t.directionId(), k -> new ArrayList<>()).add(t);
+        }
+        List<WebJson.Route> routes = new ArrayList<>();
+        for (List<Trip> trips : groups.values()) {
+            Map<String, Integer> count = new LinkedHashMap<>();
+            trips.forEach(t -> count.merge(t.shapeId(), 1, Integer::sum));
+            String best = null;
+            for (var e : count.entrySet()) {
+                if (best == null || e.getValue() > count.get(best) || (e.getValue().equals(count.get(best))
+                        && tt.shapes().get(e.getKey()).lengthM() > tt.shapes().get(best).lengthM())) {
+                    best = e.getKey();
+                }
+            }
+            String shapeId = best;
+            List<Trip> main = trips.stream().filter(t -> t.shapeId().equals(shapeId)).toList();
+            Map<String, Integer> heads = new LinkedHashMap<>();
+            main.forEach(t -> heads.merge(t.headsign(), 1, Integer::sum));
+            String headsign = null;
+            for (var e : heads.entrySet()) {
+                if (headsign == null || e.getValue() > heads.get(headsign)) {
+                    headsign = e.getKey();
+                }
+            }
+            Trip first = main.getFirst();
+            routes.add(new WebJson.Route(first.line(), first.directionId(), headsign,
+                    latLons(tt.shapes().get(shapeId)),
+                    first.stops().stream().map(s -> new WebJson.RouteStop(s.name(), s.lat(), s.lon(), s.requestStop()))
+                            .toList()));
+        }
+        return new WebJson.Routes(routes);
+    }
+
+    private static List<double[]> latLons(Polyline shape) {
+        if (shape == null) {
+            return List.of();
+        }
+        return shape.latLons().stream().map(p -> new double[] {round6(p[0]), round6(p[1])}).toList();
+    }
+
+    private static double round1(double v) {
+        return Math.round(v * 10) / 10.0;
+    }
+
+    private static double round6(double v) {
+        return Math.round(v * 1e6) / 1e6;
+    }
+
+    private static String zfill(String s, int width) {
+        return s.length() >= width ? s : "0".repeat(width - s.length()) + s;
+    }
+}

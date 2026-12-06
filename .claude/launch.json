@@ -2,9 +2,9 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "kiedy-live",
-      "runtimeExecutable": ".venv/bin/uvicorn",
-      "runtimeArgs": ["kiedy.app.server:app", "--port", "8134"],
+      "name": "kiedy-backend",
+      "runtimeExecutable": "backend/mvnw",
+      "runtimeArgs": ["-f", "backend/pom.xml", "spring-boot:run"],
       "port": 8134
     }
   ]

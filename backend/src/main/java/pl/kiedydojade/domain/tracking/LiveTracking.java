@@ -1,0 +1,141 @@
+package pl.kiedydojade.domain.tracking;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import pl.kiedydojade.domain.model.FilterSettings;
+import pl.kiedydojade.domain.model.Observation;
+import pl.kiedydojade.domain.model.Passage;
+import pl.kiedydojade.domain.model.Poll;
+import pl.kiedydojade.domain.model.Polyline;
+import pl.kiedydojade.domain.model.Timetable;
+import pl.kiedydojade.domain.model.Times;
+import pl.kiedydojade.domain.model.TrackerSettings;
+import pl.kiedydojade.domain.model.Trip;
+import pl.kiedydojade.domain.model.VehicleView;
+import pl.kiedydojade.domain.port.ObservationStore;
+import pl.kiedydojade.domain.port.PositionSource;
+import pl.kiedydojade.domain.port.TimetableSource;
+
+/**
+ * The live state of the day: one poll at a time (fetch, process, store), the timetable swapped when the service
+ * day changes (vehicle trackers survive midnight), and what the web pages read. A poll is called from one
+ * thread (the scheduler), reads come from request threads.
+ */
+public final class LiveTracking {
+    /** A daily window (local time) in which positions are collected. */
+    public record Window(LocalTime from, LocalTime to) {}
+
+    /** Everything the live page needs, copied under the lock. */
+    public record State(Map<String, VehicleView> views, Map<String, Polyline> shapes, Timetable timetable,
+                        Instant lastPoll, String lastError) {}
+
+    /** The trip a vehicle is on and the stops it has passed. */
+    public record TripProgress(Trip trip, List<Passage> passages, Map<String, Polyline> shapes) {}
+
+    private final TimetableSource timetables;
+    private final PositionSource positions;
+    private final ObservationStore store;
+    private final Clock clock;
+    private final List<Window> hours;
+    private final TrackerSettings trackerCfg;
+    private final FilterSettings filterCfg;
+
+    private final Object lock = new Object();
+    private Processor processor;
+    private LocalDate day;
+    private Instant lastPoll;
+    private String lastError;
+
+    public LiveTracking(TimetableSource timetables, PositionSource positions, ObservationStore store, Clock clock,
+                        List<Window> hours, FilterSettings filterCfg, TrackerSettings trackerCfg) {
+        this.timetables = timetables;
+        this.positions = positions;
+        this.store = store;
+        this.clock = clock;
+        this.hours = hours;
+        this.filterCfg = filterCfg;
+        this.trackerCfg = trackerCfg;
+    }
+
+    /** One round: load the day's timetable if needed, and inside the collection hours fetch, process and store. */
+    public void pollOnce() {
+        Instant now = clock.instant();
+        ensureTimetable(now);
+        if (!collectingNow(now)) {
+            return;
+        }
+        Poll poll = positions.fetch();
+        List<Observation> observations;
+        synchronized (lock) {
+            observations = processor.process(poll);
+        }
+        store.save(observations);
+        synchronized (lock) {
+            lastPoll = poll.time();
+            lastError = null;
+        }
+    }
+
+    /** Remembers why the last poll failed (shown on the page). */
+    public void recordError(String message) {
+        synchronized (lock) {
+            lastError = Times.hms(clock.instant()) + " " + message;
+        }
+    }
+
+    private void ensureTimetable(Instant now) {
+        LocalDate d = Times.local(now).toLocalDate();
+        synchronized (lock) {
+            if (d.equals(day)) {
+                return;
+            }
+        }
+        Timetable tt = timetables.forDay(d);     // slow: outside the lock
+        synchronized (lock) {
+            if (processor == null) {
+                processor = new Processor(tt, trackerCfg, new ReadingFilter(filterCfg));
+            } else {                              // keep trackers across midnight, swap the timetable
+                processor.setTimetable(tt);
+            }
+            day = d;
+        }
+    }
+
+    private boolean collectingNow(Instant now) {
+        if (hours.isEmpty()) {
+            return true;
+        }
+        LocalTime t = Times.local(now).toLocalTime();
+        return hours.stream().anyMatch(w -> !t.isBefore(w.from()) && !t.isAfter(w.to()));
+    }
+
+    // ---------------------------------------------------------------- read side
+
+    public State state() {
+        synchronized (lock) {
+            if (processor == null) {
+                return new State(Map.of(), Map.of(), null, lastPoll, lastError);
+            }
+            return new State(processor.views(), processor.timetable().shapes(), processor.timetable(), lastPoll,
+                    lastError);
+        }
+    }
+
+    public Optional<TripProgress> progress(String vehicle) {
+        synchronized (lock) {
+            if (processor == null) {
+                return Optional.empty();
+            }
+            VehicleTracker tr = processor.trackers().get(vehicle);
+            if (tr == null || tr.trip() == null) {
+                return Optional.empty();
+            }
+            return Optional.of(new TripProgress(tr.trip(), tr.passages(), processor.timetable().shapes()));
+        }
+    }
+}

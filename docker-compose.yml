@@ -1,0 +1,22 @@
+# PostgreSQL + PostGIS for the backend (and for the Testcontainers-free local run).
+#   docker compose up -d db
+# The backend reads KIEDY_DB_URL / KIEDY_DB_USER / KIEDY_DB_PASSWORD (defaults match this file).
+services:
+  db:
+    image: postgis/postgis:17-3.5
+    environment:
+      POSTGRES_DB: kiedy
+      POSTGRES_USER: ${KIEDY_DB_USER:-kiedy}
+      POSTGRES_PASSWORD: ${KIEDY_DB_PASSWORD:-kiedy}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${KIEDY_DB_USER:-kiedy} -d kiedy"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:

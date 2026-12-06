@@ -1,0 +1,70 @@
+stop_id,stop_name,stop_code,platform_code,stop_lat,stop_lon,location_type,parent_station,wheelchair_boarding,zone_id,stop_name_stem,town_name,street_name
+101303,Żerań FSO,03,,52.290679,21.002777,0,,1,1,Żerań FSO,Warszawa,Toruńska
+101304,Żerań FSO,04,,52.290331,21.003379,0,,1,1,Żerań FSO,Warszawa,Toruńska
+108503,Metro Bródno,03,,52.293506,21.031223,0,,1,1,Metro Bródno,Warszawa,Kondratowicza
+108504,Metro Bródno,04,,52.293436,21.028387,0,,1,1,Metro Bródno,Warszawa,Kondratowicza
+108505,Metro Bródno,05,,52.293521,21.026356,0,,1,1,Metro Bródno,Warszawa,Bazyliańska
+108510,Metro Bródno,10,,52.293676,21.032621,0,,1,1,Metro Bródno,Warszawa,Łabiszyńska
+108605,Toruńska,05,,52.297334,21.023333,0,,1,1,Toruńska,Warszawa,Toruńska
+108606,Toruńska,06,,52.297297,21.025316,0,,1,1,Toruńska,Warszawa,Toruńska
+115001,Suwalska,01,,52.296007,21.032823,0,,1,1,Suwalska,Warszawa,Łabiszyńska
+115002,Suwalska,02,,52.296123,21.032985,0,,1,1,Suwalska,Warszawa,Łabiszyńska
+115803,Bazyliańska,03,,52.29192,21.018121,0,,1,1,Bazyliańska,Warszawa,Wysockiego
+115804,Bazyliańska,04,,52.291498,21.019597,0,,1,1,Bazyliańska,Warszawa,Bazyliańska
+115901,PKP Toruńska,01,,52.293114,21.010374,0,,1,1,PKP Toruńska,Warszawa,Toruńska
+115902,PKP Toruńska,02,,52.293407,21.013538,0,,1,1,PKP Toruńska,Warszawa,Toruńska
+115903,PKP Toruńska,03,,52.293859,21.012701,0,,1,1,PKP Toruńska,Warszawa,Toruńska
+115904,PKP Toruńska,04,,52.293644,21.013711,0,,1,1,PKP Toruńska,Warszawa,Toruńska
+116101,Św. Hieronima,01,,52.292292,21.021912,0,,1,1,Św. Hieronima,Warszawa,Bazyliańska
+116102,Św. Hieronima,02,,52.29255,21.023297,0,,1,1,Św. Hieronima,Warszawa,Bazyliańska
+116206,Pelcowizna,06,,52.294772,21.016235,0,,1,1,Pelcowizna,Warszawa,Wysockiego
+120501,Głębocka,01,,52.307015,21.061135,0,,1,1,Głębocka,Warszawa,Toruńska
+120502,Głębocka,02,,52.306481,21.060785,0,,1,1,Głębocka,Warszawa,Toruńska
+122501,Zdziarska - Kanał,01,,52.340214,21.048737,0,,1,1,Zdziarska - Kanał,Warszawa,Zdziarska
+122601,Mańki-Wojdy,01,,52.339558,21.047644,0,,1,1,Mańki-Wojdy,Warszawa,Ostródzka
+122604,Mańki-Wojdy,04,,52.340126,21.048734,0,,1,1,Mańki-Wojdy,Warszawa,Zdziarska
+126001,KS Polonez,01,,52.299635,21.031082,0,,1,1,KS Polonez,Warszawa,Toruńska
+126002,KS Polonez,02,,52.299581,21.033449,0,,1,1,KS Polonez,Warszawa,Toruńska
+126003,KS Polonez,03,,52.298894,21.032413,0,,1,1,KS Polonez,Warszawa,Łabiszyńska
+126004,KS Polonez,04,,52.298815,21.032966,0,,1,1,KS Polonez,Warszawa,Łabiszyńska
+128101,Ostródzka,01,,52.304725,21.051225,0,,1,1,Ostródzka,Warszawa,Toruńska
+128102,Ostródzka,02,,52.304406,21.052393,0,,1,1,Ostródzka,Warszawa,Toruńska
+128104,Ostródzka,04,,52.305382,21.051683,0,,1,1,Ostródzka,Warszawa,Ostródzka
+128301,Współczesna,01,,52.307828,21.052006,0,,1,1,Współczesna,Warszawa,Ostródzka
+128302,Współczesna,02,,52.30915,21.05212,0,,1,1,Współczesna,Warszawa,Ostródzka
+128501,Krzemienna,01,,52.313761,21.051351,0,,1,1,Krzemienna,Warszawa,Ostródzka
+128502,Krzemienna,02,,52.315393,21.050731,0,,1,1,Krzemienna,Warszawa,Ostródzka
+128601,Juranda ze Spychowa,01,,52.317293,21.05057,0,,1,1,Juranda ze Spychowa,Warszawa,Ostródzka
+128602,Juranda ze Spychowa,02,,52.318372,21.050361,0,,1,1,Juranda ze Spychowa,Warszawa,Ostródzka
+128701,Berensona,01,,52.322027,21.049316,0,,1,1,Berensona,Warszawa,Ostródzka
+128702,Berensona,02,,52.323332,21.048716,0,,2,1,Berensona,Warszawa,Ostródzka
+128801,Ostródzka - Szkoła,01,,52.327411,21.048033,0,,1,1,Ostródzka - Szkoła,Warszawa,Ostródzka
+128802,Ostródzka - Szkoła,02,,52.326761,21.048375,0,,1,1,Ostródzka - Szkoła,Warszawa,Ostródzka
+128901,Małych Dębów,01,,52.330915,21.047151,0,,1,1,Małych Dębów,Warszawa,Ostródzka
+128902,Małych Dębów,02,,52.331771,21.047219,0,,1,1,Małych Dębów,Warszawa,Ostródzka
+129403,Ruskowy Bród,03,,52.360755,21.053322,0,,1,1,Ruskowy Bród,Warszawa,Ruskowy Bród
+129404,Ruskowy Bród,04,,52.361067,21.05347,0,,1,1,Ruskowy Bród,Warszawa,Ruskowy Bród
+129501,Olesin,01,,52.361693,21.061857,0,,1,1,Olesin,Warszawa,Kobiałka
+131801,Małego Rycerza,01,,52.334074,21.04725,0,,1,1,Małego Rycerza,Warszawa,Ostródzka
+131802,Małego Rycerza,02,,52.334663,21.047321,0,,1,1,Małego Rycerza,Warszawa,Ostródzka
+134602,Pszeniczna,02,,52.338009,21.047165,0,,1,1,Pszeniczna,Warszawa,Ostródzka
+134802,Jarzębinowa,02,,52.346844,21.05516,0,,1,1,Jarzębinowa,Warszawa,Ruskowy Bród
+134803,Jarzębinowa,03,,52.346359,21.054791,0,,1,1,Jarzębinowa,Warszawa,Marii Callas
+134901,Mańkowska,01,,52.349428,21.054395,0,,1,1,Mańkowska,Warszawa,Ruskowy Bród
+134902,Mańkowska,02,,52.349172,21.054621,0,,1,1,Mańkowska,Warszawa,Ruskowy Bród
+135101,Tymotki,01,,52.356456,21.052959,0,,1,1,Tymotki,Warszawa,Ruskowy Bród
+135102,Tymotki,02,,52.355327,21.053534,0,,1,1,Tymotki,Warszawa,Ruskowy Bród
+149602,Bohuna,02,,52.321379,21.049482,0,,1,1,Bohuna,Warszawa,Ostródzka
+168701,Pucciniego,01,,52.342945,21.054955,0,,1,1,Pucciniego,Warszawa,Verdiego
+168702,Pucciniego,02,,52.343677,21.054867,0,,1,1,Pucciniego,Warszawa,Verdiego
+168801,Os. Zielona Dolina,01,,52.345702,21.054064,0,,1,1,Os. Zielona Dolina,Warszawa,Verdiego
+168802,Os. Zielona Dolina,02,,52.345381,21.054278,0,,1,1,Os. Zielona Dolina,Warszawa,Verdiego
+169701,Verdiego,01,,52.34076,21.054638,0,,1,1,Verdiego,Warszawa,Zdziarska
+169702,Verdiego,02,,52.340677,21.054826,0,,1,1,Verdiego,Warszawa,Zdziarska
+600511,Metro Marymont,11,,52.271829,20.969411,0,,1,1,Metro Marymont,Warszawa,Włościańska
+600517,Metro Marymont,17,,52.271821,20.968178,0,,1,1,Metro Marymont,Warszawa,Włościańska
+607501,Park Kaskada,01,,52.273202,20.966875,0,,1,1,Park Kaskada,Warszawa,Słowackiego
+607505,Park Kaskada,05,,52.273298,20.96738,0,,1,1,Park Kaskada,Warszawa,al. Armii Krajowej
+607506,Park Kaskada,06,,52.273368,20.966495,0,,1,1,Park Kaskada,Warszawa,al. Armii Krajowej
+613303,Os. Potok,03,,52.278854,20.977637,0,,1,1,Os. Potok,Warszawa,al. Armii Krajowej
+613304,Os. Potok,04,,52.278837,20.976795,0,,1,1,Os. Potok,Warszawa,al. Armii Krajowej

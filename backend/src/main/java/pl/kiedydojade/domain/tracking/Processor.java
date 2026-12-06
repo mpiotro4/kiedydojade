@@ -1,0 +1,70 @@
+package pl.kiedydojade.domain.tracking;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import pl.kiedydojade.domain.model.FilterVerdict;
+import pl.kiedydojade.domain.model.Observation;
+import pl.kiedydojade.domain.model.Poll;
+import pl.kiedydojade.domain.model.Reading;
+import pl.kiedydojade.domain.model.Status;
+import pl.kiedydojade.domain.model.Timetable;
+import pl.kiedydojade.domain.model.TrackerSettings;
+import pl.kiedydojade.domain.model.VehicleView;
+
+/**
+ * The processing pipeline: filter, match to a trip, find stop passages, produce observations. No network,
+ * files or storage here: the caller feeds polls in and decides what to do with the observations.
+ */
+public final class Processor {
+    /** Bump when the matching logic changes in a way that can change results; stored with every observation. */
+    public static final int MATCHER_VERSION = 1;
+
+    private Timetable timetable;
+    private final TrackerSettings trackerCfg;
+    private final ReadingFilter filter;
+    private final Map<String, VehicleTracker> trackers = new HashMap<>();
+    private final Map<String, VehicleView> views = new HashMap<>();
+
+    public Processor(Timetable timetable, TrackerSettings trackerCfg, ReadingFilter filter) {
+        this.timetable = timetable;
+        this.trackerCfg = trackerCfg;
+        this.filter = filter;
+    }
+
+    public List<Observation> process(Poll poll) {
+        List<Observation> out = new ArrayList<>();
+        for (Reading r : poll.readings()) {
+            FilterVerdict verdict = filter.check(r, poll.time());
+            if (verdict == FilterVerdict.DUPLICATE) {
+                continue;
+            }
+            Status st = null;
+            if (verdict == FilterVerdict.OK) {
+                VehicleTracker tr = trackers.computeIfAbsent(r.vehicle(), v -> new VehicleTracker(trackerCfg));
+                st = tr.update(r, timetable);
+                views.put(r.vehicle(), new VehicleView(r, st, poll.rt().get(r.vehicle()), poll.time()));
+            }
+            out.add(new Observation(poll.time(), r, verdict, st, poll.rt().get(r.vehicle()), MATCHER_VERSION));
+        }
+        return out;
+    }
+
+    public Timetable timetable() {
+        return timetable;
+    }
+
+    /** Swaps the timetable (new service day); trackers and filter state are kept. */
+    public void setTimetable(Timetable timetable) {
+        this.timetable = timetable;
+    }
+
+    public Map<String, VehicleView> views() {
+        return Map.copyOf(views);
+    }
+
+    public Map<String, VehicleTracker> trackers() {
+        return trackers;
+    }
+}

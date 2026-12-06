@@ -1,0 +1,54 @@
+# Everything configurable lives here. Secrets (ZTM_API_KEY, CARTO_API_KEY, DB password) come from the
+# environment or from a .env file in the repository root; they are never committed.
+spring:
+  application.name: kiedy-dojade
+  config.import: optional:file:.env[.properties],optional:file:../.env[.properties]
+  datasource:
+    url: ${KIEDY_DB_URL:jdbc:postgresql://localhost:5432/kiedy}
+    username: ${KIEDY_DB_USER:kiedy}
+    password: ${KIEDY_DB_PASSWORD:kiedy}
+  jackson.property-naming-strategy: SNAKE_CASE
+  mvc.static-path-pattern: /static/**
+  web.resources.static-locations: classpath:/static/
+
+server.port: 8134
+
+kiedy:
+  lines: ["134"]
+  collection-hours: []           # empty = all day; e.g. [{from: "06:00", to: "10:00"}]
+  poll-interval: 15s
+  ztm-api-url: https://dane.um.warszawa.pl/api/action/get_ztm_lokalizacja_pojazdow
+  ztm-api-key: ${ZTM_API_KEY:}
+  gtfs-rt-url: https://mkuran.pl/gtfs/warsaw/vehicles.json   # used only to cross-check our matching
+  gtfs-dir: ${KIEDY_GTFS_DIR:../data/gtfs}
+
+  filters:
+    max-age-s: 300               # drop readings older than this vs. now
+    max-speed-kmh: 80            # drop GPS jumps that need a faster speed
+    max-consecutive-jumps: 3     # after this many in a row the new position is trusted
+
+  matching:
+    max-dist-m: 150              # farther than this from a trip's shape -> not on that trip
+    pre-min: 20                  # trip is a candidate this long before its first departure
+    post-min: 40                 # ... and this long after its last arrival (allows for delays)
+    min-move-m: 40               # net progress along the shape needed to confirm direction
+    stop-radius-m: 50            # a vehicle within this distance (along the route) is "at" the stop
+    terminus-radius-m: 200       # at the last stop: buses park in layover bays short of the stop point
+    dwell-min-s: 20              # standing this long at a stop = dwell
+    parked-move-m: 15            # moved less than this since the previous reading = standing
+    history-len: 60
+    backwards-window-s: 180
+
+  basemap:
+    # CARTO Positron raster tiles need a free key (https://carto.com/basemaps/apikey). The browser uses it, so it
+    # is visible in the page; restrict it to your hosts in CARTO's dashboard. Without a key the OSM fallback is
+    # shown grey and faded so the route stays on top.
+    carto-api-key: ${CARTO_API_KEY:}
+    keyed:
+      url: https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png?key={key}
+      subdomains: abcd
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+    fallback:
+      url: https://tile.openstreetmap.org/{z}/{x}/{y}.png
+      subdomains: ""
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'

@@ -1,0 +1,115 @@
+package pl.kiedydojade.domain.tracking;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalTime;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
+import org.junit.jupiter.api.Test;
+import pl.kiedydojade.adapter.cityapi.RecordingPositionSource;
+import pl.kiedydojade.adapter.gtfs.GtfsTimetableSource;
+import pl.kiedydojade.domain.model.AgreementStats;
+import pl.kiedydojade.domain.model.FilterSettings;
+import pl.kiedydojade.domain.model.Observation;
+import pl.kiedydojade.domain.model.TrackerSettings;
+import pl.kiedydojade.domain.port.ObservationStore;
+import pl.kiedydojade.support.TestData;
+
+class LiveTrackingTest {
+    private static final class MemoryStore implements ObservationStore {
+        final List<Observation> saved = new ArrayList<>();
+
+        @Override
+        public void save(List<Observation> observations) {
+            saved.addAll(observations);
+        }
+
+        @Override
+        public AgreementStats agreement(Instant since) {
+            throw new UnsupportedOperationException();
+        }
+    }
+
+    /** A clock the test moves by hand. */
+    private static final class TestClock extends Clock {
+        final AtomicReference<Instant> now = new AtomicReference<>();
+
+        @Override
+        public java.time.ZoneId getZone() {
+            return ZoneOffset.UTC;
+        }
+
+        @Override
+        public Clock withZone(java.time.ZoneId zone) {
+            return this;
+        }
+
+        @Override
+        public Instant instant() {
+            return now.get();
+        }
+    }
+
+    private final TestClock clock = new TestClock();
+    private final MemoryStore store = new MemoryStore();
+
+    private LiveTracking tracking(List<LiveTracking.Window> hours) {
+        clock.now.set(Instant.parse("2026-12-06T11:36:00Z"));
+        return new LiveTracking(new GtfsTimetableSource(TestData.gtfs(), List.of("134")),
+                new RecordingPositionSource(TestData.replay("134_1236-1242"), java.util.Set.of("134")), store, clock, hours,
+                FilterSettings.defaults(), TrackerSettings.defaults());
+    }
+
+    @Test
+    void pollingARecordingStoresObservationsAndFillsTheLiveState() {
+        var t = tracking(List.of());
+        for (int i = 0; i < 24; i++) {
+            t.pollOnce();
+        }
+        assertThat(store.saved).hasSize(45);   // as in the Python replay: 43 matched + 2 GPS jumps
+        assertThat(store.saved).allMatch(o -> o.matcherVersion() == Processor.MATCHER_VERSION);
+        var state = t.state();
+        assertThat(state.views()).containsOnlyKeys("1918", "1710", "4418", "8442");
+        assertThat(state.lastError()).isNull();
+        assertThat(state.lastPoll()).isNotNull();
+        assertThat(t.progress("1710")).isPresent();
+        assertThat(t.progress("nobody")).isEmpty();
+    }
+
+    @Test
+    void nothingIsPolledOutsideCollectionHours() {
+        var t = tracking(List.of(new LiveTracking.Window(LocalTime.of(6, 0), LocalTime.of(10, 0))));   // it is 12:36 local
+        t.pollOnce();
+        assertThat(store.saved).isEmpty();
+        assertThat(t.state().timetable()).isNotNull();   // the timetable is loaded anyway
+    }
+
+    @Test
+    void aFailedPollIsRememberedAndTheNextOneClearsIt() {
+        var t = tracking(List.of());
+        for (int i = 0; i < 24; i++) {
+            t.pollOnce();
+        }
+        assertThatThrownBy(t::pollOnce).isInstanceOf(java.util.NoSuchElementException.class);   // recording is over
+        t.recordError("boom");
+        assertThat(t.state().lastError()).endsWith("boom");
+    }
+
+    @Test
+    void trackersSurviveAServiceDayChange() {
+        var t = tracking(List.of());
+        t.pollOnce();
+        var before = t.state().views().keySet();
+        assertThat(before).isNotEmpty();
+        clock.now.set(Instant.parse("2026-12-06T23:30:00Z"));   // 00:30 local on the next service day: new timetable
+        t.pollOnce();
+        assertThat(t.state().views().keySet()).containsAll(before);
+        assertThat(t.state().timetable().trips()).isNotNull();
+    }
+
+}

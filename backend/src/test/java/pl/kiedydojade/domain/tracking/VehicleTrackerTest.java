@@ -1,0 +1,226 @@
+package pl.kiedydojade.domain.tracking;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
+import static pl.kiedydojade.domain.tracking.Fixtures.T0;
+import static pl.kiedydojade.domain.tracking.Fixtures.at;
+import static pl.kiedydojade.domain.tracking.Fixtures.readingAt;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import pl.kiedydojade.adapter.gtfs.GtfsTimetableSource;
+import pl.kiedydojade.domain.model.Geo;
+import pl.kiedydojade.domain.model.MatchStatus;
+import pl.kiedydojade.domain.model.Passage;
+import pl.kiedydojade.domain.model.PassageMethod;
+import pl.kiedydojade.domain.model.Reading;
+import pl.kiedydojade.domain.model.Status;
+import pl.kiedydojade.domain.model.StopTime;
+import pl.kiedydojade.domain.model.Timetable;
+import pl.kiedydojade.domain.model.TrackerSettings;
+import pl.kiedydojade.domain.model.Trip;
+import pl.kiedydojade.support.TestData;
+
+/** Stop passage detection, trip matching and delay, on a synthetic route and the real line 134 timetable. */
+class VehicleTrackerTest {
+    private static final TrackerSettings CFG = TrackerSettings.defaults();
+
+    private static Status[] run(VehicleTracker tr, Fixtures.Route route, double[][] path) {
+        Status last = null;
+        for (double[] p : path) {
+            last = tr.update(readingAt(route.shape(), p[0], p[1]), route.tt());
+        }
+        return new Status[] {last};
+    }
+
+    // ------------------------------------------------------------ synthetic straight route
+
+    @Test
+    void departureAfterDwellIsLastReadingAtStop() {
+        var route = Fixtures.straightRoute();
+        var tr = new VehicleTracker(CFG);
+        // waits at the terminus (stop 0) for 3 readings, leaves, stands at stop 1 for 45 s
+        Status st = run(tr, route, new double[][] {{0, -30}, {5, -15}, {2, 0}, {200, 15}, {480, 45}, {500, 60},
+                {505, 75}, {520, 90}, {700, 105}})[0];
+        Passage p0 = tr.passages().get(0);
+        Passage p1 = tr.passages().get(1);
+        assertThat(p0.index()).isZero();
+        assertThat(p0.method()).isEqualTo(PassageMethod.DWELL);
+        assertThat(p0.actual()).isEqualTo(T0);                                    // left at 0 s
+        assertThat(p1.index()).isEqualTo(1);
+        assertThat(p1.method()).isEqualTo(PassageMethod.DWELL);
+        assertThat(p1.actual()).isEqualTo(at(90));                                // last reading at stop 1
+        assertThat(st.status()).isEqualTo(MatchStatus.CONFIRMED);
+        assertThat(st.delayMin()).isCloseTo(0.5, within(1e-9));                   // scheduled 11:01:00, left 11:01:30
+    }
+
+    @Test
+    void skippedRequestStopIsInterpolated() {
+        var route = Fixtures.straightRoute();
+        var tr = new VehicleTracker(CFG);
+        // 15 s gap jumps from 300 m to 700 m: stop 1 (500 m) never seen within 50 m
+        run(tr, route, new double[][] {{0, -20}, {0, 0}, {300, 30}, {700, 45}, {800, 60}});
+        Passage p1 = tr.passages().stream().filter(p -> p.index() == 1).findFirst().orElseThrow();
+        assertThat(p1.method()).isEqualTo(PassageMethod.INTERPOLATED);
+        assertThat(p1.actual()).isEqualTo(at(37.5));                              // halfway between 30 s and 45 s
+        assertThat(p1.delayMin()).isCloseTo(37.5 / 60 - 1, within(1e-9));         // 22.5 s early
+    }
+
+    @Test
+    void severalStopsInOneGapAreAllRecordedInOrder() {
+        var route = Fixtures.straightRoute();
+        var tr = new VehicleTracker(CFG);
+        run(tr, route, new double[][] {{0, -20}, {0, 0}, {100, 10}, {1700, 130}});
+        assertThat(tr.passages()).extracting(Passage::index).containsExactly(0, 1, 2, 3);
+        for (int i = 0; i + 1 < tr.passages().size(); i++) {
+            assertThat(tr.passages().get(i).actual()).isBefore(tr.passages().get(i + 1).actual());
+        }
+    }
+
+    @Test
+    void terminusArrivalFinishesTrip() {
+        var route = Fixtures.straightRoute();
+        var tr = new VehicleTracker(CFG);
+        Status st = run(tr, route, new double[][] {{0, -20}, {0, 0}, {1000, 120}, {1980, 240}})[0];
+        Passage last = tr.passages().getLast();
+        assertThat(last.index()).isEqualTo(4);
+        assertThat(last.method()).isEqualTo(PassageMethod.ARRIVAL);
+        assertThat(st.trip()).isEqualTo(route.trip());
+        assertThat(st.delayNote()).isEqualTo("dojechał do pętli końcowej");   // stays until a next trip exists
+    }
+
+    @Test
+    void stopsBeforeTrackingStartedAreUnknownNotInvented() {
+        var route = Fixtures.straightRoute();
+        var tr = new VehicleTracker(CFG);
+        run(tr, route, new double[][] {{1100, 120}, {1300, 140}});
+        assertThat(tr.passages()).isEmpty();      // stops 0-2 were passed before we saw the bus
+    }
+
+    @Test
+    void offRouteVehicleIsUnmatchedWithReason() {
+        var route = Fixtures.straightRoute();
+        double[] xy = route.shape().pointAt(500);
+        double[] ll = Geo.toLatLon(xy[0], xy[1]);
+        Status st = new VehicleTracker(CFG).update(new Reading("V1", "134", "1", T0, ll[0] + 0.01, ll[1]), route.tt());
+        assertThat(st.status()).isEqualTo(MatchStatus.UNMATCHED);
+        assertThat(st.reason()).contains("poza trasą");   // ~1.1 km north
+    }
+
+    @Test
+    void unknownBrigadeAndTimeWindow() {
+        var route = Fixtures.straightRoute();
+        double[] xy = route.shape().pointAt(500);
+        double[] ll = Geo.toLatLon(xy[0], xy[1]);
+        assertThat(new VehicleTracker(CFG).update(new Reading("V", "134", "9", T0, ll[0], ll[1]), route.tt()).reason())
+                .contains("nie ma kursów");
+        var late = new Reading("V", "134", "1", T0.plus(Duration.ofHours(3)), ll[0], ll[1]);
+        assertThat(new VehicleTracker(CFG).update(late, route.tt()).status()).isEqualTo(MatchStatus.UNMATCHED);
+    }
+
+    @Test
+    void lateDepartureFromTerminusShowsRunningDelay() {
+        var route = Fixtures.straightRoute();
+        Status st = run(new VehicleTracker(CFG), route, new double[][] {{0, 0}, {3, 60}, {1, 180}})[0];   // still there 3 min after departure time
+        assertThat(st.status()).isEqualTo(MatchStatus.TENTATIVE);
+        assertThat(st.delayMin()).isCloseTo(3.0, within(1e-9));
+        assertThat(st.delayNote()).contains("nie odjechał");
+    }
+
+    // ------------------------------------------------------------ real line 134 timetable
+
+    private static Timetable tt134;
+
+    @BeforeAll
+    static void loadTimetable() {
+        tt134 = new GtfsTimetableSource(TestData.gtfs(), List.of("134")).forDay(LocalDate.of(2026, 12, 6));
+    }
+
+    @Test
+    void realTimetableShape() {
+        List<Trip> trips = tt134.brigadeTrips("134", "1");
+        assertThat(trips).hasSize(19);
+        assertThat(trips.subList(0, 3)).extracting(Trip::headsign).containsExactly("Metro Marymont", "Olesin", "Metro Marymont");
+        for (int i = 0; i + 1 < trips.size(); i++) {
+            assertThat(trips.get(i).start()).isBefore(trips.get(i + 1).start());
+        }
+    }
+
+    /** A synthetic bus driving a real trip {@code delayS} late, one reading every 15 s. */
+    private static List<Reading> readingsAlong(String tripId, double delayS) {
+        Trip trip = tt134.trips().stream().filter(t -> t.tripId().equals(tripId)).findFirst().orElseThrow();
+        var shape = tt134.shapes().get(trip.shapeId());
+        Duration delay = Duration.ofMillis(Math.round(delayS * 1000));
+        List<Reading> out = new ArrayList<>();
+        for (Instant t = trip.start().plus(delay); !t.isAfter(trip.end().plus(delay)); t = t.plusSeconds(15)) {
+            Instant sched = t.minus(delay);
+            Double along = null;
+            for (int i = 0; i + 1 < trip.stops().size(); i++) {
+                StopTime a = trip.stops().get(i);
+                StopTime b = trip.stops().get(i + 1);
+                if (!a.dep().isAfter(sched) && !sched.isAfter(b.arr())) {
+                    double f = b.arr().isAfter(a.dep())
+                            ? (double) Duration.between(a.dep(), sched).toNanos() / Duration.between(a.dep(), b.arr()).toNanos()
+                            : 0;
+                    along = a.alongM() + f * (b.alongM() - a.alongM());
+                    break;
+                }
+            }
+            if (along != null) {
+                double[] xy = shape.pointAt(along);
+                double[] ll = Geo.toLatLon(xy[0], xy[1]);
+                out.add(new Reading("V", "134", trip.brigade(), t, ll[0], ll[1]));
+            }
+        }
+        return out;
+    }
+
+    @Test
+    void matchesCorrectDirectionAndMeasuresDelay() {
+        String tid = "2026-12-06:134:NdS:2:1225";   // brigade 2, 12:25 towards Metro Marymont
+        var tr = new VehicleTracker(CFG);
+        List<Status> sts = readingsAlong(tid, 180).stream().map(r -> tr.update(r, tt134)).toList();
+        Status mid = sts.get(sts.size() / 2);
+        assertThat(mid.trip().tripId()).isEqualTo(tid);
+        assertThat(mid.status()).isEqualTo(MatchStatus.CONFIRMED);
+        assertThat(mid.delayMin()).isCloseTo(3.0, within(0.3));
+    }
+
+    @Test
+    void coldStartDuringLayoverPicksNextTrip() {
+        // Real position of bus 1918 (brigade 1) parked at Metro Marymont at 12:44, ~140 m short of the last
+        // stop point of the 11:55 trip it had just finished; its next trip leaves at 13:11.
+        var r = new Reading("1918", "134", "1", Instant.parse("2026-12-06T11:44:11Z"), 52.27187, 20.968279);
+        Status st = new VehicleTracker(CFG).update(r, tt134);
+        assertThat(st.trip().tripId()).isEqualTo("2026-12-06:134:NdS:1:1311");
+        assertThat(st.delayNote()).contains("odjazd 13:11");
+    }
+
+    @Test
+    void handsOverToNextTripAtTerminus() {
+        String a = "2026-12-06:134:NdS:1:1111";   // Olesin trip, then back to Metro Marymont
+        String b = "2026-12-06:134:NdS:1:1155";
+        var tr = new VehicleTracker(CFG);
+        List<Reading> ra = readingsAlong(a, 60);
+        List<Reading> rb = readingsAlong(b, 0);
+        List<Status> sts = ra.stream().map(r -> tr.update(r, tt134)).toList();
+        Status arrival = sts.stream().filter(s -> s.trip().tripId().equals(a) && s.lastPassage() != null
+                && s.lastPassage().method() == PassageMethod.ARRIVAL).findFirst().orElseThrow();
+        assertThat(arrival.lastPassage().delayMin()).isCloseTo(1.0, within(0.2));
+        // once parked at the last stop, the next trip (in its pre-departure window) takes over
+        Status st = tr.update(rb.getFirst(), tt134);
+        assertThat(st.trip().tripId()).isEqualTo(b);
+        for (Reading r : rb.subList(1, rb.size())) {
+            st = tr.update(r, tt134);
+        }
+        Reading parked = rb.getLast();
+        st = tr.update(new Reading(parked.vehicle(), "134", "1", parked.time().plusSeconds(30), parked.lat(), parked.lon()), tt134);
+        // end of the 11:55 trip at Metro Marymont = start of the 13:11 trip: on layover
+        assertThat(st.trip().tripId()).endsWith(":1:1311");
+    }
+}
