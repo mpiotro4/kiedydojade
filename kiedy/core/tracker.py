@@ -24,13 +24,12 @@ import math
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
-from .geo import Projection, distance_m
-from .gtfs import StopTime, Timetable, Trip
-from .sources import Reading
-from .timeutil import to_local
-
-CONFIRMED, TENTATIVE, UNMATCHED = "confirmed", "tentative", "unmatched"
-DWELL, INTERPOLATED, ARRIVAL = "postój", "interpolacja", "przyjazd"
+from ..model.geometry import Projection, distance_m
+from ..model.time import to_local
+from ..model.timetable import Timetable, Trip
+from ..model.tracking import (ARRIVAL, CONFIRMED, DWELL, INTERPOLATED, TENTATIVE, UNMATCHED,
+                              Passage, Status)
+from ..model.vehicle import Reading
 
 
 @dataclass
@@ -48,38 +47,10 @@ class TrackerConfig:
 
 
 @dataclass
-class Passage:
-    stop: StopTime
-    index: int
-    actual: datetime
-    method: str
-
-    @property
-    def scheduled(self) -> datetime:
-        return self.stop.dep if self.method != ARRIVAL else self.stop.arr
-
-    @property
-    def delay_min(self) -> float:
-        return (self.actual - self.scheduled).total_seconds() / 60
-
-
-@dataclass
 class _Point:
     t: datetime
     along: float
     dist: float
-
-
-@dataclass
-class Status:
-    status: str
-    reason: str = ""
-    trip: Trip | None = None
-    along_m: float | None = None
-    dist_m: float | None = None
-    last_passage: Passage | None = None
-    delay_min: float | None = None
-    delay_note: str = ""
 
 
 @dataclass

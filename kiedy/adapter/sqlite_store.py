@@ -9,6 +9,9 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
+from ..model.time import iso
+from ..model.tracking import Observation
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS pozycje (
     id            INTEGER PRIMARY KEY,
@@ -39,9 +42,19 @@ def connect(path: str | Path) -> sqlite3.Connection:
     return conn
 
 
-def insert_positions(conn: sqlite3.Connection, rows: list[dict]) -> None:
-    if not rows:
+def to_row(o: Observation) -> dict:
+    r, st = o.reading, o.status
+    return dict(fetched_at=iso(o.fetched_at), vehicle=r.vehicle, line=r.line, brigade=r.brigade,
+                time=iso(r.time), lat=r.lat, lon=r.lon, filter_status=o.filter_status,
+                our_trip_id=o.our_trip_id, match_status=st.status if st else None,
+                match_reason=(st.reason or None) if st else None,
+                rt_trip_id=o.rt_trip_id, rt_time=iso(o.rt.time) if o.rt else None)
+
+
+def insert_observations(conn: sqlite3.Connection, observations: list[Observation]) -> None:
+    if not observations:
         return
+    rows = [to_row(o) for o in observations]
     cols = list(rows[0])
     conn.executemany(
         f"INSERT OR IGNORE INTO pozycje ({', '.join(cols)}) VALUES ({', '.join(':' + c for c in cols)})", rows)

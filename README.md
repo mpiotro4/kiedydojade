@@ -8,7 +8,7 @@ Stan: **etap 1** (opóźnienia na żywo) + zapis pozycji z porównaniem do GTFS-
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 export ZTM_API_KEY=...            # albo wpis ZTM_API_KEY=... w pliku .env (nie jest commitowany)
-.venv/bin/uvicorn kiedy.app:app --port 8134
+.venv/bin/uvicorn kiedy.app.server:app --port 8134
 ```
 
 - http://localhost:8134/ – mapa i tabela opóźnień, kliknięcie pojazdu pokazuje przystanki kursu z czasami.
@@ -23,6 +23,18 @@ Dane, których nie ma w repozytorium (`data/` jest w `.gitignore`):
 Konfiguracja: [config.yaml](config.yaml) (linie, interwał, filtry, progi dopasowania). Nic nie jest zaszyte w kodzie.
 
 Testy: `.venv/bin/python -m pytest` – działają na nagranych odpowiedziach API (`tests/fixtures/`), bez sieci.
+
+## Struktura kodu
+
+Zależności tylko do środka (pilnuje tego [tests/test_layers.py](tests/test_layers.py)):
+
+| Warstwa | Co zawiera |
+|---|---|
+| [kiedy/model](kiedy/model) | typy danych: odczyt, rozkład, geometria trasy, przejazd, status, obserwacja; nie zależy od niczego |
+| [kiedy/core](kiedy/core) | czysta logika: filtr odczytów, śledzenie pojazdu, pipeline; bez I/O |
+| [kiedy/adapter](kiedy/adapter) | API ZTM, GTFS, GTFS-RT, SQLite, nagrania, strona WWW; obce formaty i czasy → model/UTC |
+| [kiedy/config](kiedy/config) | `config.yaml` + `.env` → typowane ustawienia |
+| [kiedy/app](kiedy/app) | składanie całości: serwer na żywo (`server.py`), replay |
 
 ## Źródła danych i dlaczego takie
 
@@ -39,7 +51,7 @@ i sklejania po brygadzie i czasie. GTFS ma to wprost. Sprawdzone 2026-12-06 na p
 wszystkie 39 odjazdów linii 134 zgadzają się co do minuty i brygady między GTFS a oficjalnym API.
 Ryzyko: GTFS przygotowuje jedna osoba poza miastem, więc (etap 2) zapisujemy własną dzienną kopię rozkładu.
 
-Pułapki API, obsłużone w [kiedy/sources.py](kiedy/sources.py) i [kiedy/filters.py](kiedy/filters.py):
+Pułapki API, obsłużone w [kiedy/adapter/ztm_api.py](kiedy/adapter/ztm_api.py) i [kiedy/core/filters.py](kiedy/core/filters.py):
 
 - błąd to `{"message": ...}` z HTTP 403 albo (wg dokumentacji) `result` jako tekst → ponowienie, 3 próby;
 - odczyty starsze niż 5 min → odrzucane (`stale`), powtórzone odczyty → pomijane (dedup po pojazd + `Time`);
@@ -49,7 +61,7 @@ Pułapki API, obsłużone w [kiedy/sources.py](kiedy/sources.py) i [kiedy/filter
 ## Czas
 
 Wewnętrznie wszystkie czasy są **UTC** (datetime ze strefą), w bazie zapisane jako ISO 8601 UTC.
-Konwersja tylko na brzegach ([kiedy/timeutil.py](kiedy/timeutil.py)):
+Konwersja tylko na brzegach, w adapterach ([kiedy/adapter/ztm_api.py](kiedy/adapter/ztm_api.py), [kiedy/adapter/gtfs_feed.py](kiedy/adapter/gtfs_feed.py)):
 
 - API podaje czas lokalny (Europe/Warsaw) bez strefy. W godzinie, która przy zmianie czasu jesienią
   występuje dwa razy, przyjmujemy pierwsze wystąpienie.
@@ -58,7 +70,7 @@ Konwersja tylko na brzegach ([kiedy/timeutil.py](kiedy/timeutil.py)):
 
 ## Jak liczone jest opóźnienie
 
-[kiedy/tracker.py](kiedy/tracker.py), osobny stan dla każdego pojazdu:
+[kiedy/core/tracker.py](kiedy/core/tracker.py), osobny stan dla każdego pojazdu:
 
 1. **Dopasowanie do kursu.** Linia + brygada → kursy tej brygady → te, których okno czasowe obejmuje teraz
    (20 min przed pierwszym odjazdem, 40 min po ostatnim przyjeździe; plus najbliższy kurs, jeśli autobus
@@ -82,10 +94,10 @@ Pojazdy bez dopasowania są pokazywane osobno z powodem (nieznana brygada, brak 
 
 ## Baza (etap 1)
 
-Tabela `pozycje` ([kiedy/db.py](kiedy/db.py)): każdy unikalny odczyt (pojazd, czas GPS) z wynikiem filtrów,
+Tabela `pozycje` ([kiedy/adapter/sqlite_store.py](kiedy/adapter/sqlite_store.py)): każdy unikalny odczyt (pojazd, czas GPS) z wynikiem filtrów,
 naszym dopasowaniem (`our_trip_id`, `match_status`, `match_reason`) i `trip_id` z GTFS-RT dla tego samego
 pojazdu. Schemat docelowy etapu 2 (`przejazdy_przystankow`, `rozklady`) zostanie zaproponowany osobno.
 
 ## Narzędzia
 
-- `python -m tools.replay data/recordings` – przepuszcza nagrane odpowiedzi API/GTFS-RT przez całą logikę.
+- `python -m kiedy.app.replay data/recordings` – przepuszcza nagrane odpowiedzi API/GTFS-RT przez całą logikę.

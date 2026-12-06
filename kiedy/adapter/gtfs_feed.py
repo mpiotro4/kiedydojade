@@ -8,77 +8,30 @@ from __future__ import annotations
 import csv
 import json
 import logging
-from bisect import bisect_left
-from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from .geo import Polyline
-from .timeutil import gtfs_time, parse_gtfs_secs
+from ..model.geometry import Polyline
+from ..model.time import TZ, UTC
+from ..model.timetable import StopTime, Timetable, Trip
 
 log = logging.getLogger(__name__)
 
 
-@dataclass
-class StopTime:
-    seq: int
-    stop_id: str
-    name: str
-    lat: float
-    lon: float
-    arr: datetime
-    dep: datetime
-    along_m: float
-    request_stop: bool  # "na żądanie": the bus may pass without stopping
+def parse_gtfs_secs(hms: str) -> int:
+    """'25:10:00' -> seconds. GTFS allows hours >= 24 for trips past midnight."""
+    h, m, s = hms.split(":")
+    return int(h) * 3600 + int(m) * 60 + int(s)
 
 
-@dataclass
-class Trip:
-    trip_id: str
-    line: str
-    service_date: date
-    brigade: str
-    direction_id: str
-    headsign: str
-    variant: str
-    shape_id: str
-    stops: list[StopTime] = field(default_factory=list)
-
-    @property
-    def start(self) -> datetime:
-        return self.stops[0].dep
-
-    @property
-    def end(self) -> datetime:
-        return self.stops[-1].arr
-
-    def scheduled_at(self, along_m: float) -> datetime:
-        """Scheduled time at a point along the route, interpolated between stops."""
-        alongs = [s.along_m for s in self.stops]
-        i = bisect_left(alongs, along_m)
-        if i == 0:
-            return self.stops[0].dep
-        if i >= len(self.stops):
-            return self.stops[-1].arr
-        a, b = self.stops[i - 1], self.stops[i]
-        f = 0.0 if b.along_m == a.along_m else (along_m - a.along_m) / (b.along_m - a.along_m)
-        return a.dep + (b.arr - a.dep) * f
+def service_day_origin(service_date: date) -> datetime:
+    """GTFS reference point: noon local time minus 12 hours (correct on DST days)."""
+    noon = datetime(service_date.year, service_date.month, service_date.day, 12, tzinfo=TZ)
+    return noon.astimezone(UTC) - timedelta(hours=12)
 
 
-class Timetable:
-    def __init__(self, trips: list[Trip], shapes: dict[str, Polyline]):
-        self.trips = {t.trip_id: t for t in trips}
-        self.shapes = shapes
-        self.by_brigade: dict[tuple[str, str], list[Trip]] = {}
-        for t in sorted(trips, key=lambda t: t.start):
-            self.by_brigade.setdefault((t.line, t.brigade), []).append(t)
-
-    def brigade_trips(self, line: str, brigade: str) -> list[Trip]:
-        return self.by_brigade.get((line, brigade), [])
-
-    def merge(self, other: "Timetable") -> "Timetable":
-        return Timetable(list(self.trips.values()) + list(other.trips.values()),
-                         {**self.shapes, **other.shapes})
+def gtfs_time(service_date: date, secs: int) -> datetime:
+    return service_day_origin(service_date) + timedelta(seconds=secs)
 
 
 # ---------------------------------------------------------------- loading
@@ -142,7 +95,7 @@ def _extract(gtfs_dir: Path, lines: list[str], day: date) -> dict:
     return {"date": day.isoformat(), "lines": lines, "trips": trips, "stops": stops, "shapes": shapes}
 
 
-def _build(raw: dict) -> Timetable:
+def build_timetable(raw: dict) -> Timetable:
     day = date.fromisoformat(raw["date"])
     shapes = {}
     for sid, pts in raw["shapes"].items():
@@ -170,7 +123,7 @@ def load_day(gtfs_dir: str | Path, lines: list[str], day: date,
     if cache_dir:
         cache = Path(cache_dir) / f"timetable_{day.isoformat()}_{'-'.join(sorted(lines))}.json"
         if cache.exists() and cache.stat().st_mtime >= (gtfs_dir / "trips.txt").stat().st_mtime:
-            return _build(json.loads(cache.read_text()))
+            return build_timetable(json.loads(cache.read_text()))
     log.info("Extracting GTFS for lines %s on %s (takes a while)...", lines, day)
     raw = _extract(gtfs_dir, lines, day)
     if not raw["trips"]:
@@ -178,7 +131,7 @@ def load_day(gtfs_dir: str | Path, lines: list[str], day: date,
     if cache:
         cache.parent.mkdir(parents=True, exist_ok=True)
         cache.write_text(json.dumps(raw, ensure_ascii=False))
-    return _build(raw)
+    return build_timetable(raw)
 
 
 def load_around(gtfs_dir, lines, day: date, cache_dir="data/cache") -> Timetable:

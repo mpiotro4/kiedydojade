@@ -4,7 +4,7 @@
     {
       "name": "kiedy-live",
       "runtimeExecutable": ".venv/bin/uvicorn",
-      "runtimeArgs": ["kiedy.app:app", "--port", "8134"],
+      "runtimeArgs": ["kiedy.app.server:app", "--port", "8134"],
       "port": 8134
     }
   ]

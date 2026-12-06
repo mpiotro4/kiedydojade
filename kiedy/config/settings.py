@@ -1,3 +1,4 @@
+"""Typed settings from config.yaml (Polish keys) and ZTM_API_KEY from the environment or .env."""
 from __future__ import annotations
 
 import os
@@ -8,10 +9,11 @@ from pathlib import Path
 import yaml
 from dotenv import load_dotenv
 
-from .timeutil import to_local
-from .tracker import TrackerConfig
+from ..core.filters import ReadingFilter
+from ..core.tracker import TrackerConfig
+from ..model.time import to_local
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 
 
 @dataclass
@@ -34,6 +36,9 @@ class Config:
             return True
         t = to_local(now).time()
         return any(a <= t <= b for a, b in self.hours)
+
+    def reading_filter(self) -> ReadingFilter:
+        return ReadingFilter(self.max_age_s, self.max_speed_kmh)
 
 
 def load(path: str | Path = ROOT / "config.yaml") -> Config:

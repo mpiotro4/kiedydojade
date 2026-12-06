@@ -1,8 +1,11 @@
 from datetime import date, datetime, timedelta
 
-from kiedy.filters import DUPLICATE, GPS_JUMP, OK, STALE, ReadingFilter
-from kiedy.sources import Reading
-from kiedy.timeutil import UTC, gtfs_time, parse_api_time, parse_gtfs_secs
+from kiedy.adapter.gtfs_feed import gtfs_time, parse_gtfs_secs
+from kiedy.adapter.ztm_api import parse_api_time
+from kiedy.core.filters import ReadingFilter
+from kiedy.model.time import UTC
+from kiedy.model.tracking import DUPLICATE, GPS_JUMP, OK, STALE
+from kiedy.model.vehicle import Reading
 
 
 def test_api_time_is_local_warsaw():

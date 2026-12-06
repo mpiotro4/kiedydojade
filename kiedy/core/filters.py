@@ -4,10 +4,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from .geo import distance_m
-from .sources import Reading
-
-OK, STALE, DUPLICATE, GPS_JUMP = "ok", "stale", "duplicate", "gps_jump"
+from ..model.geometry import distance_m
+from ..model.tracking import DUPLICATE, GPS_JUMP, OK, STALE
+from ..model.vehicle import Reading
 
 
 @dataclass

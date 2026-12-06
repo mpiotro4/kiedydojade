@@ -1,14 +1,14 @@
-"""Fetching live data: the official ZTM API (primary) and the GTFS-RT JSON (cross-check only)."""
+"""Official ZTM open-data API (dane.um.warszawa.pl): live vehicle positions."""
 from __future__ import annotations
 
 import logging
 import time
-from dataclasses import dataclass
 from datetime import datetime
 
 import httpx
 
-from .timeutil import parse_api_time
+from ..model.time import TZ, UTC
+from ..model.vehicle import Reading
 
 log = logging.getLogger(__name__)
 
@@ -17,14 +17,14 @@ class ApiError(Exception):
     pass
 
 
-@dataclass
-class Reading:
-    vehicle: str
-    line: str
-    brigade: str
-    time: datetime  # UTC
-    lat: float
-    lon: float
+def parse_api_time(s: str) -> datetime:
+    """'2026-12-06 12:16:43' (local Warsaw time) -> aware UTC.
+
+    During the autumn DST change one local hour happens twice; the API gives no
+    offset, so we take the first occurrence (fold=0). Documented in README.
+    """
+    naive = datetime.strptime(s.strip(), "%Y-%m-%d %H:%M:%S")
+    return naive.replace(tzinfo=TZ).astimezone(UTC)
 
 
 def kv(record: dict) -> dict:
@@ -72,29 +72,3 @@ def fetch_positions(client: httpx.Client, url: str, api_key: str, lines: set[str
             if i + 1 < attempts:
                 time.sleep(backoff_s * (i + 1))
     raise ApiError(f"ZTM API failed after {attempts} attempts: {last}")
-
-
-@dataclass
-class RtVehicle:
-    trip_id: str
-    time: datetime
-
-
-def parse_rt(payload) -> dict[str, RtVehicle]:
-    """GTFS-RT JSON from mkuran.pl -> {side_number (= ZTM VehicleNumber): RtVehicle}."""
-    out = {}
-    for p in payload.get("positions", []):
-        if p.get("side_number") and p.get("trip_id"):
-            out[str(p["side_number"])] = RtVehicle(p["trip_id"], datetime.fromisoformat(p["timestamp"]))
-    return out
-
-
-def fetch_rt(client: httpx.Client, url: str) -> dict[str, RtVehicle]:
-    """Best effort: the cross-check must never block the main pipeline."""
-    try:
-        resp = client.get(url, timeout=15)
-        resp.raise_for_status()
-        return parse_rt(resp.json())
-    except Exception as e:
-        log.warning("GTFS-RT fetch failed: %s", e)
-        return {}

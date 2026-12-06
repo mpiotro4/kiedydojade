@@ -2,6 +2,37 @@
 
 Plan dla Claude Code. Realizuj **jeden etap naraz**. Po każdym etapie zatrzymaj się, pokaż wynik i poczekaj na akceptację przed następnym.
 
+## Stan obecny (2026-12-06)
+
+**Etap 1 zrobiony dla linii 134** (commit `bf90d5b`, gałąź `stage1/live-delays`); druga linia do dopisania w `config.yaml`.
+
+- **Źródła (decyzja użytkownika, wariant 1):** pozycje z oficjalnego API, rozkład z GTFS (mkuran.pl), dopasowanie własne po brygadzie, czasie i kierunku ruchu. GTFS-RT (mkuran.pl) zapisywany tylko do porównania (`rt_trip_id` w tabeli `pozycje`, strona `/agreement`). Uzasadnienie w README.
+- **API się zmieniło** względem opisu niżej: `POST https://dane.um.warszawa.pl/api/action/<nazwa>`, klucz w nagłówku `Authorization`, parametry w JSON. Pozycje: `get_ztm_lokalizacja_pojazdow` z `{"type": 1}`, zwraca gołą listę wszystkich autobusów (bez filtra linii). Błąd: HTTP 403 z `{"message": ...}`. Pozycja pojazdu odświeża się co ~20–40 s.
+- **Dopasowanie i przystanki:** opisane w README (okna czasowe kursu, postój na pętli do 40 min, strefa pętli 200 m, przekazanie kursu po zatrzymaniu na pętli końcowej, interpolacja przy przeskoczonych przystankach).
+- **Weryfikacja:** ręcznie 2 autobusy (oficjalny rozkład słupka + surowy GPS) zgodne; na 15 min nagrań zgodność z GTFS-RT 104/106 (2 różnice: autobus na postoju, my wskazujemy już następny kurs). 24 testy na nagranych odpowiedziach.
+- **Otwarte:**
+  - raport zgodności z GTFS-RT po kilku godzinach pracy (serwer trzeba uruchomić ponownie z `ZTM_API_KEY` w środowisku);
+  - rozkład z poprzedniego dnia jest pusty w obecnym GTFS (kursy po północy), rozwiąże to dzienny snapshot z etapu 2;
+  - etap 1 czeka na akceptację; schemat `przejazdy_przystankow` i `rozklady` do zaproponowania przed etapem 2.
+
+## Refaktoryzacja (przed etapem 2)
+
+Cel: wyraźne warstwy. Zależności tylko do środka: `model` ← `core` ← `adapter`/`config` ← `app`.
+
+| Warstwa | Zawartość | Zasada |
+|---|---|---|
+| `kiedy/model` | typy danych: odczyt, rozkład (kurs, przystanek), trasa (geometria), przejazd, status, obserwacja | nie zależy od niczego |
+| `kiedy/core` | filtr odczytów, śledzenie pojazdu (dopasowanie, przystanki, opóźnienie), pipeline | czysta logika, bez I/O, bez plików i konfiguracji |
+| `kiedy/adapter` | API ZTM, GTFS, GTFS-RT, SQLite, nagrania, strona WWW | całe I/O i obce formaty; czasy zamieniane na UTC na wejściu |
+| `kiedy/config` | wczytanie `config.yaml` i `.env` do typowanych ustawień | |
+| `kiedy/app` | składanie całości: serwer na żywo, replay (później kolektor) | |
+
+Kolejność, testy zielone po każdym kroku:
+
+1. Przeniesienie kodu do warstw bez zmiany zachowania (pipeline zwraca typowane obserwacje zamiast wierszy SQL, formatowanie dla strony w adapterze WWW).
+2. Podział `VehicleTracker.update()` na: kandydaci, wybór kursu (lepkość, przekazanie, cofanie), przejazdy przez przystanki, status.
+3. Opcjonalnie: core zwraca kody powodów, polskie teksty powstają w adapterze WWW.
+
 ## Cel
 
 Proste demo dla **2 wybranych linii autobusowych (oba kierunki)**:

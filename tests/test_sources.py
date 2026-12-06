@@ -3,7 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from kiedy.sources import ApiError, kv, parse_positions, parse_rt
+from kiedy.adapter.gtfs_rt import parse_rt
+from kiedy.adapter.ztm_api import ApiError, kv, parse_positions
 
 FX = Path(__file__).parent / "fixtures"
 

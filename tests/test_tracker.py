@@ -5,12 +5,13 @@ from pathlib import Path
 
 import pytest
 
-from kiedy import gtfs
-from kiedy.geo import Polyline, to_xy, xy_to_latlon
-from kiedy.gtfs import StopTime, Timetable, Trip
-from kiedy.sources import Reading
-from kiedy.timeutil import UTC
-from kiedy.tracker import ARRIVAL, CONFIRMED, DWELL, INTERPOLATED, TENTATIVE, UNMATCHED, TrackerConfig, VehicleTracker
+from kiedy.adapter.gtfs_feed import build_timetable
+from kiedy.core.tracker import TrackerConfig, VehicleTracker
+from kiedy.model.geometry import Polyline, to_xy, xy_to_latlon
+from kiedy.model.time import UTC
+from kiedy.model.timetable import StopTime, Timetable, Trip
+from kiedy.model.tracking import ARRIVAL, CONFIRMED, DWELL, INTERPOLATED, TENTATIVE, UNMATCHED
+from kiedy.model.vehicle import Reading
 
 FX = Path(__file__).parent / "fixtures"
 T0 = datetime(2026, 12, 6, 11, 0, tzinfo=UTC)
@@ -115,7 +116,7 @@ def test_late_departure_from_terminus_shows_running_delay():
 
 @pytest.fixture(scope="module")
 def tt134():
-    return gtfs._build(json.loads((FX / "gtfs_134_2026-12-06.json").read_text()))
+    return build_timetable(json.loads((FX / "gtfs_134_2026-12-06.json").read_text()))
 
 
 def test_real_timetable_shape(tt134):
