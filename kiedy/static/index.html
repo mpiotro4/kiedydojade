@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiedy dojadę – na żywo</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root { --early:#2b6cb0; --ok:#2f855a; --d1:#d69e2e; --d3:#dd6b20; --d6:#c53030; --unk:#718096; }
+  body { font: 14px/1.4 system-ui, sans-serif; margin: 0; color: #1a202c; background: #fff; }
+  header { padding: 10px 16px; display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; border-bottom: 1px solid #e2e8f0; }
+  header h1 { font-size: 18px; margin: 0; }
+  header .meta { color: #4a5568; }
+  header .err { color: var(--d6); }
+  #map { height: 55vh; }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; padding: 8px 16px; font-size: 13px; }
+  .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+  main { padding: 0 16px 24px; }
+  h2 { font-size: 15px; margin: 18px 0 6px; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid #edf2f7; white-space: nowrap; }
+  th { font-weight: 600; color: #4a5568; font-size: 12px; }
+  tr.row { cursor: pointer; } tr.row:hover { background: #f7fafc; }
+  .delay { font-weight: 600; }
+  .muted { color: #718096; }
+  .tent { font-style: italic; }
+  #detail { margin-top: 10px; }
+  a { color: var(--early); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Opóźnienia na żywo</h1>
+  <span class="meta" id="meta"></span>
+  <span class="err" id="err"></span>
+  <a href="/agreement">zgodność z GTFS-RT →</a>
+</header>
+<div id="map"></div>
+<div class="legend">
+  <span><span class="dot" style="background:var(--early)"></span>przed czasem (≥1 min)</span>
+  <span><span class="dot" style="background:var(--ok)"></span>na czas (&lt;1 min)</span>
+  <span><span class="dot" style="background:var(--d1)"></span>1–3 min</span>
+  <span><span class="dot" style="background:var(--d3)"></span>3–6 min</span>
+  <span><span class="dot" style="background:var(--d6)"></span>&gt;6 min</span>
+  <span><span class="dot" style="background:var(--unk)"></span>brak danych / niedopasowany</span>
+  <span class="muted">obwódka przerywana = kierunek niepotwierdzony</span>
+</div>
+<main>
+  <h2>Pojazdy dopasowane do kursu</h2>
+  <div class="scroll"><table id="tbl">
+    <thead><tr><th>Linia</th><th>Kierunek</th><th>Bryg.</th><th>Pojazd</th><th>Ostatni miniony przystanek</th>
+      <th>Rozkład</th><th>Rzecz.</th><th>Opóźnienie</th><th>Wiek danych</th><th>Kurs</th><th>GTFS-RT</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+  <div id="detail"></div>
+  <h2>Pojazdy niedopasowane</h2>
+  <div class="scroll"><table id="unm">
+    <thead><tr><th>Linia</th><th>Bryg.</th><th>Pojazd</th><th>Powód</th><th>Wiek danych</th><th>GTFS-RT kurs</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+</main>
+<script>
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const color = d => d == null ? css('--unk') : d <= -1 ? css('--early') : d < 1 ? css('--ok')
+                 : d < 3 ? css('--d1') : d < 6 ? css('--d3') : css('--d6');
+const fmtDelay = d => d == null ? '–' : (d > 0 ? '+' : '') + d.toFixed(1) + ' min';
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const shortTrip = id => id ? id.split(':').slice(3).join(':') : '–';
+
+const map = L.map('map').setView([52.30, 21.02], 12);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+  { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map);
+const layer = L.layerGroup().addTo(map);
+let fitted = false, selected = null;
+
+async function refresh() {
+  try {
+    const s = await (await fetch('/api/live')).json();
+    document.getElementById('meta').textContent =
+      `linie: ${(s.lines||[]).join(', ')} · ostatnie odpytanie: ${s.last_poll ?? '–'}`;
+    document.getElementById('err').textContent = s.last_error ? `błąd: ${s.last_error}` : '';
+    layer.clearLayers();
+    const pts = [];
+    for (const v of s.vehicles) {
+      const m = L.circleMarker([v.lat, v.lon], { radius: 9, color: '#1a202c', weight: 2,
+        dashArray: v.status === 'tentative' ? '3 3' : null, fillColor: color(v.delay_min), fillOpacity: .9 });
+      m.bindTooltip(`${v.line} → ${esc(v.direction)} · bryg. ${v.brigade} · ${fmtDelay(v.delay_min)}`);
+      m.on('click', () => showDetail(v.vehicle));
+      layer.addLayer(m); pts.push([v.lat, v.lon]);
+    }
+    for (const v of s.unmatched) {
+      layer.addLayer(L.circleMarker([v.lat, v.lon], { radius: 7, color: css('--unk'), weight: 2, fillOpacity: .3 })
+        .bindTooltip(`${v.line} bryg. ${v.brigade}: ${esc(v.reason)}`));
+      pts.push([v.lat, v.lon]);
+    }
+    if (!fitted && pts.length) { map.fitBounds(pts, { padding: [30, 30] }); fitted = true; }
+
+    document.querySelector('#tbl tbody').innerHTML = s.vehicles.map(v => `
+      <tr class="row ${v.status === 'tentative' ? 'tent' : ''}" data-v="${esc(v.vehicle)}" title="${esc(v.note)}">
+        <td>${esc(v.line)}</td><td>${esc(v.direction)}</td><td>${esc(v.brigade)}</td><td>${esc(v.vehicle)}</td>
+        <td>${v.last_stop ? esc(v.last_stop) : `<span class="muted">${esc(v.delay_note)}</span>`}</td>
+        <td>${v.last_stop_scheduled ?? ''}</td>
+        <td>${v.last_stop_actual ?? ''} <span class="muted">${v.last_stop_method ?? ''}</span></td>
+        <td class="delay" style="color:${color(v.delay_min)}">${fmtDelay(v.delay_min)}
+            ${v.last_stop ? '' : `<span class="muted">${v.delay_min != null ? esc(v.delay_note) : ''}</span>`}</td>
+        <td>${v.age_s} s</td><td>${esc(shortTrip(v.trip_id))}</td>
+        <td>${v.rt_agrees == null ? '<span class="muted">brak</span>' : v.rt_agrees ? '✓' : '✗ ' + esc(shortTrip(v.rt_trip_id))}</td>
+      </tr>`).join('') || '<tr><td colspan="11" class="muted">brak pojazdów</td></tr>';
+    document.querySelectorAll('#tbl tr.row').forEach(tr => tr.onclick = () => showDetail(tr.dataset.v));
+
+    document.querySelector('#unm tbody').innerHTML = s.unmatched.map(v => `
+      <tr><td>${esc(v.line)}</td><td>${esc(v.brigade)}</td><td>${esc(v.vehicle)}</td><td>${esc(v.reason)}</td>
+      <td>${v.age_s} s</td><td>${esc(shortTrip(v.rt_trip_id))}</td></tr>`).join('')
+      || '<tr><td colspan="6" class="muted">brak</td></tr>';
+    if (selected) showDetail(selected, true);
+  } catch (e) {
+    document.getElementById('err').textContent = 'nie można pobrać danych: ' + e;
+  }
+}
+
+async function showDetail(vehicle, quiet) {
+  selected = vehicle;
+  const r = await fetch('/api/vehicle/' + encodeURIComponent(vehicle));
+  const el = document.getElementById('detail');
+  if (!r.ok) { if (!quiet) el.innerHTML = '<p class="muted">Pojazd nie jest dopasowany do kursu.</p>'; return; }
+  const d = await r.json();
+  el.innerHTML = `<h2>Pojazd ${esc(vehicle)} · bryg. ${esc(d.brigade)} → ${esc(d.direction)}
+      <span class="muted">(${esc(d.trip_id)})</span> <a href="#" id="close">zamknij</a></h2>
+    <div class="scroll"><table><thead><tr><th>#</th><th>Przystanek</th><th>Rozkład</th><th>Rzecz.</th><th>Metoda</th><th>Opóźnienie</th></tr></thead><tbody>
+    ${d.stops.map(s => `<tr><td>${s.seq}</td><td>${esc(s.name)}${s.request_stop ? ' <span class="muted">(n/ż)</span>' : ''}</td>
+      <td>${s.scheduled}</td><td>${s.actual ?? ''}</td><td class="muted">${s.method ?? ''}</td>
+      <td class="delay" style="color:${s.delay_min == null ? 'inherit' : color(s.delay_min)}">${s.delay_min == null ? '' : fmtDelay(s.delay_min)}</td></tr>`).join('')}
+    </tbody></table></div>`;
+  document.getElementById('close').onclick = e => { e.preventDefault(); selected = null; el.innerHTML = ''; };
+}
+
+refresh();
+setInterval(refresh, 10000);
+</script>
+</body>
+</html>

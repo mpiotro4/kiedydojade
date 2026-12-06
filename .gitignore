@@ -1,0 +1,17 @@
+# secrets
+.env
+.claude/settings.local.json
+
+# data (GTFS feed, snapshots, databases)
+data/
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+.DS_Store
+
+# IDE
+.idea/

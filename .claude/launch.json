@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "kiedy-live",
+      "runtimeExecutable": ".venv/bin/uvicorn",
+      "runtimeArgs": ["kiedy.app:app", "--port", "8134"],
+      "port": 8134
+    }
+  ]
+}

@@ -1,0 +1,116 @@
+# Opóźnienia autobusów ZTM Warszawa: plan projektu
+
+Plan dla Claude Code. Realizuj **jeden etap naraz**. Po każdym etapie zatrzymaj się, pokaż wynik i poczekaj na akceptację przed następnym.
+
+## Cel
+
+Proste demo dla **2 wybranych linii autobusowych (oba kierunki)**:
+
+1. **Live:** widzę każdy autobus tych linii na bieżąco i wiem, o ile minut jest opóźniony względem rozkładu.
+2. **Historia:** dane o realnych przejazdach są zbierane i przechowywane niezawodnie, przez tygodnie.
+3. **Prognoza:** dla wybranej pary przystanków A → B na jednej z tych linii widzę prognozowany czas przyjazdu do B. Prognoza powstaje z **historycznej średniej** dla tej pory dnia i dnia tygodnia oraz z **opóźnień, które złapały poprzednie autobusy** tej linii na tej trasie.
+
+**Poza zakresem:** wyszukiwanie tras, przesiadki, inne linie, aplikacja mobilna, ML.
+
+## Konfiguracja (do uzupełnienia przez użytkownika)
+
+Wszystko w jednym pliku konfiguracyjnym (np. `config.yaml`). Nic nie jest zaszyte w kodzie.
+
+```yaml
+linie:
+  - numer: "XXX"        # np. "175"
+  - numer: "YYY"
+pary_przystankow:        # dla etapu 3
+  - linia: "XXX"
+    start: "Nazwa przystanku 01"   # zespół + słupek (konkretna strona ulicy)
+    cel:   "Nazwa przystanku 02"
+godziny_zbierania:       # puste = całą dobę
+  - ["06:00", "10:00"]
+  - ["14:30", "19:30"]
+interwal_odpytywania_s: 15
+```
+
+Klucz API w `.env` (`ZTM_API_KEY=...`). Nigdy nie commituj go do repozytorium.
+
+## Źródła danych
+
+Publiczne API Warszawy: https://api.um.warszawa.pl (darmowy klucz po rejestracji).
+
+- **Pozycje pojazdów na żywo:** `busestrams_get`, `resource_id=f2e5503e-927d-4ad3-9500-4ab9e55deb59`, parametry `type=1` (autobusy) i `line=<numer>`. Zwraca `Lines, Brigade, VehicleNumber, Lat, Lon, Time`. Nie ma w nim kierunku, przystanku ani opóźnienia.
+- **Przystanki:** słownik przystanków z API (zespół, słupek, nazwa, współrzędne).
+- **Rozkład:** endpointy rozkładowe API (linie na przystanku, rozkład linii na słupku, z polem brygady). Alternatywa: plik GTFS dla Warszawy z niezależnego źródła, wygodniejszy, bo zawiera kursy, kolejność przystanków i przebiegi tras.
+
+**Pierwsze zadanie etapu 1:** sprawdź aktualne endpointy, `resource_id` i formaty odpowiedzi (mogły się zmienić). Na tej podstawie zdecyduj: oficjalne API rozkładowe czy GTFS. Uzasadnij wybór w README. Kluczowe kryterium: czy da się niezawodnie dopasować pojazd (linia + brygada + czas) do konkretnego kursu z listą przystanków i planowych godzin.
+
+Znane pułapki API:
+
+- Przy błędzie pole `result` jest **tekstem**, nie listą. Obsłuż to i ponów zapytanie.
+- Część pojazdów ma przestarzały `Time` (nawet sprzed godzin lub dni). Odrzucaj odczyty starsze niż ok. 5 min względem bieżącego czasu.
+- Ten sam odczyt wraca w kolejnych zapytaniach. Deduplikuj po (pojazd, Time).
+- GPS potrafi „skakać”. Odrzucaj punkty wymagające nierealnej prędkości (> 80 km/h między odczytami).
+- Czas w API jest lokalny (Europe/Warsaw). Uważaj na zmianę czasu.
+
+## Etap 1: opóźnienia na żywo
+
+**Logika:**
+
+1. Co `interwal_odpytywania_s` pobieraj pozycje pojazdów obu linii.
+2. Dopasuj pojazd do kursu z rozkładu: linia + brygada → kursy tej brygady danego dnia → kurs trwający teraz. Kierunek potwierdź ruchem pojazdu względem kolejnych przystanków trasy.
+3. Wykrywaj **przejazd przez przystanek**: pojazd w promieniu ok. 50 m od słupka. Interpoluj między kolejnymi odczytami GPS: przy 15 s odstępu autobus może „przeskoczyć” przystanek. Gdy pojazd stoi na przystanku przez kilka odczytów, czas odjazdu = ostatni odczyt przy przystanku.
+4. **Opóźnienie** = rzeczywisty czas odjazdu z ostatnio minionego przystanku − czas rozkładowy na tym przystanku (w minutach, ujemne = przed czasem).
+
+**Widok (prosta strona WWW, odświeżana automatycznie):**
+
+- Mapa (np. Leaflet + OpenStreetMap) z pojazdami obu linii, kolor zależny od opóźnienia (na czas / 1–3 min / 3–6 min / > 6 min).
+- Tabela: linia, kierunek, brygada, nr pojazdu, ostatni miniony przystanek, opóźnienie, wiek danych w sekundach.
+- Pojazdy, których nie udało się dopasować do kursu, pokazuj osobno z powodem (nie ukrywaj ich).
+
+**Gotowe, gdy:** strona działa lokalnie, pokazuje oba kierunki obu linii, a opóźnienia zgadzają się z ręczną weryfikacją kilku autobusów (porównanie z rozkładem i realnym położeniem).
+
+## Etap 2: zbieranie i przechowywanie danych
+
+**Kolektor:** osobny proces działający non stop (np. usługa systemd albo kontener Docker na VPS lub Raspberry Pi).
+
+- Odporny na błędy sieci i API: ponawianie, nie kończy pracy przy błędzie, loguje problemy.
+- Uruchamia się automatycznie po restarcie maszyny.
+- Zbiera tylko w `godziny_zbierania`.
+
+**Baza** (na start SQLite, schemat gotowy na przejście do PostgreSQL):
+
+- `pozycje`: surowe odczyty GPS (pojazd, linia, brygada, czas, lat, lon). Retencja np. 30 dni, potem można usuwać.
+- `przejazdy_przystankow`: **dane docelowe, trzymane bezterminowo**. Każdy wiersz to data, linia, kierunek, brygada, identyfikator kursu, przystanek, kolejność na trasie, czas rozkładowy, czas rzeczywisty i opóźnienie.
+- `rozklady`: snapshot rozkładu na każdy dzień (rozkłady się zmieniają, a historia musi odnosić się do rozkładu obowiązującego danego dnia).
+
+**Kontrola jakości:** prosty raport lub strona: ile kursów na dzień zarejestrowano vs ile było w rozkładzie, gdzie były przerwy w danych.
+
+**Gotowe, gdy:** kolektor działa kilka dni bez opieki, raport pokazuje pokrycie > 90% kursów w godzinach zbierania.
+
+## Etap 3: prognoza czasu przyjazdu A → B
+
+Dla autobusu danej linii jadącego (lub mającego odjechać) z A do B prognozuj czas przyjazdu do B. Model **deterministyczny**, bez ML:
+
+1. Podziel trasę A → B na odcinki między kolejnymi przystankami.
+2. **Historia:** dla każdego odcinka mediana (oraz p10 i p90) czasu przejazdu w przedziale 15 min dla typu dnia (pn–pt / sobota / niedziela-święto). Licz **wyłącznie z dni wcześniejszych** niż prognozowany.
+3. **Dane na żywo:** czasy przejazdu tych samych odcinków przez ostatnie 1–3 autobusy tej linii w tym samym kierunku, jeśli są świeże (np. < 30 min).
+4. **Mieszanka:** dla każdego odcinka średnia ważona historii i danych na żywo. Waga danych na żywo maleje ze wzrostem horyzontu (jak daleko w przód leży odcinek) i z wiekiem danych. Wagi jako parametry w konfiguracji.
+5. Jeśli autobus jeszcze nie dojechał do A, doliczaj też prognozę jego przyjazdu do A (ten sam mechanizm od jego bieżącej pozycji).
+6. Wynik: prognozowana godzina przyjazdu do B, zakres (p10–p90) i porównanie z czasem rozkładowym.
+
+**Ewaluacja** (skrypt na zebranych danych, wynik jako tabela lub raport HTML):
+
+- Prognozy porównywane: (a) rozkład, (b) sama historia, (c) sam poprzedni autobus, (d) mieszanka.
+- Prognozy symulowane w momentach 5, 15, 30 i 60 min przed przyjazdem do B, tylko z danymi dostępnymi w tamtym momencie (bez zaglądania w przyszłość).
+- Metryki: średni błąd bezwzględny w minutach (MAE), % prognoz w ±2 min, osobno niedoszacowania i przeszacowania, kalibracja p90 (czy w ok. 90% przypadków rzeczywisty czas ≤ p90).
+- Podział wyników: linia, kierunek, godzina, horyzont.
+
+**Widok:** na stronie z etapu 1 wybór pary A → B. Lista najbliższych autobusów z czasem rozkładowym, prognozą i zakresem.
+
+**Gotowe, gdy:** po co najmniej 3 tygodniach danych raport ewaluacji pokazuje, czy i o ile mieszanka bije rozkład dla każdego horyzontu.
+
+## Zasady pracy
+
+- Python (np. FastAPI dla backendu), prosty frontend bez ciężkich frameworków.
+- Testy jednostkowe dla wykrywania przejazdu przez przystanek, dopasowania do kursu i liczenia opóźnienia. Testy na **nagranych odpowiedziach API** (fixtures), nie na żywym API.
+- README z instrukcją: klucz API, konfiguracja, uruchomienie lokalnie, wdrożenie kolektora.
+- Wszystkie czasy wewnętrznie w strefie Europe/Warsaw albo UTC, konsekwentnie i opisane w README.
+- Przy decyzjach, które trudno odwrócić (wybór źródła rozkładu, schemat bazy), przedstaw opcje i zapytaj przed wdrożeniem.

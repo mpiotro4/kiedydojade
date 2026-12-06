@@ -1,0 +1,31 @@
+# Everything configurable lives here. API key goes in the ZTM_API_KEY env var or .env.
+
+linie:
+  - numer: "134"
+
+pary_przystankow: []          # Stage 3
+
+godziny_zbierania: []         # empty = all day; e.g. [["06:00", "10:00"], ["14:30", "19:30"]]
+
+interwal_odpytywania_s: 15
+
+zrodla:
+  ztm_api_url: "https://dane.um.warszawa.pl/api/action/get_ztm_lokalizacja_pojazdow"
+  gtfs_rt_url: "https://mkuran.pl/gtfs/warsaw/vehicles.json"   # used only to cross-check our matching
+  gtfs_dir: "data/gtfs"
+
+baza: "data/kiedy.db"
+
+filtry:
+  max_wiek_odczytu_s: 300      # drop readings older than this vs. now
+  max_predkosc_kmh: 80         # drop GPS jumps that need a faster speed
+
+dopasowanie:
+  max_odleglosc_od_trasy_m: 150   # farther than this from a trip's shape -> not on that trip
+  okno_przed_kursem_min: 20       # trip is a candidate this long before its first departure
+  okno_po_kursie_min: 40          # ... and this long after its last arrival (allows for delays)
+  min_ruch_kierunek_m: 40         # net progress along the shape needed to confirm direction
+
+przystanki:
+  promien_m: 50                   # a vehicle within this distance (along the route) is "at" the stop
+  promien_petli_m: 200            # at the last stop: buses park in layover bays short of the stop point
