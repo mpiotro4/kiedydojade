@@ -27,12 +27,12 @@ def test_replay_recorded_line_134():
     assert {(o.reading.vehicle, o.our_trip_id[-6:], o.rt_trip_id[-6:]) for o in mism} == {("1918", "1:1311", "1:1155")}
 
     now = max(v.reading.time for v in proc.views.values())
-    snap = live_snapshot(proc.views, cfg.lines, now, cfg.max_age_s * 2)
-    by_vehicle = {v["vehicle"]: v for v in snap["vehicles"]}
+    snap = live_snapshot(proc.views, cfg.lines, now, cfg.filters.max_age_s * 2)
+    by_vehicle = {v.vehicle: v for v in snap.vehicles}
     assert set(by_vehicle) == {"1918", "1710", "4418", "8442"}
-    assert {v["direction"] for v in by_vehicle.values()} == {"Metro Marymont", "Olesin"}
+    assert {v.direction for v in by_vehicle.values()} == {"Metro Marymont", "Olesin"}
     # brigade 1 is on its 40-minute layover at Metro Marymont, waiting for the 13:11 trip
-    assert by_vehicle["1918"]["trip_id"].endswith(":1:1311")
+    assert by_vehicle["1918"].trip_id.endswith(":1:1311")
 
 
 def test_observations_round_trip_through_sqlite(tmp_path):

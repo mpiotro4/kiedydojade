@@ -11,8 +11,10 @@ from __future__ import annotations
 from datetime import datetime
 
 from ..model.geometry import Projection
+from ..model.settings import TrackerConfig
 from ..model.timetable import Trip
-from .track import TrackerConfig, TrackPoint, left_start
+from ..model.tracking import TrackPoint
+from .track import left_start
 
 KEEP, HANDOVER, WRONG_DIRECTION, LOST = "keep", "handover", "wrong_direction", "lost"
 

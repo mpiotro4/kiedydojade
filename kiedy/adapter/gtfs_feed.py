@@ -12,8 +12,8 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from ..model.geometry import Polyline
-from ..model.time import TZ, UTC
 from ..model.timetable import StopTime, Timetable, Trip
+from ..util.time import TZ, UTC
 
 log = logging.getLogger(__name__)
 

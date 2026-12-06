@@ -3,9 +3,10 @@ from datetime import date, datetime, timedelta
 from kiedy.adapter.gtfs_feed import gtfs_time, parse_gtfs_secs
 from kiedy.adapter.ztm_api import parse_api_time
 from kiedy.core.filters import ReadingFilter
-from kiedy.model.time import UTC
+from kiedy.model.settings import FilterConfig
 from kiedy.model.tracking import DUPLICATE, GPS_JUMP, OK, STALE
 from kiedy.model.vehicle import Reading
+from kiedy.util.time import UTC
 
 
 def test_api_time_is_local_warsaw():
@@ -38,7 +39,7 @@ def test_duplicate_and_stale():
 
 
 def test_gps_jump_rejected_then_recovers():
-    f = ReadingFilter(max_consecutive_jumps=3)
+    f = ReadingFilter(FilterConfig(max_consecutive_jumps=3))
     now = lambda s: T0 + timedelta(seconds=s + 2)  # noqa: E731
     assert f.check(r(0), now(0)) == OK
     # 9 km in 36 s (the real glitch seen on bus 1918)

@@ -10,10 +10,13 @@ import httpx
 from ..adapter import gtfs_feed, sqlite_store
 from ..adapter.gtfs_rt import fetch_rt
 from ..adapter.web import presenter
+from ..adapter.web.dto import Agreement, LiveSnapshot, Routes, VehicleDetail
 from ..adapter.ztm_api import fetch_positions
 from ..config import Config
+from ..core.filters import ReadingFilter
 from ..core.pipeline import Processor
-from ..model.time import local_date, now_utc, to_local
+from ..model.vehicle import Poll
+from ..util.time import local_date, now_utc, to_local
 
 log = logging.getLogger(__name__)
 
@@ -37,7 +40,7 @@ class LiveService:
         log.info("Timetable for %s: %d trips", d, len(tt.trips))
         with self.lock:
             if self.proc is None:
-                self.proc = Processor(tt, self.cfg.tracker, self.cfg.reading_filter())
+                self.proc = Processor(tt, self.cfg.tracker, ReadingFilter(self.cfg.filters))
             else:  # keep trackers across midnight, swap the timetable
                 self.proc.timetable = tt
             self.day = d
@@ -49,11 +52,11 @@ class LiveService:
             return
         readings = fetch_positions(self.client, self.cfg.api_url, self.cfg.api_key, set(self.cfg.lines))
         rt = fetch_rt(self.client, self.cfg.rt_url)
-        now = now_utc()
+        poll = Poll(readings, rt, now_utc())
         with self.lock:
-            observations = self.proc.process(readings, rt, now)
+            observations = self.proc.process(poll)
             sqlite_store.insert_observations(self.conn, observations)
-        self.last_poll, self.last_error = now, None
+        self.last_poll, self.last_error = poll.time, None
 
     def run_forever(self, stop: threading.Event) -> None:
         while not stop.is_set():
@@ -68,27 +71,27 @@ class LiveService:
 
     # ------------------------------------------------------------ read side (web.LiveData)
 
-    def snapshot(self) -> dict:
+    def snapshot(self) -> LiveSnapshot:
         with self.lock:
             if self.proc:
-                snap = presenter.live_snapshot(self.proc.views, self.cfg.lines, now_utc(), self.cfg.max_age_s * 2,
-                                              self.proc.timetable.shapes)
+                snap = presenter.live_snapshot(self.proc.views, self.cfg.lines, now_utc(),
+                                               self.cfg.filters.max_age_s * 2, self.proc.timetable.shapes)
             else:
-                snap = {"vehicles": [], "unmatched": []}
-        snap.update(last_poll=f"{to_local(self.last_poll):%H:%M:%S}" if self.last_poll else None,
-                    last_error=self.last_error)
+                snap = LiveSnapshot(lines=self.cfg.lines)
+        snap.last_poll = f"{to_local(self.last_poll):%H:%M:%S}" if self.last_poll else None
+        snap.last_error = self.last_error
         return snap
 
-    def vehicle_detail(self, vehicle: str) -> dict | None:
+    def vehicle_detail(self, vehicle: str) -> VehicleDetail | None:
         with self.lock:
             if not self.proc:
                 return None
             return presenter.vehicle_detail(self.proc.trackers.get(vehicle), self.proc.timetable.shapes)
 
-    def routes(self) -> dict:
+    def routes(self) -> Routes:
         with self.lock:
-            return presenter.route_shapes(self.proc.timetable) if self.proc else {"routes": []}
+            return presenter.route_shapes(self.proc.timetable) if self.proc else Routes()
 
-    def agreement(self, since: str | None) -> dict:
+    def agreement(self, since: str | None) -> Agreement:
         with self.lock:
-            return sqlite_store.agreement(self.conn, since)
+            return presenter.agreement(sqlite_store.agreement(self.conn, since))

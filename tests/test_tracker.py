@@ -6,13 +6,13 @@ from pathlib import Path
 import pytest
 
 from kiedy.adapter.gtfs_feed import build_timetable
-from kiedy.core.track import TrackerConfig
 from kiedy.core.tracker import VehicleTracker
 from kiedy.model.geometry import Polyline, to_xy, xy_to_latlon
-from kiedy.model.time import UTC
+from kiedy.model.settings import TrackerConfig
 from kiedy.model.timetable import StopTime, Timetable, Trip
 from kiedy.model.tracking import ARRIVAL, CONFIRMED, DWELL, INTERPOLATED, TENTATIVE, UNMATCHED
 from kiedy.model.vehicle import Reading
+from kiedy.util.time import UTC
 
 FX = Path(__file__).parent / "fixtures"
 T0 = datetime(2026, 12, 6, 11, 0, tzinfo=UTC)

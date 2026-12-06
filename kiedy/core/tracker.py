@@ -14,14 +14,14 @@ import math
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
-from ..model.time import to_local
+from ..model.settings import TrackerConfig
 from ..model.timetable import Timetable, Trip
-from ..model.tracking import UNMATCHED, Passage, Status
+from ..model.tracking import UNMATCHED, Passage, Status, TrackPoint
 from ..model.vehicle import Reading
+from ..util.time import to_local
 from .candidates import candidate_trips, project_onto
 from .passages import detect_passages
 from .status import build_status
-from .track import TrackerConfig, TrackPoint
 from .trip_choice import HANDOVER, KEEP, WRONG_DIRECTION, OnRoute, assess_current, pick_fresh
 
 

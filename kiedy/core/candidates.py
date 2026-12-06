@@ -4,9 +4,9 @@ from __future__ import annotations
 from datetime import timedelta
 
 from ..model.geometry import Polyline, Projection, distance_m
+from ..model.settings import TrackerConfig
 from ..model.timetable import Trip
 from ..model.vehicle import Reading
-from .track import TrackerConfig
 
 
 def candidate_trips(trips: list[Trip], r: Reading, finished: set[str], cfg: TrackerConfig) -> list[Trip]:

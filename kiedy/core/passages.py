@@ -16,9 +16,9 @@ from __future__ import annotations
 
 from datetime import datetime
 
+from ..model.settings import TrackerConfig
 from ..model.timetable import StopTime, Trip
-from ..model.tracking import ARRIVAL, DWELL, INTERPOLATED, Passage
-from .track import TrackerConfig, TrackPoint
+from ..model.tracking import ARRIVAL, DWELL, INTERPOLATED, Passage, TrackPoint
 
 
 def interpolate_time(history: list[TrackPoint], target: float, since: datetime | None) -> datetime | None:

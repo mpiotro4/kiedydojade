@@ -6,23 +6,13 @@ recordings) and decides what to do with the observations that come out.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime
 
+from ..model.settings import TrackerConfig
 from ..model.timetable import Timetable
-from ..model.tracking import DUPLICATE, OK, Observation, Status
-from ..model.vehicle import Reading, RtVehicle
+from ..model.tracking import DUPLICATE, OK, Observation, VehicleView
+from ..model.vehicle import Poll
 from .filters import ReadingFilter
-from .track import TrackerConfig
 from .tracker import VehicleTracker
-
-
-@dataclass
-class VehicleView:
-    """Latest known state of one vehicle, for the page."""
-    reading: Reading
-    status: Status
-    rt: RtVehicle | None
-    seen_at: datetime
 
 
 @dataclass
@@ -33,9 +23,9 @@ class Processor:
     trackers: dict[str, VehicleTracker] = field(default_factory=dict)
     views: dict[str, VehicleView] = field(default_factory=dict)
 
-    def process(self, readings: list[Reading], rt: dict[str, RtVehicle], now: datetime) -> list[Observation]:
-        out = []
-        for r in readings:
+    def process(self, poll: Poll) -> list[Observation]:
+        out, rt, now = [], poll.rt, poll.time
+        for r in poll.readings:
             fs = self.filt.check(r, now)
             if fs == DUPLICATE:
                 continue

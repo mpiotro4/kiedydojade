@@ -10,10 +10,11 @@ from __future__ import annotations
 from datetime import datetime
 
 from ..model.geometry import Projection
-from ..model.time import to_local
+from ..model.settings import TrackerConfig
 from ..model.timetable import Trip
-from ..model.tracking import CONFIRMED, TENTATIVE, Passage, Status
-from .track import TrackerConfig, TrackPoint, left_start
+from ..model.tracking import CONFIRMED, TENTATIVE, Passage, Status, TrackPoint
+from ..util.time import to_local
+from .track import left_start
 
 
 def build_status(trip: Trip, proj: Projection, history: list[TrackPoint], max_along: float,

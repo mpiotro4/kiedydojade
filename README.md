@@ -36,11 +36,12 @@ Zależności tylko do środka (pilnuje tego [tests/test_layers.py](tests/test_la
 
 | Warstwa | Co zawiera |
 |---|---|
-| [kiedy/model](kiedy/model) | typy danych: odczyt, rozkład, geometria trasy, przejazd, status, obserwacja; nie zależy od niczego |
-| [kiedy/core](kiedy/core) | czysta logika: filtr odczytów, śledzenie pojazdu, pipeline; bez I/O |
-| [kiedy/adapter](kiedy/adapter) | API ZTM, GTFS, GTFS-RT, SQLite, nagrania, strona WWW; obce formaty i czasy → model/UTC |
-| [kiedy/config](kiedy/config) | `config.yaml` + `.env` → typowane ustawienia |
+| [kiedy/model](kiedy/model) | wszystkie klasy danych: odczyt i poll (`vehicle`), rozkład (`timetable`), geometria trasy, wyniki śledzenia (`tracking`), parametry logiki (`settings`); tylko dataclassy i czyste metody na własnych polach |
+| [kiedy/core](kiedy/core) | czysta logika: filtr odczytów, śledzenie pojazdu (kroki w osobnych modułach), pipeline; bez I/O |
+| [kiedy/adapter](kiedy/adapter) | API ZTM, GTFS, GTFS-RT, SQLite, nagrania, strona WWW; obce formaty i czasy → model/UTC. JSON strony to typowane DTO ([web/dto.py](kiedy/adapter/web/dto.py), opis na `/docs`) |
+| [kiedy/config](kiedy/config) | `config.yaml` + `.env` → `Config` z parametrami z `model.settings` |
 | [kiedy/app](kiedy/app) | składanie całości: serwer na żywo (`server.py`), replay |
+| [kiedy/util](kiedy/util) | drobne funkcje bez zależności od projektu (czas UTC/lokalny); wolno ich używać wszędzie |
 
 ## Źródła danych i dlaczego takie
 

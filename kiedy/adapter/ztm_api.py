@@ -7,8 +7,8 @@ from datetime import datetime
 
 import httpx
 
-from ..model.time import TZ, UTC
 from ..model.vehicle import Reading
+from ..util.time import TZ, UTC
 
 log = logging.getLogger(__name__)
 

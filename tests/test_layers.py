@@ -1,4 +1,4 @@
-"""Dependency rule between layers: model <- core <- adapter / config <- app."""
+"""Dependency rule between layers: model <- core <- adapter / config <- app; util is usable by all."""
 import ast
 from pathlib import Path
 
@@ -6,12 +6,18 @@ import pytest
 
 PKG = Path(__file__).resolve().parent.parent / "kiedy"
 ALLOWED = {
-    "model": {"model"},
-    "core": {"model", "core"},
-    "adapter": {"model", "core", "adapter"},
-    "config": {"model", "core", "config"},
-    "app": {"model", "core", "adapter", "config", "app"},
+    "util": {"util"},
+    "model": {"util", "model"},
+    "core": {"util", "model", "core"},
+    "adapter": {"util", "model", "core", "adapter"},
+    "config": {"util", "model", "config"},
+    "app": {"util", "model", "core", "adapter", "config", "app"},
 }
+
+
+def test_every_package_has_a_layer():
+    pkgs = {p.name for p in PKG.iterdir() if p.is_dir() and (p / "__init__.py").exists()}
+    assert pkgs == set(ALLOWED)
 
 
 def _imported_layers(path: Path) -> set[str]:
@@ -42,7 +48,7 @@ def test_layer_imports_only_inner_layers(layer):
 
 def test_core_and_model_do_no_io():
     banned = {"httpx", "sqlite3", "fastapi", "yaml", "dotenv", "csv", "json"}
-    for layer in ("model", "core"):
+    for layer in ("util", "model", "core"):
         for f in (PKG / layer).rglob("*.py"):
             mods = {n.names[0].name.split(".")[0] for n in ast.walk(ast.parse(f.read_text())) if isinstance(n, ast.Import)}
             mods |= {n.module.split(".")[0] for n in ast.walk(ast.parse(f.read_text()))

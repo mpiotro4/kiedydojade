@@ -10,28 +10,29 @@ from datetime import date
 from pathlib import Path
 
 from ..adapter import gtfs_feed
-from ..adapter.recordings import read_snapshots
+from ..adapter.recordings import read_polls
 from ..adapter.web import presenter
 from ..config import Config, load
+from ..core.filters import ReadingFilter
 from ..core.pipeline import Processor
-from ..model.time import local_date, to_local
 from ..model.timetable import Timetable
 from ..model.tracking import OK, Observation
+from ..util.time import local_date, to_local
 
 
 def replay(rec_dir: Path, day: date | None = None, cfg: Config | None = None,
            timetable: Timetable | None = None) -> tuple[Processor, list[Observation], Counter]:
     cfg = cfg or load()
-    snapshots = list(read_snapshots(rec_dir, set(cfg.lines)))
-    if not snapshots:
+    polls = list(read_polls(rec_dir, set(cfg.lines)))
+    if not polls:
         raise SystemExit(f"no usable recordings in {rec_dir}")
-    day = day or local_date(snapshots[-1].now)
+    day = day or local_date(polls[-1].time)
     tt = timetable or gtfs_feed.load_around(cfg.gtfs_dir, cfg.lines, day, cfg.cache_dir)
-    proc = Processor(tt, cfg.tracker, cfg.reading_filter())
+    proc = Processor(tt, cfg.tracker, ReadingFilter(cfg.filters))
     observations: list[Observation] = []
     stats = Counter()
-    for snap in snapshots:
-        for o in proc.process(snap.readings, snap.rt, snap.now):
+    for poll in polls:
+        for o in proc.process(poll):
             observations.append(o)
             stats[f"filter:{o.filter_status}"] += 1
             if o.filter_status != OK:
@@ -51,16 +52,16 @@ def main() -> None:
     cfg = load()
     proc, _, stats = replay(a.rec_dir, a.date, cfg)
     now = max(v.reading.time for v in proc.views.values())
-    snap = presenter.live_snapshot(proc.views, cfg.lines, now, cfg.max_age_s * 2)
+    snap = presenter.live_snapshot(proc.views, cfg.lines, now, cfg.filters.max_age_s * 2)
     print(f"Replayed up to {to_local(now):%H:%M:%S}")
     for k, v in sorted(stats.items()):
         print(f"  {k}: {v}")
-    for v in snap["vehicles"]:
-        print(f"  {v['vehicle']} bryg {v['brigade']} → {v['direction']:<15} {v['status']:<9} "
-              f"last={v['last_stop']} {v['last_stop_actual']} ({v['last_stop_method']}) "
-              f"delay={v['delay_min']} {v['delay_note']} trip={v['trip_id'].split(':', 3)[3]} rt_ok={v['rt_agrees']}")
-    for v in snap["unmatched"]:
-        print(f"  UNMATCHED {v['vehicle']} bryg {v['brigade']}: {v['reason']}")
+    for v in snap.vehicles:
+        print(f"  {v.vehicle} bryg {v.brigade} → {v.direction:<15} {v.status:<9} "
+              f"last={v.last_stop} {v.last_stop_actual} ({v.last_stop_method}) "
+              f"delay={v.delay_min} {v.delay_note} trip={v.trip_id.split(':', 3)[3]} rt_ok={v.rt_agrees}")
+    for v in snap.unmatched:
+        print(f"  UNMATCHED {v.vehicle} bryg {v.brigade}: {v.reason}")
 
 
 if __name__ == "__main__":

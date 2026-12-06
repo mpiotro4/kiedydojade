@@ -1,4 +1,4 @@
-"""Results of processing readings: filter verdicts, stop passages, match status, observations."""
+"""Results of processing readings: filter verdicts, track points, stop passages, match status, observations."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -43,6 +43,23 @@ class Status:
     last_passage: Passage | None = None
     delay_min: float | None = None
     delay_note: str = ""
+
+
+@dataclass
+class TrackPoint:
+    """A reading projected onto the current trip's shape."""
+    t: datetime
+    along: float  # metres along the shape
+    dist: float   # metres from the shape
+
+
+@dataclass
+class VehicleView:
+    """Latest known state of one vehicle, for the page."""
+    reading: Reading
+    status: Status
+    rt: RtVehicle | None
+    seen_at: datetime
 
 
 @dataclass

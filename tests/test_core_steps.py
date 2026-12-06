@@ -4,13 +4,13 @@ from datetime import date, datetime, timedelta
 from kiedy.core.candidates import candidate_trips
 from kiedy.core.passages import detect_passages
 from kiedy.core.status import build_status
-from kiedy.core.track import TrackerConfig, TrackPoint
 from kiedy.core.trip_choice import HANDOVER, KEEP, LOST, WRONG_DIRECTION, assess_current, pick_fresh
 from kiedy.model.geometry import Projection
-from kiedy.model.time import UTC
+from kiedy.model.settings import TrackerConfig
 from kiedy.model.timetable import StopTime, Trip
-from kiedy.model.tracking import ARRIVAL, CONFIRMED, DWELL, INTERPOLATED, TENTATIVE
+from kiedy.model.tracking import ARRIVAL, CONFIRMED, DWELL, INTERPOLATED, TENTATIVE, TrackPoint
 from kiedy.model.vehicle import Reading
+from kiedy.util.time import UTC
 
 T0 = datetime(2026, 12, 6, 11, 0, tzinfo=UTC)
 CFG = TrackerConfig()
