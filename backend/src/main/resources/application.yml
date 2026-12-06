@@ -20,7 +20,7 @@ kiedy:
   ztm-api-url: https://dane.um.warszawa.pl/api/action/get_ztm_lokalizacja_pojazdow
   ztm-api-key: ${ZTM_API_KEY:}
   gtfs-rt-url: https://mkuran.pl/gtfs/warsaw/vehicles.json   # used only to cross-check our matching
-  gtfs-dir: ${KIEDY_GTFS_DIR:../data/gtfs}
+  gtfs-dir: ${KIEDY_GTFS_DIR:data/gtfs}
 
   filters:
     max-age-s: 300               # drop readings older than this vs. now

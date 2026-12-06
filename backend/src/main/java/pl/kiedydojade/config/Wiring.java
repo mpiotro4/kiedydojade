@@ -23,7 +23,20 @@ class Wiring {
 
     @Bean
     TimetableSource timetableSource(KiedyProperties p) {
-        return new GtfsTimetableSource(java.nio.file.Path.of(p.gtfsDir()), p.lines());
+        return new GtfsTimetableSource(gtfsDir(p.gtfsDir()), p.lines());
+    }
+
+    /** A relative path is looked up from the working directory, then from its parent (repo root vs. backend/). */
+    static java.nio.file.Path gtfsDir(String configured) {
+        var path = java.nio.file.Path.of(configured);
+        for (var candidate : new java.nio.file.Path[] {path, java.nio.file.Path.of("..").resolve(path)}) {
+            if (java.nio.file.Files.isRegularFile(candidate.resolve("calendar_dates.txt"))
+                    || java.nio.file.Files.isRegularFile(candidate.resolve("calendar.txt"))) {
+                return candidate.toAbsolutePath().normalize();
+            }
+        }
+        throw new IllegalStateException("GTFS directory not found: " + path.toAbsolutePath().normalize()
+                + " (set KIEDY_GTFS_DIR; download from https://mkuran.pl/gtfs/warsaw.zip)");
     }
 
     @Bean
