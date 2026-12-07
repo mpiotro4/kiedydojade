@@ -10,9 +10,9 @@ Legenda: ✅ zrobione · 🟡 zrobione częściowo lub niezweryfikowane · ⬜ d
 |---|---|---|
 | Etap 1: opóźnienia na żywo (linia 134) | ✅ czeka na akceptację | druga linia: wpis w `application.yml` |
 | Refaktoryzacja | 🟡 kroki 1 i 2 ✅, krok 3 (opcjonalny) ⬜ | |
-| Etap 2: zbieranie i przechowywanie danych | 🟡 w trakcie | patrz lista przy etapie 2; brakuje raportu pokrycia i retencji `positions` |
+| Etap 2: zbieranie i przechowywanie danych | 🟡 w trakcie | patrz lista przy etapie 2; brakuje raportu pokrycia i retencji `positions` (rozkład zapisywany także 14 dni w przód) |
 | Etap 3: prognoza A → B | ⬜ szkielet gotowy (port `Forecaster`, tabela `forecasts`, kolumna „Prognoza"), brak modelu | wymaga danych z etapu 2 (min. 3 tygodnie) |
-| Etap 4: widok czasu (rozkład + prognoza + accuracy) | 🟡 krok 1 ✅ (selektor, przeszłość, rozkład) | kroki 2–3 czekają; prognoza i accuracy zależą od etapu 3 |
+| Etap 4: widok czasu (rozkład + prognoza + accuracy) | 🟡 widok czasu ✅ (selektor, odtwarzanie, rozkład kursu), prognoza i accuracy ⬜ | znane problemy: pętla, luki w danych; patrz etap 4 |
 
 **Odstępstwo od planu:** projekt jest w **Javie (Spring Boot) i PostgreSQL/PostGIS**, a nie w Pythonie z SQLite, jak
 mówią „Zasady pracy" niżej. Implementacja w Pythonie jest zamrożona w `reference/python/` jako wzorzec
@@ -133,6 +133,7 @@ Znane pułapki API:
 | Retencja `pozycje` (np. 30 dni) | ⬜ | nic ich jeszcze nie kasuje |
 | `przejazdy_przystankow` | ✅ | tabela `stop_passages` (V2, V3): kurs, przystanek, czas rozkładowy i rzeczywisty, opóźnienie, metoda, `match_status`. Trzymane bezterminowo |
 | `rozklady` (snapshot na każdy dzień) | ✅ | tabele `timetable_trips` (z `service_id`) i `timetable_stop_times` (V2, V3), zapis przy każdym wczytaniu rozkładu dnia |
+| Rozkład zapisywany 14 dni w przód (poza planem) | ✅ | `TimetableAhead`: godzinę po starcie i po nocnym odświeżeniu GTFS; `kiedy.timetable-days-ahead` (14), flaga `KIEDY_TIMETABLE_SAVE_AT_START=false` wyłącza zapis przy starcie. Nie mierzono czasu na prawdziwym pliku GTFS |
 | Nocne odświeżanie GTFS (poza planem) | ✅ | pobieranie przy pierwszym starcie i co noc o 3:30, podmiana po walidacji, bez restartu |
 | Raport kontroli jakości (pokrycie kursów) | ⬜ | ile kursów dziennie zarejestrowano vs ile było w rozkładzie, przerwy w danych |
 | **Gotowe, gdy** kolektor działa kilka dni bez opieki i pokrycie > 90% | ⬜ | niezweryfikowane: nie było jeszcze wielodniowego uruchomienia ani raportu pokrycia |
@@ -179,11 +180,34 @@ Dla autobusu danej linii jadącego (lub mającego odjechać) z A do B prognozuj 
 
 ## Etap 4: selektor czasu i widok porównawczy (rozkład + prognoza + accuracy)
 
-**Status: 🟡 krok 1 zrobiony (selektor czasu, przeszłość z `positions`/`stop_passages`, przyszłość jako rozkład; `/api/at`, `JdbcFleetHistory`; rozkład zapisywany 14 dni w przód: `TimetableAhead`). Kroki 2 i 3 ⬜.**
+**Status: 🟡 widok czasu zrobiony bez prognozy i accuracy; prognoza i accuracy zależą od etapu 3.**
 
-Cel: na jednej mapie i jednej liście widać **naraz** rozkład, prognozę i to, co faktycznie się stało, wraz z oceną trafności. Nic nie jest ukryte za przełącznikiem trybu.
+Cel: na jednej mapie i jednej liście widać **naraz** rozkład, prognozę i to, co faktycznie się stało, wraz z oceną trafności.
 
-**Selektor czasu** (pole daty i godziny, suwak, „teraz", odtwarzanie ▶):
+| Element | Status | Gdzie / uwagi |
+|---|---|---|
+| Selektor czasu (data i godzina, ±5 min, „Teraz") | ✅ | nagłówek strony; `GET /api/at?time=...[&source=schedule]`; czas bez przesunięcia = Warszawa |
+| Przeszłość: pozycje i opóźnienia z tamtej chwili | ✅ | `JdbcFleetHistory.recordedAt`: ostatnia pozycja autobusu nie starsza niż 2 min, opóźnienie z ostatniego przystanku przed tą chwilą |
+| Przyszłość: rozkład (nie prognoza) | ✅ | `scheduledAt`: pozycja wyliczona z godzin odjazdów, po prostej między przystankami; rozkład zapisany 14 dni w przód |
+| Lista źródła „nagrane / rozkład wg czasu" i „tylko rozkład" | ✅ | rozkład można pokazać także dla przeszłości |
+| Płynne odtwarzanie z suwakiem tempa | ✅ | `GET /api/frames` (klatki co 30 s, do 120 naraz), animacja między klatkami, tempo od czasu rzeczywistego do 1 s = 5 min, przejście z nagranych na rozkład za „teraz" |
+| Klik w autobus: rozkład jego kursu | ✅ | `GET /api/trip`: przystanki, godziny z rozkładu, to co zmierzono do wybranej chwili; trasa prosta między przystankami (kształtu nie ma w bazie) |
+| Tabela kursu: rozkład obok rzeczywistości i opóźnienia | ✅ | kolumny Rozkład, Prognoza, Rzecz., Metoda, Opóźnienie |
+| Kolumna „Prognoza" i miejsce na model | 🟡 | szkielet (patrz etap 3); kolumna pusta, dopóki model nic nie zwraca; w widoku „na żywo" pole `forecast` zawsze puste |
+| Tabela `forecasts` | 🟡 | migracja V4 gotowa, nic jeszcze do niej nie pisze |
+| Prognoza na mapie i w liście autobusów (trzecia warstwa) | ⬜ | po etapie 3 |
+| Accuracy (MAE, % w ±2 min, kalibracja p90, rozkład vs prognoza) | ⬜ | decyzja: **nie osobna tabela**, tylko widok SQL `forecast_errors` łączący `forecasts` ze `stop_passages` (błąd, horyzont, trafienie); backtest z etapu 3 jako raport, `evaluation_runs` tylko jeśli potrzebna historia porównań; odłożone |
+| Retencja `positions` (~30 dni) | ⬜ | ogranicza odtwarzanie ruchu; `stop_passages` i `forecasts` trzymać dłużej |
+
+**Znane problemy:**
+
+- Autobus czekający na pętli znika z mapy po ok. 2 minutach bez nowej pozycji (próby poprawek oparte na domysłach zostały cofnięte; potrzebne dane z bazy dla konkretnego autobusu: `positions` i `stop_passages`).
+- Luki w danych nie są obsługiwane: puste klatki, autobus stoi do 2 minut w ostatniej pozycji, potem znika, bez komunikatu o luce. Pomysły: komunikat o luce, przeskakiwanie luk, autobus bez danych półprzezroczysty.
+- Odtwarzanie: po błędzie pobierania klatek ponowna próba odpala się w każdej klatce animacji; potrzebne opóźnienie między próbami.
+- Test `JdbcFleetHistoryTest` i zapytania na prawdziwym PostGIS nie były uruchamiane (brak Dockera); zapytania sprawdzono na zwykłym PostgreSQL.
+- Odrzucone: wielka kolorowa plakietka trybu i ramka mapy (cofnięte na prośbę użytkownika).
+
+**Selektor czasu, docelowo:**
 
 | Wybrany czas | Co widać | Źródło |
 |---|---|---|
@@ -191,25 +215,7 @@ Cel: na jednej mapie i jednej liście widać **naraz** rozkład, prognozę i to,
 | teraz | żywe pozycje; rozkład; bieżąca prognoza | API ZTM, `timetable_*`, model |
 | przyszłość | rozkład i prognoza (do etapu 3 tylko rozkład, opisany jako „rozkład, nie prognoza") | `timetable_*`, model |
 
-**Widok porównawczy** dla wybranego kursu lub pary A → B, trzy kolumny obok siebie:
-
-1. **Rozkład** — godzina z rozkładu.
-2. **Prognoza** — mieszanka z etapu 3 z zakresem p10–p90 (opcjonalnie obok prognozy „sama historia" i „poprzedni autobus").
-3. **Rzeczywistość** — faktyczna godzina przyjazdu (dla przeszłości) i **błąd** każdej prognozy w minutach, z oznaczeniem trafień ±2 min i p90.
-
-Pod listą zbiorcze **accuracy** dla wybranego zakresu (linia, kierunek, godzina, horyzont): MAE, % w ±2 min, kalibracja p90, porównanie rozkład vs prognoza.
-
-**Wymagania na dane (do przygotowania już w etapie 3):**
-
-- Tabela `forecasts` zapisująca **każdą wydaną prognozę** (kiedy wydana, horyzont, kurs, przystanek, wersja modelu, p10/p50/p90). Bez tego nie da się pokazać „co system przewidywał wtedy" ani policzyć accuracy po fakcie; backtest z etapu 3 liczy z danych, ale widok potrzebuje zapisu prawdziwych prognoz.
-- Port „stan floty w chwili T" z adapterami: historyczny, żywy, rozkładowy/prognozowany. Endpointy `/api/live`, `/api/map`, `/api/vehicle/{id}` dostają parametr `at`.
-- Retencja `positions` (~30 dni) ogranicza odtwarzanie ruchu; `stop_passages` i `forecasts` trzymać dłużej. Poza zakresem zebranych danych widok pokazuje „brak danych".
-
-**Kolejność:**
-
-1. Selektor czasu + przeszłość (odtwarzanie) + rozkład dla przyszłości — nie wymaga modelu.
-2. Kolumna rozkładu obok rzeczywistości (opóźnienie względem rozkładu) — też bez modelu.
-3. Po etapie 3: kolumna prognozy, tabela `forecasts`, accuracy.
+**Widok porównawczy** dla wybranego kursu lub pary A → B: rozkład, prognoza (z zakresem p10–p90), rzeczywistość z błędem każdej prognozy w minutach i oznaczeniem trafień ±2 min i p90. Pod listą zbiorcze accuracy dla wybranego zakresu (linia, kierunek, godzina, horyzont).
 
 **Gotowe, gdy:** dla dowolnego kursu z ostatnich ~30 dni widać rozkład, prognozę, rzeczywistość i błąd naraz, a zbiorcze accuracy zgadza się z raportem ewaluacji z etapu 3.
 
