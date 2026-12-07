@@ -70,6 +70,18 @@ class JdbcFleetHistoryTest {
     }
 
     @Test
+    void aTripShowsOnlyThePassagesMeasuredByThatMoment() {
+        var early = history.tripAt("t1", Instant.parse("2026-12-06T11:05:00Z")).orElseThrow();   // stop A passed at 11:01
+        assertThat(early.stops()).hasSize(3);
+        assertThat(early.stops().get(0).delayMin()).isEqualTo(1.0);
+        assertThat(early.stops().get(1).delayMin()).isNull();   // B was left at 11:14: not yet
+        var later = history.tripAt("t1", Instant.parse("2026-12-06T11:30:00Z")).orElseThrow();
+        assertThat(later.stops().get(1).delayMin()).isEqualTo(3.0);
+        assertThat(later.stops().get(1).name()).isEqualTo("B 01");
+        assertThat(history.tripAt("missing", Instant.parse("2026-12-06T11:30:00Z"))).isEmpty();
+    }
+
+    @Test
     void scheduledPlacesTheBusBetweenItsStopsByTime() {
         // 11:15 is halfway between leaving B (11:11) and reaching C (11:20)? 4 of 9 minutes
         var buses = history.scheduledAt(Instant.parse("2026-12-06T11:15:00Z"));

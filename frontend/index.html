@@ -118,7 +118,7 @@ map.createPane('stops').style.zIndex = 450;   // above route lines, below buses
 const routeLayer = L.layerGroup().addTo(map);     // all routes, faint: context only
 const selLayer = L.layerGroup().addTo(map);       // the selected bus's trip: route and stops
 const layer = L.layerGroup().addTo(map);          // buses
-let selected = null;
+let selected = null, selectedTrip = null, detailAt = 0;   // selected: live vehicle; selectedTrip: trip chosen in the time view
 
 const dirColor = i => css(+i % 2 ? '--dir1' : '--dir0');
 const textOn = d => d != null && d >= 1 && d < 3 ? '#1a202c' : '#fff';   // dark text on yellow
@@ -206,14 +206,38 @@ function select(vehicle) {
   refresh();                       // redraw markers with the selection ring
 }
 
+// time view: a bus is chosen by its trip; the stops show what was measured up to the moment on screen
+function selectTrip(tripId) {
+  if (!tripId) return;
+  selectedTrip = tripId; selected = null;
+  showTripDetail(true);
+  if (!raf) refresh();            // redraw the markers with the selection ring (playback redraws by itself)
+}
+
+function tripMoment() { return raf ? new Date(simT * 1000).toISOString() : atTime; }
+
+async function showTripDetail(force) {
+  const trip = selectedTrip, now = Date.now();
+  if (!trip || (!force && now - detailAt < 2000)) return;     // during playback: refresh a few times a second at most
+  detailAt = now;
+  const r = await fetch('/api/trip?trip_id=' + encodeURIComponent(trip) + '&time=' + encodeURIComponent(tripMoment()));
+  if (trip !== selectedTrip) return;
+  if (!r.ok) {
+    document.getElementById('detail').innerHTML = '<p class="muted">Rozkład tego kursu nie jest zapisany.</p>';
+    selLayer.clearLayers();
+    return;
+  }
+  renderDetail(await r.json(), 'Kurs');
+}
+
 function clearSelection() {
-  selected = null;
+  selected = null; selectedTrip = null;
   selLayer.clearLayers();
   routeLayer.eachLayer(l => l.setStyle({ opacity: .35 }));
   document.getElementById('detail').innerHTML = '';
   refresh();
 }
-map.on('click', () => { if (selected) clearSelection(); });
+map.on('click', () => { if (selected || selectedTrip) clearSelection(); });
 
 // Only the selected bus's trip is drawn bold, with its stops; the other routes are hidden.
 function drawSelectedRoute(d) {
@@ -246,8 +270,14 @@ async function showDetail(vehicle, quiet) {
   }
   const d = await r.json();
   if (vehicle !== selected) return;
+  renderDetail(d, `Pojazd ${esc(vehicle)}`);
+}
+
+// the trip's stops in a table and on the map; shared by the live view and the time view
+function renderDetail(d, title) {
+  const el = document.getElementById('detail');
   drawSelectedRoute(d);
-  el.innerHTML = `<h2>Pojazd ${esc(vehicle)} · bryg. ${esc(d.brigade)} → ${esc(d.direction)}
+  el.innerHTML = `<h2>${title} · bryg. ${esc(d.brigade)} → ${esc(d.direction)}
       <span class="muted">(${esc(d.trip_id)})</span> <a href="#" id="close">zamknij</a></h2>
     <div class="scroll"><table><thead><tr><th>#</th><th>Przystanek</th><th>Rozkład</th><th>Rzecz.</th><th>Metoda</th><th>Opóźnienie</th></tr></thead><tbody>
     ${d.stops.map(s => `<tr><td>${s.seq}</td><td>${esc(s.name)}${s.request_stop ? ' <span class="muted">(n/ż)</span>' : ''}</td>
@@ -268,9 +298,10 @@ const pad = n => String(n).padStart(2, '0');
 const localInput = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 
 function setTime(value) {
+  const was = atTime;
   atTime = value || null;
   $('at').value = atTime || '';
-  if (atTime) { if (selected) clearSelection(); } else { stopPlay(); $('note').textContent = ''; $('mode').textContent = 'na żywo'; }
+  if (atTime) { if (!was && selected) clearSelection(); } else { if (selected || selectedTrip) clearSelection(); stopPlay(); $('note').textContent = ''; $('mode').textContent = 'na żywo'; }
   refresh();
 }
 function shift(minutes) {   // plain wall-clock arithmetic on the text: no zone is involved
@@ -343,6 +374,7 @@ function tick(ts) {
     if (a !== shownFrame) {
       shownFrame = a;
       renderTable(a.buses, a.mode === 'schedule');
+      showTripDetail(false);
       frames = frames.slice(Math.max(0, i - 1));         // forget what is behind us
       atTime = warsaw(new Date(simT * 1000)); $('at').value = atTime;
       $('mode').textContent = (a.mode === 'schedule' ? 'rozkład · ' : 'nagrane · ') + atTime.replace('T', ' ');
@@ -357,19 +389,20 @@ function drawBetween(a, b, f) {
   for (const x of a.buses) {
     const k = key(x), y = next.get(k), lat = y ? x.lat + (y.lat - x.lat) * f : x.lat, lon = y ? x.lon + (y.lon - x.lon) * f : x.lon;
     seen.add(k);
-    const sig = `${x.status}|${x.delay_min}`;
+    const sel = x.trip_id != null && x.trip_id === selectedTrip, sig = `${x.status}|${x.delay_min}|${sel}`;
     let e = pool.get(k);
     if (!e) {
       const m = x.status === 'unmatched'
         ? L.circleMarker([lat, lon], { radius: 8, color: '#fff', weight: 2, fillColor: css('--unk'), fillOpacity: .8 })
-        : L.marker([lat, lon], { icon: x.status === 'scheduled' ? plannedIcon(x) : busIcon(x, false), zIndexOffset: 1000 });
+        : L.marker([lat, lon], { icon: x.status === 'scheduled' ? plannedIcon(x) : busIcon(x, sel), zIndexOffset: 1000 });
+      m.on('click', ev => { L.DomEvent.stopPropagation(ev); selectTrip(pool.get(k)?.bus.trip_id); });
       m.bindTooltip(() => tip(x), { direction: 'top', offset: [0, -16] });
       layer.addLayer(m);
       e = { m, sig, bus: x }; pool.set(k, e);
     } else {
       e.m.setLatLng([lat, lon]);
       e.bus = x;
-      if (e.sig !== sig && e.m.setIcon) { e.m.setIcon(x.status === 'scheduled' ? plannedIcon(x) : busIcon(x, false)); e.sig = sig; }
+      if (e.sig !== sig && e.m.setIcon) { e.m.setIcon(x.status === 'scheduled' ? plannedIcon(x) : busIcon(x, sel)); e.sig = sig; }
     }
   }
   for (const [k, e] of pool) if (!seen.has(k)) { layer.removeLayer(e.m); pool.delete(k); }
@@ -383,12 +416,13 @@ const tip = x => x.status === 'unmatched' ? `${esc(x.line)} bryg. ${esc(x.brigad
 function renderTable(buses, planned) {
   const matched = buses.filter(b => b.status !== 'unmatched');
   $('tbl').querySelector('tbody').innerHTML = matched.map(b => `
-    <tr class="${b.status === 'tentative' ? 'tent' : ''}"><td>${esc(b.line)}</td><td>${esc(b.direction)}</td><td>${esc(b.brigade)}</td>
+    <tr class="row ${b.status === 'tentative' ? 'tent' : ''}" data-t="${esc(b.trip_id)}"><td>${esc(b.line)}</td><td>${esc(b.direction)}</td><td>${esc(b.brigade)}</td>
       <td>${esc(b.vehicle ?? '–')}</td><td>${esc(b.last_stop ?? '')}</td><td>${b.last_stop_scheduled ?? ''}</td>
       <td>${b.last_stop_actual ?? ''}</td>
       <td class="delay" style="color:${color(b.delay_min)}">${fmtDelay(b.delay_min)}</td>
       <td></td><td>${esc(shortTrip(b.trip_id))}</td><td></td></tr>`).join('')
     || '<tr><td colspan="11" class="muted">brak pojazdów</td></tr>';
+  document.querySelectorAll('#tbl tr.row').forEach(tr => tr.onclick = () => selectTrip(tr.dataset.t));
   $('unm').querySelector('tbody').innerHTML = buses.filter(b => b.status === 'unmatched').map(b => `
     <tr><td>${esc(b.line)}</td><td>${esc(b.brigade)}</td><td>${esc(b.vehicle)}</td><td>niedopasowany</td><td></td><td></td></tr>`).join('')
     || '<tr><td colspan="6" class="muted">brak</td></tr>';
@@ -421,13 +455,15 @@ async function loadAt() {
           .bindTooltip(`${esc(b.line)} bryg. ${esc(b.brigade)} (${esc(b.vehicle)}): niedopasowany`));
         continue;
       }
-      const m = L.marker([b.lat, b.lon], { icon: planned ? plannedIcon(b) : busIcon(b, false), zIndexOffset: 1000 });
+      const m = L.marker([b.lat, b.lon], { icon: planned ? plannedIcon(b) : busIcon(b, b.trip_id === selectedTrip), zIndexOffset: 1000 });
+      m.on('click', e => { L.DomEvent.stopPropagation(e); selectTrip(b.trip_id); });
       m.bindTooltip(`${esc(b.line)} → ${esc(b.direction)} · bryg. ${esc(b.brigade)}${b.vehicle ? ' · ' + esc(b.vehicle) : ''}<br>`
         + (planned ? `po odjeździe z: ${esc(b.last_stop)} (rozkład ${b.last_stop_scheduled})`
                    : `${fmtDelay(b.delay_min)}${b.last_stop ? ' · ' + esc(b.last_stop) : ''}`), { direction: 'top', offset: [0, -16] });
       layer.addLayer(m);
     }
     renderTable(s.buses, planned);
+    showTripDetail(true);
   } catch (e) {
     $('err').textContent = 'nie można pobrać danych: ' + e;
   }

@@ -17,6 +17,7 @@ import pl.kiedydojade.domain.model.StopTime;
 import pl.kiedydojade.domain.model.Timetable;
 import pl.kiedydojade.domain.model.Times;
 import pl.kiedydojade.domain.model.Trip;
+import pl.kiedydojade.domain.model.TripSchedule;
 import pl.kiedydojade.domain.model.VehicleView;
 import pl.kiedydojade.domain.tracking.LiveTracking;
 import pl.kiedydojade.domain.tracking.LiveTracking.TripProgress;
@@ -75,6 +76,16 @@ final class Presenter {
                 b.delayMin() == null ? null : round1(b.delayMin()), b.lastStop(),
                 b.lastStopScheduled() == null ? null : Times.hm(b.lastStopScheduled()),
                 b.lastStopActual() == null ? null : Times.hms(b.lastStopActual()));
+    }
+
+    /** A stored trip as the page's trip table; the route line is straight between the stops (no shape is stored). */
+    static WebJson.VehicleDetail tripDetail(TripSchedule t) {
+        List<WebJson.StopDetail> stops = t.stops().stream().map(s -> new WebJson.StopDetail(s.seq(), s.name(),
+                s.requestStop(), s.lat(), s.lon(), Times.hm(s.scheduled()),
+                s.actual() == null ? null : Times.hms(s.actual()), s.method(),
+                s.delayMin() == null ? null : round1(s.delayMin()))).toList();
+        return new WebJson.VehicleDetail(t.tripId(), t.line(), t.headsign(), t.directionId(), t.brigade(),
+                t.stops().stream().map(s -> new double[] {round6(s.lat()), round6(s.lon())}).toList(), stops);
     }
 
     static WebJson.VehicleDetail detail(TripProgress p) {

@@ -5,10 +5,12 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import pl.kiedydojade.domain.model.FleetBus;
 import pl.kiedydojade.domain.model.Times;
+import pl.kiedydojade.domain.model.TripSchedule;
 import pl.kiedydojade.domain.port.FleetHistory;
 
 /** The time selector's data: {@code positions}/{@code stop_passages} for the past, {@code timetable_*} for the plan. */
@@ -87,6 +89,34 @@ public final class JdbcFleetHistory implements FleetHistory {
                     l.fromLon() + (l.toLon() - l.fromLon()) * f, at, l.tripId(), l.headsign(), l.directionId(),
                     "scheduled", null, l.fromName(), l.departure(), null);
         }).toList();
+    }
+
+    @Override
+    public Optional<TripSchedule> tripAt(String tripId, Instant at) {
+        LocalDate day = Times.local(at).toLocalDate();
+        record Row(String line, String headsign, String directionId, String brigade, TripSchedule.Stop stop) {}
+        List<Row> rows = sql.sql("""
+                SELECT t.line, t.headsign, t.direction_id, t.brigade, s.seq, s.stop_name, s.request_stop, s.stop_lat,
+                       s.stop_lon, s.departure, sp.actual, sp.method, sp.delay_min
+                FROM (SELECT * FROM timetable_trips WHERE trip_id = :trip AND service_date <= :day
+                      ORDER BY service_date DESC LIMIT 1) t
+                JOIN timetable_stop_times s ON s.service_date = t.service_date AND s.trip_id = t.trip_id
+                LEFT JOIN stop_passages sp ON sp.service_date = s.service_date AND sp.trip_id = s.trip_id
+                                          AND sp.seq = s.seq AND sp.actual <= :at
+                ORDER BY s.seq""")
+                .param("trip", tripId).param("day", day).param("at", Timestamp.from(at))
+                .query((rs, n) -> new Row(rs.getString("line"), rs.getString("headsign"), rs.getString("direction_id"),
+                        rs.getString("brigade"), new TripSchedule.Stop(rs.getInt("seq"), rs.getString("stop_name"),
+                        rs.getBoolean("request_stop"), rs.getDouble("stop_lat"), rs.getDouble("stop_lon"),
+                        rs.getTimestamp("departure").toInstant(), instant(rs.getTimestamp("actual")),
+                        rs.getString("method"), rs.getObject("delay_min") == null ? null : rs.getDouble("delay_min"))))
+                .list();
+        if (rows.isEmpty()) {
+            return Optional.empty();
+        }
+        Row first = rows.getFirst();
+        return Optional.of(new TripSchedule(tripId, first.line(), first.headsign(), first.directionId(),
+                first.brigade(), rows.stream().map(Row::stop).toList()));
     }
 
     private static Instant instant(Timestamp t) {

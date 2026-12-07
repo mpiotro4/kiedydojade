@@ -75,6 +75,19 @@ class WebControllerTest {
                 }
 
                 @Override
+                public java.util.Optional<pl.kiedydojade.domain.model.TripSchedule> tripAt(String tripId, Instant at) {
+                    if (!tripId.equals("t1")) {
+                        return java.util.Optional.empty();
+                    }
+                    var stop = new pl.kiedydojade.domain.model.TripSchedule.Stop(1, "Żerań FSO 03", false, 52.3, 21.0,
+                            at, at.plusSeconds(90), "dwell", 1.5);
+                    var later = new pl.kiedydojade.domain.model.TripSchedule.Stop(2, "Metro", true, 52.31, 21.01,
+                            at.plusSeconds(600), null, null, null);
+                    return java.util.Optional.of(new pl.kiedydojade.domain.model.TripSchedule("t1", "134", "Olesin", "0",
+                            "004", List.of(stop, later)));
+                }
+
+                @Override
                 public List<FleetBus> scheduledAt(Instant at) {
                     ASKED.add(at);
                     return List.of(bus(at, null, null));
@@ -157,6 +170,20 @@ class WebControllerTest {
     void framesRejectAnAbsurdRequest() throws Exception {
         mvc.perform(get("/api/frames").param("time", "2026-12-06T12:00").param("count", "5000"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void aStoredTripIsShownAsStopsWithWhatWasMeasured() throws Exception {
+        mvc.perform(get("/api/trip").param("trip_id", "t1").param("time", "2026-12-06T12:00"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.direction").value("Olesin"))
+                .andExpect(jsonPath("$.points.length()").value(2))
+                .andExpect(jsonPath("$.stops[0].delay_min").value(1.5))
+                .andExpect(jsonPath("$.stops[0].actual").value("12:01:30"))
+                .andExpect(jsonPath("$.stops[1].actual").doesNotExist())
+                .andExpect(jsonPath("$.stops[1].request_stop").value(true));
+        mvc.perform(get("/api/trip").param("trip_id", "nope").param("time", "2026-12-06T12:00"))
+                .andExpect(status().isNotFound());
     }
 
     @Test

@@ -129,6 +129,13 @@ class WebController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "vehicle not matched to a trip"));
     }
 
+    /** A stored trip's stops with the passages measured up to {@code time}, for the time selector. */
+    @GetMapping("/api/trip")
+    WebJson.VehicleDetail trip(@RequestParam("trip_id") String tripId, @RequestParam String time) {
+        return history.tripAt(tripId, parseTime(time)).map(Presenter::tripDetail)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "trip not stored"));
+    }
+
     @GetMapping("/api/agreement")
     AgreementStats agreement(@RequestParam(required = false) String since) {
         Instant from = since == null || since.isBlank() ? null : OffsetDateTime.parse(since).toInstant();
