@@ -1,9 +1,13 @@
-# PostgreSQL + PostGIS for the backend (and for the Testcontainers-free local run).
-#   docker compose up -d db
+# The collector: PostgreSQL + PostGIS and the backend, both restarted automatically (also after a reboot, as
+# long as the Docker daemon starts at boot).
+#   docker compose up -d            # db + app: polls the city API around the clock and stores positions
+#   docker compose up -d db         # only the database (run the backend from ./mvnw as in the README)
+# Needs .env with ZTM_API_KEY. The GTFS feed is downloaded into ./data/gtfs on first start and every night.
 # The backend reads KIEDY_DB_URL / KIEDY_DB_USER / KIEDY_DB_PASSWORD (defaults match this file).
 services:
   db:
     image: postgis/postgis:17-3.5
+    restart: unless-stopped
     environment:
       POSTGRES_DB: kiedy
       POSTGRES_USER: ${KIEDY_DB_USER:-kiedy}
@@ -17,6 +21,27 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  app:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false      # without it the app stops at start with "ZTM_API_KEY is not set"
+    environment:
+      KIEDY_DB_URL: jdbc:postgresql://db:5432/kiedy
+      KIEDY_DB_USER: ${KIEDY_DB_USER:-kiedy}
+      KIEDY_DB_PASSWORD: ${KIEDY_DB_PASSWORD:-kiedy}
+      KIEDY_GTFS_DIR: /data/gtfs
+    ports:
+      - "127.0.0.1:8134:8134"
+    volumes:
+      - ./data:/data
 
 volumes:
   pgdata:

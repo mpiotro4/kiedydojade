@@ -22,12 +22,29 @@ docker compose up -d db           # PostgreSQL + PostGIS
 cd backend && ./mvnw spring-boot:run
 ```
 
+### Kolektor non stop (Docker)
+
+```bash
+cp .env.example .env              # jak wyżej
+docker compose up -d --build      # baza + aplikacja, restart: unless-stopped
+docker compose logs -f app
+```
+
+Aplikacja odpytuje API co 15 s przez całą dobę i zapisuje pozycje linii z `kiedy.lines` do tabeli `positions`.
+Kontenery wstają same po awarii i po restarcie maszyny (o ile demon Dockera startuje z systemem). Strona działa na
+http://127.0.0.1:8134/ (tylko lokalnie; do udostępnienia na zewnątrz użyj reverse proxy).
+
+GTFS: przy pierwszym starcie aplikacja sama pobiera go do `./data/gtfs`, a potem odświeża co noc o 3:30
+(`kiedy.gtfs-refresh-cron`, strefa Europe/Warsaw) i bez restartu wczytuje nowy rozkład. Nowy plik jest
+sprawdzany przed podmianą; przy błędzie pobierania zostaje poprzedni i błąd trafia do logu.
+
 - http://localhost:8134/ – mapa i tabela opóźnień, kliknięcie pojazdu pokazuje przystanki kursu z czasami.
 - http://localhost:8134/agreement – zgodność naszego dopasowania kursu z GTFS-RT, przykłady niezgodności.
 
 Dane, których nie ma w repozytorium (`data/` jest w `.gitignore`):
 
 - `data/gtfs/` – rozpakowany GTFS Warszawy z https://mkuran.pl/gtfs/warsaw.zip (aktualizowany co noc).
+  Aplikacja pobiera go sama, gdy katalogu brak, i odświeża co noc; można też rozpakować ręcznie.
   Ścieżkę zmienia zmienna `KIEDY_GTFS_DIR`.
 
 Podkład mapy: CARTO od 2026-09-25 wydaje kafelki rastrowe tylko z kluczem (darmowy:
