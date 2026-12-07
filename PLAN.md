@@ -219,6 +219,31 @@ Cel: na jednej mapie i jednej liście widać **naraz** rozkład, prognozę i to,
 
 **Gotowe, gdy:** dla dowolnego kursu z ostatnich ~30 dni widać rozkład, prognozę, rzeczywistość i błąd naraz, a zbiorcze accuracy zgadza się z raportem ewaluacji z etapu 3.
 
+## Backlog (pomysły, nie zaplanowane na żaden etap)
+
+Rzeczy, które mają sens, ale nie są pilne. Zrobić, gdy będą potrzebne albo gdy ktoś o to poprosi.
+
+**Architektura i stan** (stan na 2026-12-07; odczyt i zapis stanu są dziś bezpieczne wątkowo dzięki jednemu zamkowi w `LiveTracking`, ale nie ma testu współbieżności):
+
+| Pomysł | Po co | Koszt |
+|---|---|---|
+| Interfejs odczytu zamiast konkretnej klasy `LiveTracking` w `WebController` (`state()`, `progress()`) | testy kontrolera z prostą atrapą zamiast budowania śledzenia z nagrań | mały |
+| Niezmienna migawka stanu publikowana przez `AtomicReference` zamiast zamka | odczyty bez blokowania, mniej ryzyka błędów synchronizacji | średni |
+| Wstrzykiwanie `Processor` / `ReadingFilter` (fabryka) zamiast `new` w `LiveTracking` | podmiana w testach, krótszy konstruktor (dziś 7 parametrów) | mały |
+| Wydzielenie stanu z `LiveTracking` (orkiestracja odpytywania, zmiana rozkładu i trzymanie stanu w jednej klasie) | porządek, gdy klasa zacznie rosnąć | mały |
+| Odtworzenie stanu trackerów z ostatnich minut `positions` po restarcie | autobusy nie zaczynają od zera, brak pustych godzin przystanków po restarcie | średni |
+| `Processor.trackers()` nie wystawia wewnętrznej mapy | nic nie wymusza dziś użycia tylko pod zamkiem | mały |
+| Test współbieżności: odpytywanie w jednym wątku, `state()` i `progress()` w kilku innych | sprawdzenie, a nie tylko wnioskowanie z kodu | mały |
+| Wczytywanie GTFS o północy nie koliduje z nocnym podmienianiem plików | możliwość odczytu części starych i części nowych plików (mało prawdopodobna) | mały |
+
+**Dane i ocena prognoz:**
+
+- Widok SQL `forecast_errors` (łączy `forecasts` ze `stop_passages`: błąd prognozy, błąd rozkładu, horyzont, trafienie w ±2 min, p90). Odłożone na życzenie; dodać razem z pierwszym modelem. Nie osobna tabela z wynikami (patrz etap 4).
+- Tabela `evaluation_runs` (data, wersja modelu, metryki) tylko jeśli będzie potrzebna historia porównań modeli.
+- Ukrycie kolumny „Metoda" w tabeli kursu (w bazie zostaje).
+
+Znane problemy widoku czasu (znikanie autobusu na pętli, luki w danych, ponawianie pobierania klatek) są opisane w etapie 4.
+
 ## Zasady pracy
 
 - Python (np. FastAPI dla backendu), prosty frontend bez ciężkich frameworków.
