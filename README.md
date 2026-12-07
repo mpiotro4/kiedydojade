@@ -22,6 +22,13 @@ docker compose up -d db           # PostgreSQL + PostGIS
 cd backend && ./mvnw spring-boot:run
 ```
 
+Całość w Dockerze (baza + backend, GTFS pobiera się sam przy pierwszym starcie):
+
+```bash
+cp .env.example .env              # wpisz ZTM_API_KEY
+docker compose up -d --build      # http://localhost:8134
+```
+
 - http://localhost:8134/ – mapa i tabela opóźnień, kliknięcie pojazdu pokazuje przystanki kursu z czasami.
 - http://localhost:8134/agreement – zgodność naszego dopasowania kursu z GTFS-RT, przykłady niezgodności.
 

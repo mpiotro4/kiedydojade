@@ -1,7 +1,26 @@
-# PostgreSQL + PostGIS for the backend (and for the Testcontainers-free local run).
-#   docker compose up -d db
+# PostgreSQL + PostGIS for the backend, and the backend itself.
+#   docker compose up -d db      # database only (run the backend with ./mvnw spring-boot:run)
+#   docker compose up -d --build # database + backend on http://localhost:8134
+# Keys (ZTM_API_KEY, CARTO_API_KEY) are read from .env.
 # The backend reads KIEDY_DB_URL / KIEDY_DB_USER / KIEDY_DB_PASSWORD (defaults match this file).
 services:
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      KIEDY_DB_URL: jdbc:postgresql://db:5432/kiedy
+      KIEDY_DB_USER: ${KIEDY_DB_USER:-kiedy}
+      KIEDY_DB_PASSWORD: ${KIEDY_DB_PASSWORD:-kiedy}
+      ZTM_API_KEY: ${ZTM_API_KEY:-}
+      CARTO_API_KEY: ${CARTO_API_KEY:-}
+    ports:
+      - "8134:8134"
+    volumes:
+      - gtfs:/app/data/gtfs
+
   db:
     image: postgis/postgis:17-3.5
     environment:
@@ -20,3 +39,4 @@ services:
 
 volumes:
   pgdata:
+  gtfs:
