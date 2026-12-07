@@ -7,10 +7,12 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.JdbcTemplate;
 import pl.kiedydojade.adapter.cityapi.LivePositionSource;
 import pl.kiedydojade.adapter.db.JdbcObservationStore;
+import pl.kiedydojade.adapter.db.JdbcTimetableArchive;
 import pl.kiedydojade.adapter.gtfs.GtfsDownloader;
 import pl.kiedydojade.adapter.gtfs.GtfsTimetableSource;
 import pl.kiedydojade.domain.port.ObservationStore;
 import pl.kiedydojade.domain.port.PositionSource;
+import pl.kiedydojade.domain.port.TimetableArchive;
 import pl.kiedydojade.domain.port.TimetableSource;
 import pl.kiedydojade.domain.tracking.LiveTracking;
 
@@ -66,14 +68,19 @@ class Wiring {
     }
 
     @Bean
+    TimetableArchive timetableArchive(JdbcTemplate jdbc) {
+        return new JdbcTimetableArchive(jdbc);
+    }
+
+    @Bean
     ObservationStore observationStore(JdbcTemplate jdbc) {
         return new JdbcObservationStore(jdbc);
     }
 
     @Bean
-    LiveTracking liveTracking(KiedyProperties p, TimetableSource timetables, PositionSource positions,
-                              ObservationStore store, Clock clock) {
-        return new LiveTracking(timetables, positions, store, clock, p.windows(), p.filterSettings(),
-                p.trackerSettings());
+    LiveTracking liveTracking(KiedyProperties p, TimetableSource timetables, TimetableArchive archive,
+                              PositionSource positions, ObservationStore store, Clock clock) {
+        return new LiveTracking(new ArchivingTimetableSource(timetables, archive), positions, store, clock,
+                p.windows(), p.filterSettings(), p.trackerSettings());
     }
 }

@@ -76,4 +76,29 @@ class JdbcObservationStoreTest {
 
         assertThat(store.agreement(Instant.parse("2030-01-01T00:00:00Z")).counts().total()).isZero();
     }
+
+    @Test
+    void storesStopPassagesOnceAndTheDaysTimetableTheyCanBeReadAgainst() {
+        var store = new JdbcObservationStore(jdbc);
+        store.save(observations);
+        store.save(observations);   // again: the first measurement of each stop stays
+
+        var day = java.time.LocalDate.of(2026, 12, 6);
+        var tt = new GtfsTimetableSource(TestData.gtfs(), List.of("134")).forDay(day);
+        var today = tt.trips().stream().filter(t -> t.serviceDate().equals(day)).toList();
+        var archive = new JdbcTimetableArchive(jdbc);
+        archive.save(day, today);
+        archive.save(day, today);   // replaced, not duplicated
+
+        long passages = observations.stream().mapToLong(o -> o.passages().size()).sum();
+        assertThat(passages).isPositive();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM stop_passages", Long.class)).isEqualTo(passages);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM timetable_trips", Integer.class)).isEqualTo(today.size());
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM timetable_stop_times", Integer.class))
+                .isEqualTo(today.stream().mapToInt(t -> t.stops().size()).sum());
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*) FROM stop_passages p JOIN timetable_stop_times s
+                  ON s.service_date = p.service_date AND s.trip_id = p.trip_id AND s.seq = p.seq
+                 WHERE p.stop_id = s.stop_id""", Long.class)).isEqualTo(passages);
+    }
 }

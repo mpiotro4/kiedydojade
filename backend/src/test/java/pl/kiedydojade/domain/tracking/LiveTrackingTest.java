@@ -82,6 +82,51 @@ class LiveTrackingTest {
     }
 
     @Test
+    void passagesFoundInReadingsAreHandedOverWithTheObservationsAndAddUpToTheTrackersTrip() {
+        var t = tracking(List.of());
+        for (int i = 0; i < 24; i++) {
+            t.pollOnce();
+        }
+        var all = store.saved.stream().flatMap(o -> o.passages().stream()).toList();
+        assertThat(all).isNotEmpty();
+        assertThat(store.saved).filteredOn(o -> !o.passages().isEmpty())
+                .allMatch(o -> o.status() != null && o.status().trip() != null);
+        for (String vehicle : List.of("1918", "1710", "4418", "8442")) {
+            var progress = t.progress(vehicle);
+            if (progress.isEmpty()) {
+                continue;
+            }
+            var stored = store.saved.stream()
+                    .filter(o -> o.reading().vehicle().equals(vehicle) && o.status() != null
+                            && progress.get().trip().equals(o.status().trip()))
+                    .flatMap(o -> o.passages().stream()).toList();
+            assertThat(stored).as("vehicle %s", vehicle).isEqualTo(progress.get().passages());
+        }
+    }
+
+    @Test
+    void reloadingTheTimetableReadsTheSourceAgainAndKeepsTheLiveState() {
+        var loads = new java.util.concurrent.atomic.AtomicInteger();
+        var source = new GtfsTimetableSource(TestData.gtfs(), List.of("134"));
+        clock.now.set(Instant.parse("2026-12-06T11:36:00Z"));
+        var t = new LiveTracking(day -> {
+            loads.incrementAndGet();
+            return source.forDay(day);
+        }, new RecordingPositionSource(TestData.replay("134_1236-1242"), java.util.Set.of("134")), store, clock,
+                List.of(), FilterSettings.defaults(), TrackerSettings.defaults());
+        t.pollOnce();
+        t.pollOnce();
+        assertThat(loads).hasValue(1);   // one load for the day
+
+        t.reloadTimetable();
+
+        assertThat(loads).hasValue(2);
+        assertThat(t.state().views()).isNotEmpty();   // vehicles are still tracked
+        t.pollOnce();                                  // and polling goes on
+        assertThat(loads).hasValue(2);
+    }
+
+    @Test
     void nothingIsPolledOutsideCollectionHours() {
         var t = tracking(List.of(new LiveTracking.Window(LocalTime.of(6, 0), LocalTime.of(10, 0))));   // it is 12:36 local
         t.pollOnce();

@@ -1,7 +1,7 @@
 # Kiedy dojadę: opóźnienia autobusów ZTM Warszawa
 
 Demo dla wybranych linii (na razie **134**, oba kierunki). Plan projektu: [PLAN.md](PLAN.md).
-Stan: **etap 1** (opóźnienia na żywo) + zapis pozycji z porównaniem do GTFS-RT.
+Stan: **etap 1** (opóźnienia na żywo) + zapis pozycji, rozkładu i przejazdów przez przystanki (początek etapu 2).
 
 ## Uruchomienie
 
@@ -81,12 +81,33 @@ te same nagrania i ten sam GTFS dają te same kursy, filtry, dopasowania, opóź
 
 Pojazdy bez dopasowania są pokazywane osobno z powodem (nieznana brygada, brak kursu w oknie czasowym, poza trasą).
 
-## Baza (etap 1)
+## Baza
 
-Tabela `positions` ([db/migration/V1__positions.sql](db/migration/V1__positions.sql)): każdy unikalny odczyt
-(pojazd, czas GPS) z punktem `geometry(Point, 4326)`, wynikiem filtrów, naszym dopasowaniem (`our_trip_id`,
-`match_status`, `match_reason`), wersją logiki dopasowania (`matcher_version`, patrz `Processor.MATCHER_VERSION`)
-i `trip_id` z GTFS-RT dla tego samego pojazdu. Schemat etapu 2 zostanie zaproponowany osobno.
+Migracje w [db/migration](db/migration) (Flyway), trzy grupy tabel:
+
+**`positions`** ([V1](db/migration/V1__positions.sql)): każdy unikalny odczyt (pojazd, czas GPS) z punktem
+`geometry(Point, 4326)`, wynikiem filtrów, naszym dopasowaniem (`our_trip_id`, `match_status`, `match_reason`),
+wersją logiki dopasowania (`matcher_version`, patrz `Processor.MATCHER_VERSION`) i `trip_id` z GTFS-RT dla tego
+samego pojazdu. Surowiec; plan zakłada retencję ok. 30 dni.
+
+**`timetable_trips` + `timetable_stop_times`** ([V2](db/migration/V2__timetable_and_passages.sql)): rozkład
+każdego dnia (kursy, przystanki, godziny, położenie na trasie). GTFS jest co noc nadpisywany, więc historię
+trzeba odczytywać względem własnej kopii. Zapisywane przy każdym wczytaniu rozkładu dnia (start, północ,
+nocne odświeżenie); ten sam dzień jest wtedy podmieniany na najnowszą wersję.
+
+**`stop_passages`** (V2): po jednym wierszu na każdy przystanek, który autobus minął: kurs, przystanek, godzina
+z rozkładu, godzina rzeczywista, opóźnienie w minutach, sposób ustalenia czasu (`dwell` / `interpolated` /
+`arrival`). Dane docelowe do prognoz, trzymane bezterminowo. Zapis razem z pozycjami w jednej transakcji.
+Przystanek kursu jest mierzony raz (pierwszy pomiar zostaje). Przystanki minięte, zanim zaczęliśmy śledzić
+pojazd (np. po restarcie aplikacji), nie mają wiersza, bo nie zmyślamy czasów.
+
+Przykład, średnie opóźnienie na przystankach kursów linii 134 w kierunku 0:
+
+```sql
+SELECT stop_id, round(avg(delay_min)::numeric, 1) AS avg_delay_min, count(*)
+FROM stop_passages WHERE line = '134' AND direction_id = '0'
+GROUP BY stop_id ORDER BY avg_delay_min DESC;
+```
 
 ## Wzorzec w Pythonie
 
