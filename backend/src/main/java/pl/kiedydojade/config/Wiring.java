@@ -17,6 +17,7 @@ import pl.kiedydojade.domain.port.PositionSource;
 import pl.kiedydojade.domain.port.TimetableArchive;
 import pl.kiedydojade.domain.port.TimetableSource;
 import pl.kiedydojade.domain.tracking.LiveTracking;
+import pl.kiedydojade.domain.tracking.TimetableAhead;
 
 /** Builds the framework-free domain objects and their adapters. */
 @Configuration
@@ -72,6 +73,12 @@ class Wiring {
     @Bean
     TimetableArchive timetableArchive(JdbcTemplate jdbc) {
         return new JdbcTimetableArchive(jdbc);
+    }
+
+    @Bean
+    TimetableAhead timetableAhead(KiedyProperties p, TimetableSource timetables, TimetableArchive archive,
+                                  Clock clock) {
+        return new TimetableAhead(timetables, archive, clock, p.timetableDaysAhead());
     }
 
     @Bean

@@ -179,7 +179,7 @@ Dla autobusu danej linii jadącego (lub mającego odjechać) z A do B prognozuj 
 
 ## Etap 4: selektor czasu i widok porównawczy (rozkład + prognoza + accuracy)
 
-**Status: 🟡 krok 1 zrobiony (selektor czasu, przeszłość z `positions`/`stop_passages`, przyszłość jako rozkład; `/api/at`, `JdbcFleetHistory`). Kroki 2 i 3 ⬜.**
+**Status: 🟡 krok 1 zrobiony (selektor czasu, przeszłość z `positions`/`stop_passages`, przyszłość jako rozkład; `/api/at`, `JdbcFleetHistory`; rozkład zapisywany 14 dni w przód: `TimetableAhead`). Kroki 2 i 3 ⬜.**
 
 Cel: na jednej mapie i jednej liście widać **naraz** rozkład, prognozę i to, co faktycznie się stało, wraz z oceną trafności. Nic nie jest ukryte za przełącznikiem trybu.
 
