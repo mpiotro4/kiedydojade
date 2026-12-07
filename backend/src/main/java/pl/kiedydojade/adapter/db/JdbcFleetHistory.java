@@ -17,10 +17,14 @@ public final class JdbcFleetHistory implements FleetHistory {
     static final Duration MAX_AGE = Duration.ofSeconds(120);
 
     /**
-     * A bus that finished its trip waits at the terminus, often with its GPS silent. It stays on the map that long
-     * (the tracker lets a bus wait up to 40 min there) unless it starts moving again and reports.
+     * A bus waiting at a terminus often goes silent: the API keeps repeating its last reading, which the filter
+     * rejects as stale. It stays on the map that long (the tracker lets a bus wait up to 40 min there) unless it
+     * starts moving again and reports.
      */
     static final Duration MAX_AT_TERMINUS = Duration.ofMinutes(45);
+
+    /** "At a terminus": within this many metres of the first or last stop of a trip of its line. */
+    static final double TERMINUS_RADIUS_M = 250;
 
     private final JdbcClient sql;
 
@@ -32,6 +36,15 @@ public final class JdbcFleetHistory implements FleetHistory {
     public List<FleetBus> recordedAt(Instant at) {
         LocalDate day = Times.local(at).toLocalDate();
         return sql.sql("""
+                WITH termini AS (        -- where trips of the line start and end, on the service days around `at`
+                    SELECT DISTINCT t.line, s.stop_lat AS lat, s.stop_lon AS lon
+                    FROM timetable_trips t
+                    JOIN timetable_stop_times s ON s.service_date = t.service_date AND s.trip_id = t.trip_id
+                    WHERE t.service_date BETWEEN :prev AND :day
+                      AND (s.seq = (SELECT MIN(e.seq) FROM timetable_stop_times e
+                                    WHERE e.service_date = t.service_date AND e.trip_id = t.trip_id)
+                        OR s.seq = (SELECT MAX(e.seq) FROM timetable_stop_times e
+                                    WHERE e.service_date = t.service_date AND e.trip_id = t.trip_id)))
                 SELECT p.vehicle, p.line, p.brigade, p.gps_time, ST_Y(p.geom) AS lat, ST_X(p.geom) AS lon,
                        p.our_trip_id, p.match_status, t.headsign, t.direction_id,
                        sp.delay_min, sp.scheduled, sp.actual, st.stop_name
@@ -47,13 +60,17 @@ public final class JdbcFleetHistory implements FleetHistory {
                                    ORDER BY s.seq DESC LIMIT 1) sp ON true
                 LEFT JOIN timetable_stop_times st
                        ON st.service_date = sp.service_date AND st.trip_id = sp.trip_id AND st.seq = sp.seq
-                WHERE p.gps_time > :from      -- heard from recently, or: reached the last stop and is waiting there
+                WHERE p.gps_time > :from      -- heard from recently, or: silent at a terminus (waiting there)
                    OR sp.seq = (SELECT MAX(e.seq) FROM timetable_stop_times e
                                 WHERE e.service_date = sp.service_date AND e.trip_id = sp.trip_id)
+                   OR EXISTS (SELECT 1 FROM termini x
+                              WHERE x.line = p.line
+                                AND sqrt(power((ST_Y(p.geom) - x.lat) * 111320, 2)
+                                       + power((ST_X(p.geom) - x.lon) * 111320 * cos(radians(x.lat)), 2)) < :radius)
                 ORDER BY p.line, p.brigade, p.vehicle""")
                 .param("at", Timestamp.from(at)).param("from", Timestamp.from(at.minus(MAX_AGE)))
                 .param("parked", Timestamp.from(at.minus(MAX_AT_TERMINUS)))
-                .param("day", day)
+                .param("day", day).param("prev", day.minusDays(1)).param("radius", TERMINUS_RADIUS_M)
                 .query((rs, n) -> new FleetBus(rs.getString("line"), rs.getString("brigade"), rs.getString("vehicle"),
                         rs.getDouble("lat"), rs.getDouble("lon"), rs.getTimestamp("gps_time").toInstant(),
                         rs.getString("our_trip_id"), rs.getString("headsign"), rs.getString("direction_id"),
