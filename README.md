@@ -71,6 +71,10 @@ Puste pole = na żywo, jak dotąd. Wybrany czas pokazuje:
 Lista „dane: nagrane / tylko rozkład" pozwala pokazać rozkład także dla przeszłości. Endpoint: `GET /api/at?time=2026-12-06T12:00[&source=schedule]`
 (bez przesunięcia = czas Warszawy). Odtwarzanie pobiera klatki co 30 s z `GET /api/frames?time=...&step=30&count=40` (do 120 klatek naraz) i płynnie przesuwa autobusy między nimi; wyliczone klatki za „teraz" to rozkład. Klik w autobus (lub wiersz tabeli) pokazuje rozkład jego kursu: przystanki, godziny z rozkładu i to, co autobus zmierzył do wybranej chwili (`GET /api/trip?trip_id=...&time=...`); trasa jest prosta między przystankami.
 
+## Prognoza (szkielet)
+
+Modelu jeszcze nie ma (Etap 3), ale miejsce na niego jest: port `Forecaster` (kurs + przystanek + chwila „as of" → przewidywana godzina z zakresem p10–p90), obecnie `NoForecaster` zwracający „brak prognozy". Model podmienia się w jednym miejscu, `Wiring.forecaster()`. Tabela `forecasts` (migracja V4) czeka na zapis wydanych prognoz, a tabela kursu na stronie ma kolumnę „Prognoza" (pusta, dopóki model nic nie zwraca; przystanki już minięte nie dostają prognozy).
+
 ## Struktura kodu
 
 Heksagonalnie, lekko. Domena (`pl.kiedydojade.domain`) nie zależy od Springa ani od adapterów; pilnuje tego

@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import pl.kiedydojade.domain.model.FleetBus;
+import pl.kiedydojade.domain.model.Forecast;
 import pl.kiedydojade.domain.model.MatchStatus;
 import pl.kiedydojade.domain.model.Passage;
 import pl.kiedydojade.domain.model.Polyline;
@@ -79,13 +80,18 @@ final class Presenter {
     }
 
     /** A stored trip as the page's trip table; the route line is straight between the stops (no shape is stored). */
-    static WebJson.VehicleDetail tripDetail(TripSchedule t) {
+    static WebJson.VehicleDetail tripDetail(TripSchedule t, java.util.function.IntFunction<Forecast> forecasts) {
         List<WebJson.StopDetail> stops = t.stops().stream().map(s -> new WebJson.StopDetail(s.seq(), s.name(),
                 s.requestStop(), s.lat(), s.lon(), Times.hm(s.scheduled()),
                 s.actual() == null ? null : Times.hms(s.actual()), s.method(),
-                s.delayMin() == null ? null : round1(s.delayMin()))).toList();
+                s.delayMin() == null ? null : round1(s.delayMin()), forecast(forecasts.apply(s.seq())))).toList();
         return new WebJson.VehicleDetail(t.tripId(), t.line(), t.headsign(), t.directionId(), t.brigade(),
                 t.stops().stream().map(s -> new double[] {round6(s.lat()), round6(s.lon())}).toList(), stops);
+    }
+
+    private static WebJson.ForecastJson forecast(Forecast f) {
+        return f == null ? null : new WebJson.ForecastJson(Times.hm(f.at()), f.p10() == null ? null : Times.hm(f.p10()),
+                f.p90() == null ? null : Times.hm(f.p90()), f.model());
     }
 
     static WebJson.VehicleDetail detail(TripProgress p) {
@@ -98,7 +104,7 @@ final class Presenter {
             Passage x = passed.get(i);
             stops.add(new WebJson.StopDetail(s.seq(), s.name(), s.requestStop(), s.lat(), s.lon(), Times.hm(s.dep()),
                     x != null ? Times.hms(x.actual()) : null, x != null ? x.method().code() : null,
-                    x != null ? round1(x.delayMin()) : null));
+                    x != null ? round1(x.delayMin()) : null, null));   // live trips: no forecast yet
         }
         return new WebJson.VehicleDetail(t.tripId(), t.line(), t.headsign(), t.directionId(), t.brigade(),
                 latLons(p.shapes().get(t.shapeId())), stops);

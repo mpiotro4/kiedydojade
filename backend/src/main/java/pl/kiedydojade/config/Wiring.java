@@ -11,7 +11,9 @@ import pl.kiedydojade.adapter.db.JdbcObservationStore;
 import pl.kiedydojade.adapter.db.JdbcTimetableArchive;
 import pl.kiedydojade.adapter.gtfs.GtfsDownloader;
 import pl.kiedydojade.adapter.gtfs.GtfsTimetableSource;
+import pl.kiedydojade.domain.forecast.NoForecaster;
 import pl.kiedydojade.domain.port.FleetHistory;
+import pl.kiedydojade.domain.port.Forecaster;
 import pl.kiedydojade.domain.port.ObservationStore;
 import pl.kiedydojade.domain.port.PositionSource;
 import pl.kiedydojade.domain.port.TimetableArchive;
@@ -84,6 +86,12 @@ class Wiring {
     @Bean
     ObservationStore observationStore(JdbcTemplate jdbc) {
         return new JdbcObservationStore(jdbc);
+    }
+
+    /** The one place to plug in a model: return another Forecaster here (stage 3). */
+    @Bean
+    Forecaster forecaster() {
+        return new NoForecaster();
     }
 
     @Bean

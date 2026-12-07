@@ -41,8 +41,11 @@ public final class WebJson {
     /** Consecutive moments {@code stepS} seconds apart, for the page to animate between. */
     public record Frames(int stepS, String note, List<Frame> frames) {}
 
+    /** A predicted time for a stop (local display times); null in StopDetail while there is no model. */
+    public record ForecastJson(String at, String p10, String p90, String model) {}
+
     public record StopDetail(int seq, String name, boolean requestStop, double lat, double lon, String scheduled,
-                             String actual, String method, Double delayMin) {}
+                             String actual, String method, Double delayMin, ForecastJson forecast) {}
 
     public record VehicleDetail(String tripId, String line, String direction, String directionId, String brigade,
                                 List<double[]> points, List<StopDetail> stops) {}

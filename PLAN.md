@@ -11,7 +11,7 @@ Legenda: ✅ zrobione · 🟡 zrobione częściowo lub niezweryfikowane · ⬜ d
 | Etap 1: opóźnienia na żywo (linia 134) | ✅ czeka na akceptację | druga linia: wpis w `application.yml` |
 | Refaktoryzacja | 🟡 kroki 1 i 2 ✅, krok 3 (opcjonalny) ⬜ | |
 | Etap 2: zbieranie i przechowywanie danych | 🟡 w trakcie | patrz lista przy etapie 2; brakuje raportu pokrycia i retencji `positions` |
-| Etap 3: prognoza A → B | ⬜ nie zaczęty | wymaga danych z etapu 2 (min. 3 tygodnie) |
+| Etap 3: prognoza A → B | ⬜ szkielet gotowy (port `Forecaster`, tabela `forecasts`, kolumna „Prognoza"), brak modelu | wymaga danych z etapu 2 (min. 3 tygodnie) |
 | Etap 4: widok czasu (rozkład + prognoza + accuracy) | 🟡 krok 1 ✅ (selektor, przeszłość, rozkład) | kroki 2–3 czekają; prognoza i accuracy zależą od etapu 3 |
 
 **Odstępstwo od planu:** projekt jest w **Javie (Spring Boot) i PostgreSQL/PostGIS**, a nie w Pythonie z SQLite, jak
@@ -155,7 +155,7 @@ Znane pułapki API:
 
 ## Etap 3: prognoza czasu przyjazdu A → B
 
-**Status: ⬜ nie zaczęty.** Dane wejściowe (`stop_passages`, `timetable_*`, `service_id`, `match_status`) są przygotowane; brakuje modelu, skryptu oceny (backtest), widoku A → B i 3 tygodni zebranych danych.
+**Status: ⬜ brak modelu; ✅ szkielet gotowy.** Szkielet: port `Forecaster` (`domain/port`, jedyna metoda: kurs + przystanek + „as of" → prognoza), `NoForecaster` jako placeholder (podmiana w `Wiring.forecaster()`), tabela `forecasts` (migracja V4, jeszcze nic do niej nie pisze), pole `forecast` przy przystankach w `/api/trip` i kolumna „Prognoza" w tabeli kursu. Dane wejściowe (`stop_passages`, `timetable_*`, `service_id`, `match_status`) są przygotowane; brakuje modelu, skryptu oceny (backtest), widoku A → B i 3 tygodni zebranych danych.
 
 Dla autobusu danej linii jadącego (lub mającego odjechać) z A do B prognozuj czas przyjazdu do B. Model **deterministyczny**, bez ML:
 

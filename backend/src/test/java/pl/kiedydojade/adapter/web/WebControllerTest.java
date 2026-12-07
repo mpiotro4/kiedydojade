@@ -60,6 +60,26 @@ class WebControllerTest {
         /** Remembers the moment it was asked about; returns one bus, so the endpoint's JSON can be checked. */
         static final java.util.List<Instant> ASKED = new java.util.ArrayList<>();
 
+        /** A model that predicts 5 minutes after the timetable for any stop, so the JSON shape can be checked. */
+        @Bean
+        pl.kiedydojade.domain.port.Forecaster forecaster() {
+            return new pl.kiedydojade.domain.port.Forecaster() {
+                @Override
+                public String version() {
+                    return "test-model";
+                }
+
+                @Override
+                public java.util.Optional<pl.kiedydojade.domain.model.Forecast> forecast(
+                        pl.kiedydojade.domain.model.TripSchedule trip, int stopSeq, Instant asOf) {
+                    var stop = trip.stops().stream().filter(s -> s.seq() == stopSeq).findFirst().orElseThrow();
+                    return java.util.Optional.of(new pl.kiedydojade.domain.model.Forecast(
+                            stop.scheduled().plusSeconds(300), stop.scheduled().plusSeconds(120),
+                            stop.scheduled().plusSeconds(900), version()));
+                }
+            };
+        }
+
         @Bean
         FleetHistory history() {
             return new FleetHistory() {
@@ -181,7 +201,11 @@ class WebControllerTest {
                 .andExpect(jsonPath("$.stops[0].delay_min").value(1.5))
                 .andExpect(jsonPath("$.stops[0].actual").value("12:01:30"))
                 .andExpect(jsonPath("$.stops[1].actual").doesNotExist())
-                .andExpect(jsonPath("$.stops[1].request_stop").value(true));
+                .andExpect(jsonPath("$.stops[1].request_stop").value(true))
+                .andExpect(jsonPath("$.stops[0].forecast").doesNotExist())   // already passed: nothing to forecast
+                .andExpect(jsonPath("$.stops[1].forecast.model").value("test-model"))
+                .andExpect(jsonPath("$.stops[1].forecast.at").exists())
+                .andExpect(jsonPath("$.stops[1].forecast.p10").exists());
         mvc.perform(get("/api/trip").param("trip_id", "nope").param("time", "2026-12-06T12:00"))
                 .andExpect(status().isNotFound());
     }

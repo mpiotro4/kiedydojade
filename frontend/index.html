@@ -102,6 +102,8 @@ const color = d => d == null ? css('--unk') : d <= -1 ? css('--early') : d < 1 ?
                  : d < 3 ? css('--d1') : d < 6 ? css('--d3') : css('--d6');
 const fmtDelay = d => d == null ? '–' : (d > 0 ? '+' : '') + d.toFixed(1) + ' min';
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// the predicted time with its range, or a dash while there is no model (or the stop is already behind the bus)
+const fmtForecast = s => s.forecast ? `${s.forecast.at} <span class="muted">(${s.forecast.p10 ?? '?'}–${s.forecast.p90 ?? '?'})</span>` : '<span class="muted">–</span>';
 const shortTrip = id => id ? id.split(':').slice(3).join(':') : '–';
 
 // Leaflet's own wheel zoom jumps by whole steps after a pause, which feels sluggish with a touchpad pinch or
@@ -279,9 +281,9 @@ function renderDetail(d, title) {
   drawSelectedRoute(d);
   el.innerHTML = `<h2>${title} · bryg. ${esc(d.brigade)} → ${esc(d.direction)}
       <span class="muted">(${esc(d.trip_id)})</span> <a href="#" id="close">zamknij</a></h2>
-    <div class="scroll"><table><thead><tr><th>#</th><th>Przystanek</th><th>Rozkład</th><th>Rzecz.</th><th>Metoda</th><th>Opóźnienie</th></tr></thead><tbody>
+    <div class="scroll"><table><thead><tr><th>#</th><th>Przystanek</th><th>Rozkład</th><th title="przewidywana godzina; modelu prognozy jeszcze nie ma">Prognoza</th><th>Rzecz.</th><th>Metoda</th><th>Opóźnienie</th></tr></thead><tbody>
     ${d.stops.map(s => `<tr><td>${s.seq}</td><td>${esc(s.name)}${s.request_stop ? ' <span class="muted">(n/ż)</span>' : ''}</td>
-      <td>${s.scheduled}</td><td>${s.actual ?? ''}</td><td class="muted">${s.method ?? ''}</td>
+      <td>${s.scheduled}</td><td>${fmtForecast(s)}</td><td>${s.actual ?? ''}</td><td class="muted">${s.method ?? ''}</td>
       <td class="delay" style="color:${s.delay_min == null ? 'inherit' : color(s.delay_min)}">${s.delay_min == null ? '' : fmtDelay(s.delay_min)}</td></tr>`).join('')}
     </tbody></table></div>`;
   document.getElementById('close').onclick = e => { e.preventDefault(); clearSelection(); };

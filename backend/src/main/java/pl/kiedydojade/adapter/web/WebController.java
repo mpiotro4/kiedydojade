@@ -17,6 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
 import pl.kiedydojade.config.KiedyProperties;
 import pl.kiedydojade.domain.model.AgreementStats;
 import pl.kiedydojade.domain.port.FleetHistory;
+import pl.kiedydojade.domain.port.Forecaster;
 import pl.kiedydojade.domain.port.ObservationStore;
 import pl.kiedydojade.domain.tracking.LiveTracking;
 
@@ -28,9 +29,11 @@ class WebController {
     private final KiedyProperties props;
     private final Clock clock;
     private final FleetHistory history;
+    private final Forecaster forecaster;
 
-    WebController(LiveTracking tracking, ObservationStore store, FleetHistory history, KiedyProperties props,
-                  Clock clock) {
+    WebController(LiveTracking tracking, ObservationStore store, FleetHistory history, Forecaster forecaster,
+                  KiedyProperties props, Clock clock) {
+        this.forecaster = forecaster;
         this.tracking = tracking;
         this.store = store;
         this.history = history;
@@ -132,7 +135,12 @@ class WebController {
     /** A stored trip's stops with the passages measured up to {@code time}, for the time selector. */
     @GetMapping("/api/trip")
     WebJson.VehicleDetail trip(@RequestParam("trip_id") String tripId, @RequestParam String time) {
-        return history.tripAt(tripId, parseTime(time)).map(Presenter::tripDetail)
+        Instant at = parseTime(time);
+        return history.tripAt(tripId, at).map(trip -> Presenter.tripDetail(trip, seq -> {
+                    // only stops the bus has not passed yet (by that moment) get a forecast
+                    boolean passed = trip.stops().stream().anyMatch(s -> s.seq() == seq && s.actual() != null);
+                    return passed ? null : forecaster.forecast(trip, seq, at).orElse(null);
+                }))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "trip not stored"));
     }
 
