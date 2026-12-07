@@ -1,0 +1,9 @@
+.git
+.claude
+.env
+data
+reference
+analysis
+testdata
+backend/target
+*.png

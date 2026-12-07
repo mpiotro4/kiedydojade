@@ -5,6 +5,8 @@ import java.time.Instant;
 import java.util.List;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import pl.kiedydojade.domain.model.AgreementStats;
 import pl.kiedydojade.domain.model.AgreementStats.Counts;
 import pl.kiedydojade.domain.model.AgreementStats.FilterCount;
@@ -12,6 +14,8 @@ import pl.kiedydojade.domain.model.AgreementStats.Mismatch;
 import pl.kiedydojade.domain.model.AgreementStats.ReasonCount;
 import pl.kiedydojade.domain.model.AgreementStats.StatusAgreement;
 import pl.kiedydojade.domain.model.Observation;
+import pl.kiedydojade.domain.model.Passage;
+import pl.kiedydojade.domain.model.Trip;
 import pl.kiedydojade.domain.port.ObservationStore;
 
 /** Observations in PostgreSQL/PostGIS: the {@code positions} table, plain JDBC. */
@@ -22,12 +26,21 @@ public final class JdbcObservationStore implements ObservationStore {
             VALUES (?, ?, ?, ?, ?, ST_SetSRID(ST_MakePoint(?, ?), 4326), ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT (vehicle, gps_time) DO NOTHING""";
 
+    /** One row per stop passed; the first measurement of a stop of a trip stays. */
+    private static final String INSERT_PASSAGE = """
+            INSERT INTO stop_passages (service_date, trip_id, seq, line, direction_id, brigade, vehicle, stop_id,
+                                       scheduled, actual, delay_min, method, matcher_version)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT (service_date, trip_id, seq) DO NOTHING""";
+
     private final JdbcTemplate jdbc;
     private final JdbcClient sql;
+    private final TransactionTemplate tx;
 
     public JdbcObservationStore(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
         this.sql = JdbcClient.create(jdbc);
+        this.tx = new TransactionTemplate(new DataSourceTransactionManager(jdbc.getDataSource()));
     }
 
     @Override
@@ -35,6 +48,40 @@ public final class JdbcObservationStore implements ObservationStore {
         if (observations.isEmpty()) {
             return;
         }
+        tx.executeWithoutResult(status -> {   // positions and the passages found in them go in together
+            savePositions(observations);
+            savePassages(observations);
+        });
+    }
+
+    void savePassages(List<Observation> observations) {
+        record Row(Observation o, Passage p) {}
+        List<Row> rows = observations.stream().filter(o -> o.status() != null && o.status().trip() != null)
+                .flatMap(o -> o.passages().stream().map(p -> new Row(o, p))).toList();
+        if (rows.isEmpty()) {
+            return;
+        }
+        jdbc.batchUpdate(INSERT_PASSAGE, rows, rows.size(), (ps, row) -> {
+            Trip trip = row.o().status().trip();
+            Passage p = row.p();
+            int i = 1;
+            ps.setObject(i++, trip.serviceDate());
+            ps.setString(i++, trip.tripId());
+            ps.setInt(i++, p.stop().seq());
+            ps.setString(i++, trip.line());
+            ps.setString(i++, trip.directionId());
+            ps.setString(i++, trip.brigade());
+            ps.setString(i++, row.o().reading().vehicle());
+            ps.setString(i++, p.stop().stopId());
+            ps.setTimestamp(i++, ts(p.scheduled()));
+            ps.setTimestamp(i++, ts(p.actual()));
+            ps.setDouble(i++, p.delayMin());
+            ps.setString(i++, p.method().name().toLowerCase(java.util.Locale.ROOT));
+            ps.setInt(i, row.o().matcherVersion());
+        });
+    }
+
+    private void savePositions(List<Observation> observations) {
         jdbc.batchUpdate(INSERT, observations, observations.size(), (ps, o) -> {
             var r = o.reading();
             var st = o.status();

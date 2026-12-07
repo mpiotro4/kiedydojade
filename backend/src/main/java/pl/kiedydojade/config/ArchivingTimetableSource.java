@@ -1,0 +1,35 @@
+package pl.kiedydojade.config;
+
+import java.time.LocalDate;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import pl.kiedydojade.domain.model.Timetable;
+import pl.kiedydojade.domain.port.TimetableArchive;
+import pl.kiedydojade.domain.port.TimetableSource;
+
+/**
+ * Every time a day's timetable is loaded, its trips are also saved, so history can be read against the
+ * timetable that applied that day. A failed save is logged and never stops the app from using the timetable.
+ */
+final class ArchivingTimetableSource implements TimetableSource {
+    private static final Logger log = LoggerFactory.getLogger(ArchivingTimetableSource.class);
+
+    private final TimetableSource source;
+    private final TimetableArchive archive;
+
+    ArchivingTimetableSource(TimetableSource source, TimetableArchive archive) {
+        this.source = source;
+        this.archive = archive;
+    }
+
+    @Override
+    public Timetable forDay(LocalDate day) {
+        Timetable tt = source.forDay(day);
+        try {   // the timetable also holds yesterday's trips that run past midnight; those were saved yesterday
+            archive.save(day, tt.trips().stream().filter(t -> t.serviceDate().equals(day)).toList());
+        } catch (RuntimeException e) {
+            log.error("Could not save the timetable of {}", day, e);
+        }
+        return tt;
+    }
+}

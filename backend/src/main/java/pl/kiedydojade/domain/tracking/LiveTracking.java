@@ -95,7 +95,19 @@ public final class LiveTracking {
                 return;
             }
         }
-        Timetable tt = timetables.forDay(d);     // slow: outside the lock
+        install(timetables.forDay(d), d);        // slow load happens outside the lock
+    }
+
+    /**
+     * Re-reads today's timetable from the source, e.g. after the GTFS files were replaced. If loading fails the
+     * current timetable stays in use and the exception is passed on.
+     */
+    public void reloadTimetable() {
+        LocalDate d = Times.local(clock.instant()).toLocalDate();
+        install(timetables.forDay(d), d);
+    }
+
+    private void install(Timetable tt, LocalDate d) {
         synchronized (lock) {
             if (processor == null) {
                 processor = new Processor(tt, trackerCfg, new ReadingFilter(filterCfg));

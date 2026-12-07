@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import pl.kiedydojade.domain.model.FilterVerdict;
 import pl.kiedydojade.domain.model.Observation;
+import pl.kiedydojade.domain.model.Passage;
 import pl.kiedydojade.domain.model.Poll;
 import pl.kiedydojade.domain.model.Reading;
 import pl.kiedydojade.domain.model.Status;
@@ -41,12 +42,14 @@ public final class Processor {
                 continue;
             }
             Status st = null;
+            List<Passage> passages = List.of();
             if (verdict == FilterVerdict.OK) {
                 VehicleTracker tr = trackers.computeIfAbsent(r.vehicle(), v -> new VehicleTracker(trackerCfg));
                 st = tr.update(r, timetable);
+                passages = tr.newPassages();
                 views.put(r.vehicle(), new VehicleView(r, st, poll.rt().get(r.vehicle()), poll.time()));
             }
-            out.add(new Observation(poll.time(), r, verdict, st, poll.rt().get(r.vehicle()), MATCHER_VERSION));
+            out.add(new Observation(poll.time(), r, verdict, st, poll.rt().get(r.vehicle()), MATCHER_VERSION, passages));
         }
         return out;
     }

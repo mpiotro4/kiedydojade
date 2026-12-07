@@ -2,6 +2,7 @@
 # environment or from a .env file in the repository root; they are never committed.
 spring:
   application.name: kiedy-dojade
+  task.scheduling.pool.size: 2   # a slow GTFS download must not hold up the position poll
   config.import: optional:file:.env[.properties],optional:file:../.env[.properties]
   datasource:
     url: ${KIEDY_DB_URL:jdbc:postgresql://localhost:5432/kiedy}
@@ -21,6 +22,8 @@ kiedy:
   ztm-api-key: ${ZTM_API_KEY:}
   gtfs-rt-url: https://mkuran.pl/gtfs/warsaw/vehicles.json   # used only to cross-check our matching
   gtfs-dir: ${KIEDY_GTFS_DIR:data/gtfs}
+  gtfs-url: https://mkuran.pl/gtfs/warsaw.zip
+  gtfs-refresh-cron: "0 30 3 * * *"   # nightly; the feed is rebuilt every night and covers ~30 days ahead
 
   filters:
     max-age-s: 300               # drop readings older than this vs. now

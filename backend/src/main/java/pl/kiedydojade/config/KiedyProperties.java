@@ -18,6 +18,8 @@ public record KiedyProperties(
         String ztmApiKey,
         String gtfsRtUrl,                 // used only to cross-check our matching
         String gtfsDir,
+        String gtfsUrl,                   // where the GTFS zip is downloaded from
+        String gtfsRefreshCron,           // when it is downloaded again (Spring cron, Europe/Warsaw)
         Filters filters,
         Matching matching,
         Basemap basemap) {

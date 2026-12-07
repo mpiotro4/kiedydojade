@@ -34,6 +34,7 @@ public final class VehicleTracker {
     private final Set<String> finished = new HashSet<>();   // trip_ids this bus is done with
     private Double previousTripDelay;
     private double maxAlong = Double.NEGATIVE_INFINITY;
+    private List<Passage> newPassages = List.of();          // found by the latest update()
 
     public VehicleTracker(TrackerSettings cfg) {
         this.cfg = cfg;
@@ -48,11 +49,17 @@ public final class VehicleTracker {
         return List.copyOf(passages);
     }
 
+    /** Stops the latest {@link #update} showed as newly passed; empty if it found none or did not match. */
+    public List<Passage> newPassages() {
+        return newPassages;
+    }
+
     private boolean arrived() {
         return trip != null && nextIdx >= trip.stops().size();
     }
 
     public Status update(Reading r, Timetable tt) {
+        newPassages = List.of();
         List<Trip> trips = tt.brigadeTrips(r.line(), r.brigade());
         if (trips.isEmpty()) {
             return unmatched("brygada " + r.brigade() + " nie ma kursów w rozkładzie (GTFS)");
@@ -98,6 +105,7 @@ public final class VehicleTracker {
         Instant since = passages.isEmpty() ? null : passages.getLast().actual();
         Passages.Detected d = Passages.detect(tr, history, nextIdx, since, cfg);
         passages.addAll(d.passages());
+        newPassages = List.copyOf(d.passages());
         nextIdx = d.nextIdx();
 
         // 4. status
