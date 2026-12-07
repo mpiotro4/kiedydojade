@@ -16,12 +16,12 @@ fi
 export SERVER_PORT=${PORT:-8134}
 
 # The filesystem is ephemeral and dynos restart daily, so this also refreshes the nightly feed
-export KIEDY_GTFS_DIR=${KIEDY_GTFS_DIR:-/app/data/gtfs}
+export KIEDY_GTFS_DIR=${KIEDY_GTFS_DIR:-${HOME:-/app}/data/gtfs}
 if [ ! -d "$KIEDY_GTFS_DIR" ]; then
   mkdir -p "$KIEDY_GTFS_DIR"
   curl -fsSL https://mkuran.pl/gtfs/warsaw.zip -o /tmp/warsaw.zip
-  unzip -q /tmp/warsaw.zip -d "$KIEDY_GTFS_DIR"
+  if command -v unzip >/dev/null; then unzip -q /tmp/warsaw.zip -d "$KIEDY_GTFS_DIR"; else (cd "$KIEDY_GTFS_DIR" && jar xf /tmp/warsaw.zip); fi
   rm /tmp/warsaw.zip
 fi
 
-exec java -XX:MaxRAMPercentage=75 -jar app.jar
+exec java -XX:MaxRAMPercentage=75 -jar backend/target/kiedy-*.jar
