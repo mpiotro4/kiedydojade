@@ -7,6 +7,7 @@
 <link rel="icon" type="image/png" href="/static/favicon.png">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/static/SmoothWheelZoom.js"></script>
 <link rel="stylesheet" href="/static/theme.css">
 <style>
   body { font: 14px/1.4 system-ui, sans-serif; margin: 0; color: var(--fg); background: var(--bg); }
@@ -83,7 +84,11 @@ const fmtDelay = d => d == null ? '–' : (d > 0 ? '+' : '') + d.toFixed(1) + ' 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const shortTrip = id => id ? id.split(':').slice(3).join(':') : '–';
 
-const map = L.map('map', { zoomSnap: 0.25 }).setView([52.30, 21.02], 12);
+// Leaflet's own wheel zoom jumps by whole steps after a pause, which feels sluggish with a touchpad pinch or
+// two-finger scroll (many tiny wheel events). The plugin zooms continuously, in proportion to what the fingers do.
+// smoothSensitivity is the zoom speed: raise it if zooming still feels slow, lower it if it overshoots.
+const map = L.map('map', { zoomSnap: 0.25, scrollWheelZoom: false, smoothWheelZoom: true, smoothSensitivity: 2 })
+  .setView([52.30, 21.02], 12);
 // basemap from config.yaml: CARTO Positron with CARTO_API_KEY, otherwise OSM shown dimmed
 fetch('/api/map').then(r => r.json()).then(b => {
   L.tileLayer(b.url, { maxZoom: 19, subdomains: b.subdomains, attribution: b.attribution }).addTo(map);
