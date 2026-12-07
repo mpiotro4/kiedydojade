@@ -90,14 +90,17 @@ Migracje w [db/migration](db/migration) (Flyway), trzy grupy tabel:
 wersją logiki dopasowania (`matcher_version`, patrz `Processor.MATCHER_VERSION`) i `trip_id` z GTFS-RT dla tego
 samego pojazdu. Surowiec; plan zakłada retencję ok. 30 dni.
 
-**`timetable_trips` + `timetable_stop_times`** ([V2](db/migration/V2__timetable_and_passages.sql)): rozkład
+**`timetable_trips` + `timetable_stop_times`** ([V2](db/migration/V2__timetable_and_passages.sql), [V3](db/migration/V3__service_id_and_match_status.sql)): rozkład
 każdego dnia (kursy, przystanki, godziny, położenie na trasie). GTFS jest co noc nadpisywany, więc historię
-trzeba odczytywać względem własnej kopii. Zapisywane przy każdym wczytaniu rozkładu dnia (start, północ,
+trzeba odczytywać względem własnej kopii. Każdy kurs ma `service_id` z feedu (np. `2026-12-06:NdS`; po
+dwukropku rodzaj dnia: `PcS` powszedni, `PtS` piątek, `SbS` sobota, `NdS` niedziela lub święto), bo sama data nie
+odróżnia święta w środku tygodnia od zwykłego dnia. Zapisywane przy każdym wczytaniu rozkładu dnia (start, północ,
 nocne odświeżenie); ten sam dzień jest wtedy podmieniany na najnowszą wersję.
 
 **`stop_passages`** (V2): po jednym wierszu na każdy przystanek, który autobus minął: kurs, przystanek, godzina
 z rozkładu, godzina rzeczywista, opóźnienie w minutach, sposób ustalenia czasu (`dwell` / `interpolated` /
-`arrival`). Dane docelowe do prognoz, trzymane bezterminowo. Zapis razem z pozycjami w jednej transakcji.
+`arrival`) i pewność dopasowania kursu w chwili pomiaru (`match_status`: `confirmed` / `tentative`), żeby
+prognoza mogła pominąć niepewne pomiary. Dane docelowe do prognoz, trzymane bezterminowo. Zapis razem z pozycjami w jednej transakcji.
 Przystanek kursu jest mierzony raz (pierwszy pomiar zostaje). Przystanki minięte, zanim zaczęliśmy śledzić
 pojazd (np. po restarcie aplikacji), nie mają wiersza, bo nie zmyślamy czasów.
 

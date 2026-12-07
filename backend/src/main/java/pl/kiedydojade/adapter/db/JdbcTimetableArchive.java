@@ -35,12 +35,13 @@ public final class JdbcTimetableArchive implements TimetableArchive {
                 jdbc.update("DELETE FROM timetable_trips WHERE service_date = ? AND line = ?", serviceDate, line);
             }
             jdbc.batchUpdate("""
-                    INSERT INTO timetable_trips (service_date, trip_id, line, brigade, direction_id, headsign, variant,
-                                                 shape_id)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)""", trips, trips.size(), (ps, t) -> {
+                    INSERT INTO timetable_trips (service_date, trip_id, service_id, line, brigade, direction_id, headsign,
+                                                 variant, shape_id)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""", trips, trips.size(), (ps, t) -> {
                 int i = 1;
                 ps.setObject(i++, t.serviceDate());
                 ps.setString(i++, t.tripId());
+                ps.setString(i++, t.serviceId());
                 ps.setString(i++, t.line());
                 ps.setString(i++, t.brigade());
                 ps.setString(i++, t.directionId());
