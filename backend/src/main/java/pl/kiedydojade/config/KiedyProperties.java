@@ -21,6 +21,7 @@ public record KiedyProperties(
         String gtfsUrl,                   // where the GTFS zip is downloaded from
         String gtfsRefreshCron,           // when it is downloaded again (Spring cron, Europe/Warsaw)
         int timetableDaysAhead,           // how many coming days of the timetable are saved to the database
+        boolean timetableSaveAtStart,     // also save them shortly after every start (otherwise only after the nightly refresh)
         Filters filters,
         Matching matching,
         Basemap basemap) {

@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import pl.kiedydojade.config.KiedyProperties;
 import pl.kiedydojade.domain.tracking.LiveTracking;
 import pl.kiedydojade.domain.tracking.TimetableAhead;
 
@@ -20,17 +21,23 @@ class GtfsRefreshJob {
     private final GtfsDownloader downloader;
     private final LiveTracking tracking;
     private final TimetableAhead ahead;
+    private final boolean saveAtStart;
 
-    GtfsRefreshJob(GtfsDownloader downloader, LiveTracking tracking, TimetableAhead ahead) {
+    GtfsRefreshJob(GtfsDownloader downloader, LiveTracking tracking, TimetableAhead ahead, KiedyProperties props) {
         this.downloader = downloader;
         this.tracking = tracking;
         this.ahead = ahead;
+        this.saveAtStart = props.timetableSaveAtStart();
     }
 
-    /** Right after start, so the coming days are in the database without waiting for the night. */
+    /** Right after start, so the coming days are in the database without waiting for the night (can be turned off). */
     @Scheduled(initialDelay = 60_000, fixedDelay = Long.MAX_VALUE)
     void saveAheadAtStart() {
-        saveAhead();
+        if (saveAtStart) {
+            saveAhead();
+        } else {
+            log.info("Not saving the coming days' timetable at start (kiedy.timetable-save-at-start=false)");
+        }
     }
 
     private void saveAhead() {
