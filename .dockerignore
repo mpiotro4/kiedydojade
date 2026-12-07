@@ -1,0 +1,8 @@
+.git
+.github
+.env
+data
+analysis
+testdata
+backend/target
+*.png
