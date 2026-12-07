@@ -12,6 +12,7 @@ Legenda: ✅ zrobione · 🟡 zrobione częściowo lub niezweryfikowane · ⬜ d
 | Refaktoryzacja | 🟡 kroki 1 i 2 ✅, krok 3 (opcjonalny) ⬜ | |
 | Etap 2: zbieranie i przechowywanie danych | 🟡 w trakcie | patrz lista przy etapie 2; brakuje raportu pokrycia i retencji `positions` |
 | Etap 3: prognoza A → B | ⬜ nie zaczęty | wymaga danych z etapu 2 (min. 3 tygodnie) |
+| Etap 4: widok czasu (rozkład + prognoza + accuracy) | ⬜ nie zaczęty | zależy od etapu 3; część „przeszłość" i „rozkład" można zrobić wcześniej |
 
 **Odstępstwo od planu:** projekt jest w **Javie (Spring Boot) i PostgreSQL/PostGIS**, a nie w Pythonie z SQLite, jak
 mówią „Zasady pracy" niżej. Implementacja w Pythonie jest zamrożona w `reference/python/` jako wzorzec
@@ -175,6 +176,42 @@ Dla autobusu danej linii jadącego (lub mającego odjechać) z A do B prognozuj 
 **Widok:** na stronie z etapu 1 wybór pary A → B. Lista najbliższych autobusów z czasem rozkładowym, prognozą i zakresem.
 
 **Gotowe, gdy:** po co najmniej 3 tygodniach danych raport ewaluacji pokazuje, czy i o ile mieszanka bije rozkład dla każdego horyzontu.
+
+## Etap 4: selektor czasu i widok porównawczy (rozkład + prognoza + accuracy)
+
+**Status: ⬜ nie zaczęty.**
+
+Cel: na jednej mapie i jednej liście widać **naraz** rozkład, prognozę i to, co faktycznie się stało, wraz z oceną trafności. Nic nie jest ukryte za przełącznikiem trybu.
+
+**Selektor czasu** (pole daty i godziny, suwak, „teraz", odtwarzanie ▶):
+
+| Wybrany czas | Co widać | Źródło |
+|---|---|---|
+| przeszłość | pozycje i opóźnienia z tamtej chwili; rozkład; prognoza, jaką system wydałby wtedy; błąd prognozy | `positions`, `stop_passages`, `timetable_*`, `forecasts` |
+| teraz | żywe pozycje; rozkład; bieżąca prognoza | API ZTM, `timetable_*`, model |
+| przyszłość | rozkład i prognoza (do etapu 3 tylko rozkład, opisany jako „rozkład, nie prognoza") | `timetable_*`, model |
+
+**Widok porównawczy** dla wybranego kursu lub pary A → B, trzy kolumny obok siebie:
+
+1. **Rozkład** — godzina z rozkładu.
+2. **Prognoza** — mieszanka z etapu 3 z zakresem p10–p90 (opcjonalnie obok prognozy „sama historia" i „poprzedni autobus").
+3. **Rzeczywistość** — faktyczna godzina przyjazdu (dla przeszłości) i **błąd** każdej prognozy w minutach, z oznaczeniem trafień ±2 min i p90.
+
+Pod listą zbiorcze **accuracy** dla wybranego zakresu (linia, kierunek, godzina, horyzont): MAE, % w ±2 min, kalibracja p90, porównanie rozkład vs prognoza.
+
+**Wymagania na dane (do przygotowania już w etapie 3):**
+
+- Tabela `forecasts` zapisująca **każdą wydaną prognozę** (kiedy wydana, horyzont, kurs, przystanek, wersja modelu, p10/p50/p90). Bez tego nie da się pokazać „co system przewidywał wtedy" ani policzyć accuracy po fakcie; backtest z etapu 3 liczy z danych, ale widok potrzebuje zapisu prawdziwych prognoz.
+- Port „stan floty w chwili T" z adapterami: historyczny, żywy, rozkładowy/prognozowany. Endpointy `/api/live`, `/api/map`, `/api/vehicle/{id}` dostają parametr `at`.
+- Retencja `positions` (~30 dni) ogranicza odtwarzanie ruchu; `stop_passages` i `forecasts` trzymać dłużej. Poza zakresem zebranych danych widok pokazuje „brak danych".
+
+**Kolejność:**
+
+1. Selektor czasu + przeszłość (odtwarzanie) + rozkład dla przyszłości — nie wymaga modelu.
+2. Kolumna rozkładu obok rzeczywistości (opóźnienie względem rozkładu) — też bez modelu.
+3. Po etapie 3: kolumna prognozy, tabela `forecasts`, accuracy.
+
+**Gotowe, gdy:** dla dowolnego kursu z ostatnich ~30 dni widać rozkład, prognozę, rzeczywistość i błąd naraz, a zbiorcze accuracy zgadza się z raportem ewaluacji z etapu 3.
 
 ## Zasady pracy
 
