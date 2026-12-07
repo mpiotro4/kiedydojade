@@ -58,6 +58,19 @@ Konfiguracja: [backend/src/main/resources/application.yml](backend/src/main/reso
 Testy: `cd backend && ./mvnw test` – działają na nagraniach z `testdata/`, bez sieci. Test z PostgreSQL
 (`JdbcObservationStoreTest`, Testcontainers) wymaga Dockera i bez niego jest pomijany.
 
+## Selektor czasu
+
+U góry strony jest pole daty i godziny (czas Warszawy), przyciski ±5 min, odtwarzanie (▶, minuta co 2 s) i „Teraz".
+Puste pole = na żywo, jak dotąd. Wybrany czas pokazuje:
+
+- **przeszłość**: ostatnią zapisaną pozycję każdego autobusu (nie starszą niż 2 min) z tabeli `positions`, z opóźnieniem
+  z ostatniego przystanku przed tą chwilą (`stop_passages`). Poza zakresem zebranych danych: „brak pozycji";
+- **przyszłość**: rozkład z `timetable_*` (białe kółko z numerem linii), a nie prognozę. Pozycja jest wyliczona z godzin
+  odjazdów, po prostej między przystankami (tabele nie przechowują kształtu trasy).
+
+Lista „dane: nagrane / tylko rozkład" pozwala pokazać rozkład także dla przeszłości. Endpoint: `GET /api/at?time=2026-12-06T12:00[&source=schedule]`
+(bez przesunięcia = czas Warszawy). Szczegóły kursu (klik w autobus) działają tylko na żywo.
+
 ## Struktura kodu
 
 Heksagonalnie, lekko. Domena (`pl.kiedydojade.domain`) nie zależy od Springa ani od adapterów; pilnuje tego

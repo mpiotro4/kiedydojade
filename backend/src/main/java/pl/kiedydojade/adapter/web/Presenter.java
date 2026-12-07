@@ -7,6 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import pl.kiedydojade.domain.model.FleetBus;
 import pl.kiedydojade.domain.model.MatchStatus;
 import pl.kiedydojade.domain.model.Passage;
 import pl.kiedydojade.domain.model.Polyline;
@@ -61,6 +62,15 @@ final class Presenter {
                     shape != null && st.alongM() != null ? Math.round(shape.bearingAt(st.alongM())) : null));
         }
         return snap;
+    }
+
+    static WebJson.AtSnapshot at(Instant at, String mode, String note, List<FleetBus> buses) {
+        return new WebJson.AtSnapshot(Times.local(at).format(java.time.format.DateTimeFormatter.ofPattern(
+                "yyyy-MM-dd HH:mm:ss")), mode, note, buses.stream().map(b -> new WebJson.AtBus(b.line(), b.brigade(),
+                b.vehicle(), b.lat(), b.lon(), Times.hms(b.time()), b.tripId(), b.headsign(), b.directionId(),
+                b.status(), b.delayMin() == null ? null : round1(b.delayMin()), b.lastStop(),
+                b.lastStopScheduled() == null ? null : Times.hm(b.lastStopScheduled()),
+                b.lastStopActual() == null ? null : Times.hms(b.lastStopActual()))).toList());
     }
 
     static WebJson.VehicleDetail detail(TripProgress p) {

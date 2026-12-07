@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import pl.kiedydojade.config.KiedyProperties;
 import pl.kiedydojade.domain.model.AgreementStats;
+import pl.kiedydojade.domain.port.FleetHistory;
 import pl.kiedydojade.domain.port.ObservationStore;
 import pl.kiedydojade.domain.tracking.LiveTracking;
 
@@ -26,10 +27,13 @@ class WebController {
     private final ObservationStore store;
     private final KiedyProperties props;
     private final Clock clock;
+    private final FleetHistory history;
 
-    WebController(LiveTracking tracking, ObservationStore store, KiedyProperties props, Clock clock) {
+    WebController(LiveTracking tracking, ObservationStore store, FleetHistory history, KiedyProperties props,
+                  Clock clock) {
         this.tracking = tracking;
         this.store = store;
+        this.history = history;
         this.props = props;
         this.clock = clock;
     }
@@ -51,6 +55,34 @@ class WebController {
     @GetMapping("/api/live")
     WebJson.LiveSnapshot live() {
         return Presenter.live(tracking.state(), props.lines(), clock.instant(), props.filters().maxAgeS() * 2);
+    }
+
+    /**
+     * The fleet at a chosen moment. {@code time}: ISO date-time, local (Europe/Warsaw) when it has no offset.
+     * {@code source}: "recorded" or "schedule"; by default the past is recorded and the future is the schedule.
+     */
+    @GetMapping("/api/at")
+    WebJson.AtSnapshot at(@RequestParam String time, @RequestParam(required = false) String source) {
+        Instant at = parseTime(time);
+        boolean schedule = "schedule".equals(source) || (source == null && at.isAfter(clock.instant()));
+        var buses = schedule ? history.scheduledAt(at) : history.recordedAt(at);
+        String note = buses.isEmpty()
+                ? (schedule ? "Brak rozkładu zapisanego dla tej chwili." : "Brak zapisanych pozycji w tej chwili.")
+                : schedule ? "Rozkład (nie prognoza): pozycje wyliczone z godzin odjazdów, po prostej między przystankami."
+                : "Zapisane pozycje; opóźnienie z ostatniego przystanku przed tą chwilą.";
+        return Presenter.at(at, schedule ? "schedule" : "recorded", note, buses);
+    }
+
+    static Instant parseTime(String time) {
+        try {
+            return OffsetDateTime.parse(time).toInstant();
+        } catch (java.time.format.DateTimeParseException e) {
+            try {   // <input type="datetime-local"> sends no offset: it is the city's local time
+                return java.time.LocalDateTime.parse(time).atZone(pl.kiedydojade.domain.model.Times.LOCAL).toInstant();
+            } catch (java.time.format.DateTimeParseException e2) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "bad time: " + time);
+            }
+        }
     }
 
     @GetMapping("/api/map")

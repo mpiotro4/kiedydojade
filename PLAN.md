@@ -12,7 +12,7 @@ Legenda: ✅ zrobione · 🟡 zrobione częściowo lub niezweryfikowane · ⬜ d
 | Refaktoryzacja | 🟡 kroki 1 i 2 ✅, krok 3 (opcjonalny) ⬜ | |
 | Etap 2: zbieranie i przechowywanie danych | 🟡 w trakcie | patrz lista przy etapie 2; brakuje raportu pokrycia i retencji `positions` |
 | Etap 3: prognoza A → B | ⬜ nie zaczęty | wymaga danych z etapu 2 (min. 3 tygodnie) |
-| Etap 4: widok czasu (rozkład + prognoza + accuracy) | ⬜ nie zaczęty | zależy od etapu 3; część „przeszłość" i „rozkład" można zrobić wcześniej |
+| Etap 4: widok czasu (rozkład + prognoza + accuracy) | 🟡 krok 1 ✅ (selektor, przeszłość, rozkład) | kroki 2–3 czekają; prognoza i accuracy zależą od etapu 3 |
 
 **Odstępstwo od planu:** projekt jest w **Javie (Spring Boot) i PostgreSQL/PostGIS**, a nie w Pythonie z SQLite, jak
 mówią „Zasady pracy" niżej. Implementacja w Pythonie jest zamrożona w `reference/python/` jako wzorzec
@@ -179,7 +179,7 @@ Dla autobusu danej linii jadącego (lub mającego odjechać) z A do B prognozuj 
 
 ## Etap 4: selektor czasu i widok porównawczy (rozkład + prognoza + accuracy)
 
-**Status: ⬜ nie zaczęty.**
+**Status: 🟡 krok 1 zrobiony (selektor czasu, przeszłość z `positions`/`stop_passages`, przyszłość jako rozkład; `/api/at`, `JdbcFleetHistory`). Kroki 2 i 3 ⬜.**
 
 Cel: na jednej mapie i jednej liście widać **naraz** rozkład, prognozę i to, co faktycznie się stało, wraz z oceną trafności. Nic nie jest ukryte za przełącznikiem trybu.
 

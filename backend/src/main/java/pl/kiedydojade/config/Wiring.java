@@ -6,10 +6,12 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.JdbcTemplate;
 import pl.kiedydojade.adapter.cityapi.LivePositionSource;
+import pl.kiedydojade.adapter.db.JdbcFleetHistory;
 import pl.kiedydojade.adapter.db.JdbcObservationStore;
 import pl.kiedydojade.adapter.db.JdbcTimetableArchive;
 import pl.kiedydojade.adapter.gtfs.GtfsDownloader;
 import pl.kiedydojade.adapter.gtfs.GtfsTimetableSource;
+import pl.kiedydojade.domain.port.FleetHistory;
 import pl.kiedydojade.domain.port.ObservationStore;
 import pl.kiedydojade.domain.port.PositionSource;
 import pl.kiedydojade.domain.port.TimetableArchive;
@@ -75,6 +77,11 @@ class Wiring {
     @Bean
     ObservationStore observationStore(JdbcTemplate jdbc) {
         return new JdbcObservationStore(jdbc);
+    }
+
+    @Bean
+    FleetHistory fleetHistory(JdbcTemplate jdbc) {
+        return new JdbcFleetHistory(jdbc);
     }
 
     @Bean

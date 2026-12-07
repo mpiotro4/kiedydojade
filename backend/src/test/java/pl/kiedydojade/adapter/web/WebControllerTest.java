@@ -23,6 +23,8 @@ import pl.kiedydojade.domain.model.AgreementStats;
 import pl.kiedydojade.domain.model.FilterSettings;
 import pl.kiedydojade.domain.model.Observation;
 import pl.kiedydojade.domain.model.TrackerSettings;
+import pl.kiedydojade.domain.model.FleetBus;
+import pl.kiedydojade.domain.port.FleetHistory;
 import pl.kiedydojade.domain.port.ObservationStore;
 import pl.kiedydojade.domain.tracking.LiveTracking;
 import pl.kiedydojade.support.TestData;
@@ -55,6 +57,31 @@ class WebControllerTest {
             };
         }
 
+        /** Remembers the moment it was asked about; returns one bus, so the endpoint's JSON can be checked. */
+        static final java.util.List<Instant> ASKED = new java.util.ArrayList<>();
+
+        @Bean
+        FleetHistory history() {
+            return new FleetHistory() {
+                private FleetBus bus(Instant at, String vehicle, Double delay) {
+                    return new FleetBus("134", "004", vehicle, 52.3, 21.0, at, "t1", "Olesin", "0", "confirmed", delay,
+                            "Żerań FSO 03", delay == null ? null : at.minusSeconds(60), delay == null ? null : at);
+                }
+
+                @Override
+                public List<FleetBus> recordedAt(Instant at) {
+                    ASKED.add(at);
+                    return List.of(bus(at, "1710", 2.5));
+                }
+
+                @Override
+                public List<FleetBus> scheduledAt(Instant at) {
+                    ASKED.add(at);
+                    return List.of(bus(at, null, null));
+                }
+            };
+        }
+
         @Bean
         LiveTracking tracking(Clock clock, ObservationStore store) {
             var t = new LiveTracking(new GtfsTimetableSource(TestData.gtfs(), List.of("134")),
@@ -83,6 +110,38 @@ class WebControllerTest {
                 .andExpect(jsonPath("$.vehicles[0].rt_agrees").exists())
                 .andExpect(jsonPath("$.unmatched").isEmpty())
                 .andExpect(jsonPath("$.last_poll").exists());
+    }
+
+    @Test
+    void aPastMomentIsAnsweredFromRecordedPositions() throws Exception {
+        mvc.perform(get("/api/at").param("time", "2026-12-06T12:00")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.mode").value("recorded"))
+                .andExpect(jsonPath("$.at").value("2026-12-06 12:00:00"))   // no offset = Warsaw time
+                .andExpect(jsonPath("$.buses[0].vehicle").value("1710"))
+                .andExpect(jsonPath("$.buses[0].delay_min").value(2.5))
+                .andExpect(jsonPath("$.buses[0].last_stop").value("Żerań FSO 03"));
+        org.junit.jupiter.api.Assertions.assertEquals(Instant.parse("2026-12-06T11:00:00Z"),
+                Beans.ASKED.getLast());
+    }
+
+    @Test
+    void aFutureMomentIsTheScheduleAndSaysSo() throws Exception {
+        mvc.perform(get("/api/at").param("time", "2026-12-07T08:00:00+01:00")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.mode").value("schedule"))
+                .andExpect(jsonPath("$.note").value(org.hamcrest.Matchers.containsString("nie prognoza")))
+                .andExpect(jsonPath("$.buses[0].vehicle").doesNotExist())
+                .andExpect(jsonPath("$.buses[0].delay_min").doesNotExist());
+    }
+
+    @Test
+    void thePastCanAlsoBeShownAsTheSchedule() throws Exception {
+        mvc.perform(get("/api/at").param("time", "2026-12-06T12:00").param("source", "schedule"))
+                .andExpect(jsonPath("$.mode").value("schedule"));
+    }
+
+    @Test
+    void aBadTimeIsRejected() throws Exception {
+        mvc.perform(get("/api/at").param("time", "jutro")).andExpect(status().isBadRequest());
     }
 
     @Test

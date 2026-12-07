@@ -16,6 +16,11 @@
   header h1 { font-size: 18px; margin: 0; }
   header .meta { color: var(--soft); }
   header .err { color: var(--d6); }
+  #timebar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  #timebar input, #timebar select, #timebar button { font: inherit; padding: 3px 8px; }
+  #timebar button.on { background: var(--link); color: #fff; border-color: var(--link); }
+  #mode { font-weight: 600; padding: 2px 8px; border-radius: 10px; background: var(--hover); }
+  #note { padding: 4px 16px; color: var(--soft); }
   #map { height: 62vh; min-height: 320px; background: var(--map-bg); }
   /* the basemap stays in the background, the route and buses on top */
   #map .leaflet-tile-pane { filter: grayscale(1) opacity(.85); }
@@ -49,8 +54,21 @@
   <h1>Kiedy dojade</h1>
   <span class="meta" id="meta"></span>
   <span class="err" id="err"></span>
+  <span id="timebar">
+    <input type="datetime-local" id="at" step="60" title="czas Warszawy; puste = na żywo">
+    <button id="back" title="5 minut wcześniej">◀ 5 min</button>
+    <button id="fwd" title="5 minut później">5 min ▶</button>
+    <button id="play" title="przesuwaj o minutę co 2 s">▶ odtwarzaj</button>
+    <select id="src" title="źródło pozycji">
+      <option value="">dane: nagrane / rozkład wg czasu</option>
+      <option value="schedule">tylko rozkład</option>
+    </select>
+    <button id="now">Teraz</button>
+    <span id="mode">na żywo</span>
+  </span>
   <a href="/agreement">zgodność z GTFS-RT →</a>
 </header>
+<div id="note"></div>
 <div id="map"></div>
 <div class="legend" id="routes-legend"></div>
 <div class="legend">
@@ -134,6 +152,7 @@ async function loadRoutes() {
 }
 
 async function refresh() {
+  if (atTime) return loadAt();
   try {
     const s = await (await fetch('/api/live')).json();
     document.getElementById('meta').textContent =
@@ -179,6 +198,7 @@ async function refresh() {
 }
 
 function select(vehicle) {
+  if (atTime) return;              // the trip detail is live-only
   selected = vehicle;
   showDetail(vehicle);
   refresh();                       // redraw markers with the selection ring
@@ -233,6 +253,85 @@ async function showDetail(vehicle, quiet) {
       <td class="delay" style="color:${s.delay_min == null ? 'inherit' : color(s.delay_min)}">${s.delay_min == null ? '' : fmtDelay(s.delay_min)}</td></tr>`).join('')}
     </tbody></table></div>`;
   document.getElementById('close').onclick = e => { e.preventDefault(); clearSelection(); };
+}
+
+
+// ---- time selector: a chosen moment shows stored positions (past) or the timetable's plan (future) ----
+let atTime = null, loadSeq = 0, playTimer = null;     // atTime: 'YYYY-MM-DDTHH:MM' (Warsaw time) or null = live
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, '0');
+const toInput = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+function setTime(value) {
+  atTime = value || null;
+  $('at').value = atTime || '';
+  if (atTime) { if (selected) clearSelection(); } else { stopPlay(); $('note').textContent = ''; $('mode').textContent = 'na żywo'; }
+  refresh();
+}
+function shift(minutes) {
+  const d = atTime ? new Date(atTime) : new Date();
+  d.setMinutes(d.getMinutes() + minutes);
+  setTime(toInput(d));
+}
+function stopPlay() { clearInterval(playTimer); playTimer = null; $('play').classList.remove('on'); $('play').textContent = '▶ odtwarzaj'; }
+$('at').onchange = () => { stopPlay(); setTime($('at').value); };
+$('src').onchange = () => { if (atTime) loadAt(); };
+$('back').onclick = () => { stopPlay(); shift(-5); };
+$('fwd').onclick = () => { stopPlay(); shift(5); };
+$('now').onclick = () => setTime(null);
+$('play').onclick = () => {
+  if (playTimer) return stopPlay();
+  if (!atTime) setTime(toInput(new Date(Date.now() - 60 * 60000)));   // nothing chosen: replay the last hour
+  $('play').classList.add('on'); $('play').textContent = '⏸ stop';
+  playTimer = setInterval(() => shift(1), 2000);
+};
+
+// planned bus: hollow circle in the direction colour with the line number (no delay: nobody measured it)
+function plannedIcon(b) {
+  const c = dirColor(b.direction_id);
+  return L.divIcon({ className: 'bus', iconSize: [40, 40], iconAnchor: [20, 20], html:
+    `<svg width="40" height="40" viewBox="0 0 40 40"><circle cx="20" cy="20" r="12.5" fill="#fff" stroke="${c}" stroke-width="3.5"/>
+       <text x="20" y="24" text-anchor="middle" font-size="11" font-weight="700" font-family="system-ui, sans-serif" fill="#1a202c">${esc(b.line)}</text></svg>` });
+}
+
+async function loadAt() {
+  const seq = ++loadSeq, when = atTime;
+  try {
+    const r = await fetch('/api/at?time=' + encodeURIComponent(when) + ($('src').value ? '&source=' + $('src').value : ''));
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const s = await r.json();
+    if (seq !== loadSeq || when !== atTime) return;       // a newer request or "Teraz" came first
+    const planned = s.mode === 'schedule';
+    $('mode').textContent = (planned ? 'rozkład · ' : 'nagrane · ') + s.at;
+    $('note').textContent = s.note;
+    $('err').textContent = '';
+    layer.clearLayers();
+    for (const b of s.buses) {
+      if (b.status === 'unmatched') {
+        layer.addLayer(L.circleMarker([b.lat, b.lon], { radius: 8, color: '#fff', weight: 2, fillColor: css('--unk'), fillOpacity: .8 })
+          .bindTooltip(`${esc(b.line)} bryg. ${esc(b.brigade)} (${esc(b.vehicle)}): niedopasowany`));
+        continue;
+      }
+      const m = L.marker([b.lat, b.lon], { icon: planned ? plannedIcon(b) : busIcon(b, false), zIndexOffset: 1000 });
+      m.bindTooltip(`${esc(b.line)} → ${esc(b.direction)} · bryg. ${esc(b.brigade)}${b.vehicle ? ' · ' + esc(b.vehicle) : ''}<br>`
+        + (planned ? `po odjeździe z: ${esc(b.last_stop)} (rozkład ${b.last_stop_scheduled})`
+                   : `${fmtDelay(b.delay_min)}${b.last_stop ? ' · ' + esc(b.last_stop) : ''}`), { direction: 'top', offset: [0, -16] });
+      layer.addLayer(m);
+    }
+    const matched = s.buses.filter(b => b.status !== 'unmatched');
+    $('tbl').querySelector('tbody').innerHTML = matched.map(b => `
+      <tr class="${b.status === 'tentative' ? 'tent' : ''}"><td>${esc(b.line)}</td><td>${esc(b.direction)}</td><td>${esc(b.brigade)}</td>
+        <td>${esc(b.vehicle ?? '–')}</td><td>${esc(b.last_stop ?? '')}</td><td>${b.last_stop_scheduled ?? ''}</td>
+        <td>${b.last_stop_actual ?? ''}</td>
+        <td class="delay" style="color:${color(b.delay_min)}">${fmtDelay(b.delay_min)}</td>
+        <td></td><td>${esc(shortTrip(b.trip_id))}</td><td></td></tr>`).join('')
+      || '<tr><td colspan="11" class="muted">brak pojazdów</td></tr>';
+    $('unm').querySelector('tbody').innerHTML = s.buses.filter(b => b.status === 'unmatched').map(b => `
+      <tr><td>${esc(b.line)}</td><td>${esc(b.brigade)}</td><td>${esc(b.vehicle)}</td><td>niedopasowany</td><td></td><td></td></tr>`).join('')
+      || '<tr><td colspan="6" class="muted">brak</td></tr>';
+  } catch (e) {
+    $('err').textContent = 'nie można pobrać danych: ' + e;
+  }
 }
 
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { loadRoutes(); refresh(); });
