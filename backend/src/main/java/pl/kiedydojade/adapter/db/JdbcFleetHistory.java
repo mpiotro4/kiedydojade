@@ -16,12 +16,6 @@ public final class JdbcFleetHistory implements FleetHistory {
     /** GPS readings come every 20-40 s; a bus not heard from for longer than this was not on the map then. */
     static final Duration MAX_AGE = Duration.ofSeconds(120);
 
-    /**
-     * A bus that finished its trip waits at the terminus, often with its GPS silent. It stays on the map that long
-     * (the tracker lets a bus wait up to 40 min there) unless it starts moving again and reports.
-     */
-    static final Duration MAX_AT_TERMINUS = Duration.ofMinutes(45);
-
     private final JdbcClient sql;
 
     public JdbcFleetHistory(JdbcTemplate jdbc) {
@@ -37,7 +31,7 @@ public final class JdbcFleetHistory implements FleetHistory {
                        sp.delay_min, sp.scheduled, sp.actual, st.stop_name
                 FROM (SELECT DISTINCT ON (vehicle) *
                       FROM positions
-                      WHERE gps_time <= :at AND gps_time > :parked AND filter_status = 'ok'
+                      WHERE gps_time <= :at AND gps_time > :from AND filter_status = 'ok'
                       ORDER BY vehicle, gps_time DESC) p
                 LEFT JOIN LATERAL (SELECT * FROM timetable_trips x
                                    WHERE x.trip_id = p.our_trip_id AND x.service_date <= :day
@@ -47,12 +41,8 @@ public final class JdbcFleetHistory implements FleetHistory {
                                    ORDER BY s.seq DESC LIMIT 1) sp ON true
                 LEFT JOIN timetable_stop_times st
                        ON st.service_date = sp.service_date AND st.trip_id = sp.trip_id AND st.seq = sp.seq
-                WHERE p.gps_time > :from      -- heard from recently, or: reached the last stop and is waiting there
-                   OR sp.seq = (SELECT MAX(e.seq) FROM timetable_stop_times e
-                                WHERE e.service_date = sp.service_date AND e.trip_id = sp.trip_id)
                 ORDER BY p.line, p.brigade, p.vehicle""")
                 .param("at", Timestamp.from(at)).param("from", Timestamp.from(at.minus(MAX_AGE)))
-                .param("parked", Timestamp.from(at.minus(MAX_AT_TERMINUS)))
                 .param("day", day)
                 .query((rs, n) -> new FleetBus(rs.getString("line"), rs.getString("brigade"), rs.getString("vehicle"),
                         rs.getDouble("lat"), rs.getDouble("lon"), rs.getTimestamp("gps_time").toInstant(),
