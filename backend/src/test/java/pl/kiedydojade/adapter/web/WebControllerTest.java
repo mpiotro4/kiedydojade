@@ -140,6 +140,26 @@ class WebControllerTest {
     }
 
     @Test
+    void framesAreStepSecondsApartAndEachDecidesRecordedOrSchedule() throws Exception {
+        // the clock is 2026-12-06 11:42:30Z: the first frame is before it, the third (+90 s) after it
+        mvc.perform(get("/api/frames").param("time", "2026-12-06T12:41:00").param("step", "60").param("count", "3"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.step_s").value(60))
+                .andExpect(jsonPath("$.frames.length()").value(3))
+                .andExpect(jsonPath("$.frames[0].t").value(Instant.parse("2026-12-06T11:41:00Z").getEpochSecond()))
+                .andExpect(jsonPath("$.frames[1].t").value(Instant.parse("2026-12-06T11:42:00Z").getEpochSecond()))
+                .andExpect(jsonPath("$.frames[0].mode").value("recorded"))
+                .andExpect(jsonPath("$.frames[2].mode").value("schedule"))
+                .andExpect(jsonPath("$.frames[0].buses[0].vehicle").value("1710"));
+    }
+
+    @Test
+    void framesRejectAnAbsurdRequest() throws Exception {
+        mvc.perform(get("/api/frames").param("time", "2026-12-06T12:00").param("count", "5000"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void aBadTimeIsRejected() throws Exception {
         mvc.perform(get("/api/at").param("time", "jutro")).andExpect(status().isBadRequest());
     }

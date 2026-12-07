@@ -66,11 +66,15 @@ final class Presenter {
 
     static WebJson.AtSnapshot at(Instant at, String mode, String note, List<FleetBus> buses) {
         return new WebJson.AtSnapshot(Times.local(at).format(java.time.format.DateTimeFormatter.ofPattern(
-                "yyyy-MM-dd HH:mm:ss")), mode, note, buses.stream().map(b -> new WebJson.AtBus(b.line(), b.brigade(),
-                b.vehicle(), b.lat(), b.lon(), Times.hms(b.time()), b.tripId(), b.headsign(), b.directionId(),
-                b.status(), b.delayMin() == null ? null : round1(b.delayMin()), b.lastStop(),
+                "yyyy-MM-dd HH:mm:ss")), mode, note, buses.stream().map(Presenter::atBus).toList());
+    }
+
+    static WebJson.AtBus atBus(FleetBus b) {
+        return new WebJson.AtBus(b.line(), b.brigade(), b.vehicle(), b.lat(), b.lon(), Times.hms(b.time()),
+                b.tripId(), b.headsign(), b.directionId(), b.status(),
+                b.delayMin() == null ? null : round1(b.delayMin()), b.lastStop(),
                 b.lastStopScheduled() == null ? null : Times.hm(b.lastStopScheduled()),
-                b.lastStopActual() == null ? null : Times.hms(b.lastStopActual()))).toList());
+                b.lastStopActual() == null ? null : Times.hms(b.lastStopActual()));
     }
 
     static WebJson.VehicleDetail detail(TripProgress p) {

@@ -35,6 +35,12 @@ public final class WebJson {
     /** mode: "recorded" (stored positions) or "schedule" (the timetable's plan); at: local time shown to the user. */
     public record AtSnapshot(String at, String mode, String note, List<AtBus> buses) {}
 
+    /** One moment of a playback: t = epoch seconds, mode as in AtSnapshot (decided per moment). */
+    public record Frame(long t, String mode, List<AtBus> buses) {}
+
+    /** Consecutive moments {@code stepS} seconds apart, for the page to animate between. */
+    public record Frames(int stepS, String note, List<Frame> frames) {}
+
     public record StopDetail(int seq, String name, boolean requestStop, double lat, double lon, String scheduled,
                              String actual, String method, Double delayMin) {}
 

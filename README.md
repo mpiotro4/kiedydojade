@@ -60,7 +60,7 @@ Testy: `cd backend && ./mvnw test` – działają na nagraniach z `testdata/`, b
 
 ## Selektor czasu
 
-U góry strony jest pole daty i godziny (czas Warszawy), przyciski ±5 min, odtwarzanie (▶, minuta co 2 s) i „Teraz".
+U góry strony jest pole daty i godziny (czas Warszawy), przyciski ±5 min, odtwarzanie (▶) z suwakiem tempa (od czasu rzeczywistego do 1 s = 5 min) i „Teraz".
 Puste pole = na żywo, jak dotąd. Wybrany czas pokazuje:
 
 - **przeszłość**: ostatnią zapisaną pozycję każdego autobusu (nie starszą niż 2 min) z tabeli `positions`, z opóźnieniem
@@ -69,7 +69,7 @@ Puste pole = na żywo, jak dotąd. Wybrany czas pokazuje:
   odjazdów, po prostej między przystankami (tabele nie przechowują kształtu trasy).
 
 Lista „dane: nagrane / tylko rozkład" pozwala pokazać rozkład także dla przeszłości. Endpoint: `GET /api/at?time=2026-12-06T12:00[&source=schedule]`
-(bez przesunięcia = czas Warszawy). Szczegóły kursu (klik w autobus) działają tylko na żywo.
+(bez przesunięcia = czas Warszawy). Odtwarzanie pobiera klatki co 30 s z `GET /api/frames?time=...&step=30&count=40` (do 120 klatek naraz) i płynnie przesuwa autobusy między nimi; wyliczone klatki za „teraz" to rozkład. Szczegóły kursu (klik w autobus) działają tylko na żywo.
 
 ## Struktura kodu
 

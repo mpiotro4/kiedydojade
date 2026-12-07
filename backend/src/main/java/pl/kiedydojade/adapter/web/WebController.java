@@ -73,6 +73,29 @@ class WebController {
         return Presenter.at(at, schedule ? "schedule" : "recorded", note, buses);
     }
 
+    /**
+     * Several moments in one go, for smooth playback: {@code count} fetches of {@link #at} {@code step} seconds
+     * apart, starting at {@code time}. Each moment is decided separately: recorded until "now", then the schedule.
+     */
+    @GetMapping("/api/frames")
+    WebJson.Frames frames(@RequestParam String time, @RequestParam(defaultValue = "30") int step,
+                          @RequestParam(defaultValue = "40") int count, @RequestParam(required = false) String source) {
+        if (step < 5 || step > 600 || count < 1 || count > 120) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "step must be 5-600 s and count 1-120");
+        }
+        Instant from = parseTime(time), now = clock.instant();
+        List<WebJson.Frame> frames = new java.util.ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            Instant t = from.plusSeconds((long) i * step);
+            boolean schedule = "schedule".equals(source) || (source == null && t.isAfter(now));
+            var buses = schedule ? history.scheduledAt(t) : history.recordedAt(t);
+            frames.add(new WebJson.Frame(t.getEpochSecond(), schedule ? "schedule" : "recorded",
+                    buses.stream().map(Presenter::atBus).toList()));
+        }
+        return new WebJson.Frames(step, "Odtwarzanie: pozycje zapisane do chwili obecnej, dalej rozkład (nie prognoza).",
+                frames);
+    }
+
     static Instant parseTime(String time) {
         try {
             return OffsetDateTime.parse(time).toInstant();
