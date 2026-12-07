@@ -68,7 +68,7 @@ Puste pole = na żywo, jak dotąd. Wybrany czas pokazuje:
 - **przyszłość**: rozkład z `timetable_*` (aplikacja zapisuje go na `kiedy.timetable-days-ahead` = 14 dni w przód: godzinę po starcie (wyłączane: `KIEDY_TIMETABLE_SAVE_AT_START=false` w `.env`) i po każdym nocnym odświeżeniu GTFS; dalsze dni pokażą „brak rozkładu") (białe kółko z numerem linii), a nie prognozę. Pozycja jest wyliczona z godzin
   odjazdów, po prostej między przystankami (tabele nie przechowują kształtu trasy).
 
-Lista źródła: „automatycznie” (przeszłość = nagrane, przyszłość = rozkład) albo „zawsze rozkład” (rozkład także dla przeszłości). Zielona plakietka NAGRANE i zielona ramka mapy oznaczają zapisane pozycje, niebieska plakietka ROZKŁAD i niebieska ramka — plan z rozkładu (kółka białe, z przerywaną obwódką). Endpoint: `GET /api/at?time=2026-12-06T12:00[&source=schedule]`
+Lista „dane: nagrane / tylko rozkład" pozwala pokazać rozkład także dla przeszłości. Endpoint: `GET /api/at?time=2026-12-06T12:00[&source=schedule]`
 (bez przesunięcia = czas Warszawy). Odtwarzanie pobiera klatki co 30 s z `GET /api/frames?time=...&step=30&count=40` (do 120 klatek naraz) i płynnie przesuwa autobusy między nimi; wyliczone klatki za „teraz" to rozkład. Klik w autobus (lub wiersz tabeli) pokazuje rozkład jego kursu: przystanki, godziny z rozkładu i to, co autobus zmierzył do wybranej chwili (`GET /api/trip?trip_id=...&time=...`); trasa jest prosta między przystankami.
 
 ## Struktura kodu
