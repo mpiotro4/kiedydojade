@@ -87,7 +87,7 @@ const shortTrip = id => id ? id.split(':').slice(3).join(':') : '–';
 // Leaflet's own wheel zoom jumps by whole steps after a pause, which feels sluggish with a touchpad pinch or
 // two-finger scroll (many tiny wheel events). The plugin zooms continuously, in proportion to what the fingers do.
 // smoothSensitivity is the zoom speed: raise it if zooming still feels slow, lower it if it overshoots.
-const map = L.map('map', { zoomSnap: 0.25, scrollWheelZoom: false, smoothWheelZoom: true, smoothSensitivity: 2 })
+const map = L.map('map', { zoomSnap: 0.25, scrollWheelZoom: false, smoothWheelZoom: true, smoothSensitivity: 6 })
   .setView([52.30, 21.02], 12);
 // basemap from config.yaml: CARTO Positron with CARTO_API_KEY, otherwise OSM shown dimmed
 fetch('/api/map').then(r => r.json()).then(b => {
