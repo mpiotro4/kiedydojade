@@ -18,6 +18,12 @@
   header .err { color: var(--d6); }
   #timebar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
   #timebar input, #timebar select, #timebar button { font: inherit; padding: 3px 8px; }
+  #livebox { display: inline-flex; align-items: center; gap: 7px; }
+  #livebtn { font: inherit; font-weight: 600; padding: 3px 12px; border: 1px solid var(--line); border-radius: 6px;
+             background: var(--bg); color: var(--fg); cursor: pointer; }
+  #livebtn.on { background: var(--link); border-color: var(--link); color: #fff; }
+  #livedot { width: 9px; height: 9px; border-radius: 50%; background: #e53e3e; }
+  #livedot[hidden] { display: none; }
   #timetools { display: contents; }   /* the wrapper only groups: its children sit in the bar */
   #timetools[hidden] { display: none; }
   #timebar button.on { background: var(--link); color: #fff; border-color: var(--link); }
@@ -54,6 +60,7 @@
 <header>
   <img class="logo" src="/static/logo.png" alt="Kiedy dojadę?" width="62" height="64">
   <h1>Kiedy dojade</h1>
+  <span id="livebox"><button id="livebtn" class="on" aria-pressed="true" title="wyłącz, aby wybrać datę i godzinę">Na żywo</button><span id="livedot" title="dane na żywo"></span></span>
   <span class="meta" id="meta"></span>
   <span class="meta" id="nextpoll"></span>
   <span class="err" id="err"></span>
@@ -69,9 +76,8 @@
       <option value="">dane: nagrane / rozkład wg czasu</option>
       <option value="schedule">tylko rozkład</option>
     </select>
-    <button id="now">Teraz</button>
     </span>
-    <span id="mode">na żywo</span>
+    <span id="mode" hidden></span>
   </span>
   <a href="/agreement">zgodność z GTFS-RT →</a>
 </header>
@@ -314,12 +320,21 @@ const warsaw = d => warsawFmt.format(d).replace(' ', 'T');   // the input's form
 const pad = n => String(n).padStart(2, '0');
 const localInput = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 
+// the "Na żywo" toggle, its dot and the small text about a chosen moment follow whether we are live
+function syncLive() {
+  $('livebtn').classList.toggle('on', !atTime);
+  $('livebtn').setAttribute('aria-pressed', String(!atTime));
+  $('livedot').hidden = !!atTime;
+  $('mode').hidden = !atTime;
+}
+
 function setTime(value) {
   const was = atTime;
   atTime = value || null;
   $('at').value = atTime || '';
   $('timetools').hidden = !atTime;           // playback, step and source controls only make sense for a chosen time
-  if (atTime) { if (!was && selected) clearSelection(); } else { if (selected || selectedTrip) clearSelection(); stopPlay(); $('note').textContent = ''; $('mode').textContent = 'na żywo'; }
+  if (atTime) { if (!was && selected) clearSelection(); } else { if (selected || selectedTrip) clearSelection(); stopPlay(); $('note').textContent = ''; }
+  syncLive();
   refresh();
 }
 function shift(minutes) {   // plain wall-clock arithmetic on the text: no zone is involved
@@ -331,7 +346,8 @@ $('at').onchange = () => { stopPlay(); setTime($('at').value); };
 $('src').onchange = () => { if (atTime) { if (raf) { stopPlay(); } loadAt(); } };
 $('back').onclick = () => { stopPlay(); shift(-5); };
 $('fwd').onclick = () => { stopPlay(); shift(5); };
-$('now').onclick = () => setTime(null);
+// the toggle: on = live; off = the current minute of the time view, where a date can be chosen
+$('livebtn').onclick = () => setTime(atTime ? null : warsaw(new Date()));
 
 // ---- smooth playback: frames 30 s apart are fetched ahead, the buses are moved between them every animation frame
 const SPEEDS = [1, 2, 5, 10, 20, 30, 60, 120, 300];     // simulated seconds per real second
