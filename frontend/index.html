@@ -20,6 +20,19 @@
   #timebar input, #timebar select, #timebar button { font: inherit; padding: 3px 8px; }
   #timebar button.on { background: var(--link); color: #fff; border-color: var(--link); }
   #mode { font-weight: 600; padding: 2px 8px; border-radius: 10px; background: var(--hover); }
+  /* live indicator: a pulsing red dot, a label and a countdown to the next refresh */
+  #live { display: inline-flex; align-items: center; gap: 10px; padding: 5px 14px 5px 12px; border-radius: 999px;
+          background: color-mix(in srgb, #e53e3e 12%, var(--bg)); border: 1.5px solid #e53e3e; position: relative; overflow: hidden; }
+  #live[hidden] { display: none; }
+  #live b { font-size: 16px; letter-spacing: .06em; color: #e53e3e; }
+  #live .count { font-variant-numeric: tabular-nums; color: var(--soft); min-width: 9.5em; }
+  #live .dot { position: relative; width: 12px; height: 12px; border-radius: 50%; background: #e53e3e; flex: none; }
+  #live .dot::before, #live .dot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: #e53e3e;
+                                          animation: ripple 1.8s ease-out infinite; }
+  #live .dot::after { animation-delay: .9s; }
+  #live .bar { position: absolute; left: 0; bottom: 0; height: 3px; background: #e53e3e; opacity: .55; width: 0; }
+  @keyframes ripple { from { transform: scale(1); opacity: .7; } to { transform: scale(3.2); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { #live .dot::before, #live .dot::after { animation: none; } }
   #note { padding: 4px 16px; color: var(--soft); }
   #map { height: 62vh; min-height: 320px; background: var(--map-bg); }
   /* the basemap stays in the background, the route and buses on top */
@@ -66,7 +79,8 @@
       <option value="schedule">tylko rozkład</option>
     </select>
     <button id="now">Teraz</button>
-    <span id="mode">na żywo</span>
+    <span id="live"><span class="dot"></span><b>NA ŻYWO</b><span class="count" id="count"></span><span class="bar" id="bar"></span></span>
+    <span id="mode" hidden></span>
   </span>
   <a href="/agreement">zgodność z GTFS-RT →</a>
 </header>
@@ -299,11 +313,18 @@ const warsaw = d => warsawFmt.format(d).replace(' ', 'T');   // the input's form
 const pad = n => String(n).padStart(2, '0');
 const localInput = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 
+// live: the red pulsing badge with the countdown; any other moment: the small text about what is shown
+function showMode() {
+  $('live').hidden = !!atTime;
+  $('mode').hidden = !atTime;
+}
+
 function setTime(value) {
   const was = atTime;
   atTime = value || null;
   $('at').value = atTime || '';
-  if (atTime) { if (!was && selected) clearSelection(); } else { if (selected || selectedTrip) clearSelection(); stopPlay(); $('note').textContent = ''; $('mode').textContent = 'na żywo'; }
+  if (atTime) { if (!was && selected) clearSelection(); } else { if (selected || selectedTrip) clearSelection(); stopPlay(); $('note').textContent = ''; }
+  showMode();
   refresh();
 }
 function shift(minutes) {   // plain wall-clock arithmetic on the text: no zone is involved
@@ -380,6 +401,7 @@ function tick(ts) {
       frames = frames.slice(Math.max(0, i - 1));         // forget what is behind us
       atTime = warsaw(new Date(simT * 1000)); $('at').value = atTime;
       $('mode').textContent = (a.mode === 'schedule' ? 'rozkład · ' : 'nagrane · ') + atTime.replace('T', ' ');
+      showMode();
     }
   }
   raf = requestAnimationFrame(tick);
@@ -448,6 +470,7 @@ async function loadAt() {
     if (seq !== loadSeq || when !== atTime) return;       // a newer request or "Teraz" came first
     const planned = s.mode === 'schedule';
     $('mode').textContent = (planned ? 'rozkład · ' : 'nagrane · ') + s.at;
+    showMode();
     $('note').textContent = s.note;
     $('err').textContent = '';
     layer.clearLayers();
@@ -474,7 +497,22 @@ async function loadAt() {
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { loadRoutes(); refresh(); });
 loadRoutes();
 refresh();
-setInterval(refresh, 10000);
+// refresh every REFRESH_MS; the countdown starts when a refresh has finished, so it never lies about the wait
+const REFRESH_MS = 10000;
+let nextAt = Date.now() + REFRESH_MS, busy = false;
+function runRefresh() {
+  busy = true;
+  Promise.resolve(refresh()).finally(() => { busy = false; nextAt = Date.now() + REFRESH_MS; });
+}
+setInterval(() => {
+  const left = nextAt - Date.now();
+  if (!busy && left <= 0) runRefresh();
+  if (!atTime) {
+    $('count').textContent = busy ? 'odświeżam…' : `odświeżenie za ${Math.max(0, Math.ceil(left / 1000))} s`;
+    $('bar').style.width = busy ? '100%' : Math.min(100, Math.max(0, (1 - left / REFRESH_MS) * 100)) + '%';
+  }
+}, 250);
+showMode();
 </script>
 </body>
 </html>
