@@ -142,7 +142,8 @@ class WebControllerTest {
                 .andExpect(jsonPath("$.vehicles[0].dist_from_route_m").exists())
                 .andExpect(jsonPath("$.vehicles[0].rt_agrees").exists())
                 .andExpect(jsonPath("$.unmatched").isEmpty())
-                .andExpect(jsonPath("$.last_poll").exists());
+                .andExpect(jsonPath("$.last_poll").exists())
+                .andExpect(jsonPath("$.next_poll_in_s").isNumber());
     }
 
     @Test

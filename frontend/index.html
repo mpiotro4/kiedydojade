@@ -53,6 +53,7 @@
   <img class="logo" src="/static/logo.png" alt="Kiedy dojadę?" width="62" height="64">
   <h1>Kiedy dojade</h1>
   <span class="meta" id="meta"></span>
+  <span class="meta" id="nextpoll"></span>
   <span class="err" id="err"></span>
   <span id="timebar">
     <input type="datetime-local" id="at" step="60" title="czas Warszawy; puste = na żywo">
@@ -155,6 +156,15 @@ async function loadRoutes() {
   ).join('') + '<span class="muted">kliknij autobus, aby pokazać trasę jego kursu z przystankami (nazwa po najechaniu)</span>';
 }
 
+// countdown to the server's next poll of the city API (the time comes from the server, so clock skew does not matter)
+let nextPollAt = null;
+setInterval(() => {
+  const el = document.getElementById('nextpoll');
+  if (atTime || nextPollAt == null) { el.textContent = ''; return; }
+  const left = Math.ceil((nextPollAt - Date.now()) / 1000);
+  el.textContent = left > 0 ? `· następne za ${left} s` : left > -30 ? '· odpytuję…' : '· brak odpytań (poza godzinami zbierania?)';
+}, 250);
+
 async function refresh() {
   if (atTime) return raf ? undefined : loadAt();
   try {
@@ -162,6 +172,7 @@ async function refresh() {
     document.getElementById('meta').textContent =
       `linie: ${(s.lines||[]).join(', ')} · ostatnie odpytanie: ${s.last_poll ?? '–'}`;
     document.getElementById('err').textContent = s.last_error ? `błąd: ${s.last_error}` : '';
+    nextPollAt = s.next_poll_in_s == null ? null : Date.now() + s.next_poll_in_s * 1000;
     layer.clearLayers();
     for (const v of s.unmatched) {
       layer.addLayer(L.circleMarker([v.lat, v.lon], { radius: 8, color: '#fff', weight: 2,

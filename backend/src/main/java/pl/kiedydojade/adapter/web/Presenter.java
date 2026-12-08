@@ -27,10 +27,12 @@ import pl.kiedydojade.domain.tracking.LiveTracking.TripProgress;
 final class Presenter {
     private Presenter() {}
 
-    static WebJson.LiveSnapshot live(LiveTracking.State state, List<String> lines, Instant now, double maxAgeS) {
+    static WebJson.LiveSnapshot live(LiveTracking.State state, List<String> lines, Instant now, double maxAgeS,
+                                     java.time.Duration pollInterval) {
         var snap = new WebJson.LiveSnapshot(Times.local(now).format(
                 java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")), lines, new ArrayList<>(),
-                new ArrayList<>(), state.lastPoll() != null ? Times.hms(state.lastPoll()) : null, state.lastError());
+                new ArrayList<>(), state.lastPoll() != null ? Times.hms(state.lastPoll()) : null, state.lastError(),
+                state.lastPoll() == null ? null : round1(pollInterval.toMillis() / 1000.0 - Times.seconds(state.lastPoll(), now)));
         List<VehicleView> views = state.views().values().stream()
                 .sorted(Comparator.comparing((VehicleView v) -> v.reading().line())
                         .thenComparing(v -> zfill(v.reading().brigade(), 4)))

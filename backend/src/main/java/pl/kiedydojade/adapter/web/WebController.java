@@ -57,7 +57,7 @@ class WebController {
 
     @GetMapping("/api/live")
     WebJson.LiveSnapshot live() {
-        return Presenter.live(tracking.state(), props.lines(), clock.instant(), props.filters().maxAgeS() * 2);
+        return Presenter.live(tracking.state(), props.lines(), clock.instant(), props.filters().maxAgeS() * 2, props.pollInterval());
     }
 
     /**
