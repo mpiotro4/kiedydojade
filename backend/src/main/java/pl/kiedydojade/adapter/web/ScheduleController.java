@@ -102,7 +102,6 @@ class ScheduleController {
             }
             long offset = java.time.temporal.ChronoUnit.DAYS.between(day, Times.local(a.scheduled()).toLocalDate());
             rows.add(new ScheduleJson.Row(a.tripId(), a.brigade(), a.headsign(), a.variant(), Times.hm(a.scheduled()),
-                    a.first() ? null : Times.hm(a.arrives()), a.last() ? null : Times.hm(a.departs()),
                     (int) offset, a.scheduled().getEpochSecond(), a.actual() == null ? null : Times.hms(a.actual()),
                     a.delayMin() == null ? null : round1(a.delayMin()), a.method() == null ? null : method(a.method()),
                     forecast(f)));

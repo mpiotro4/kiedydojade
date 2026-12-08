@@ -14,13 +14,12 @@ public final class ScheduleJson {
     public record Options(List<String> lines, String line, String date, List<DirectionOption> directions) {}
 
     /**
-     * One trip at the stop. {@code scheduled}: HH:mm (departure; arrival at the last stop), {@code arrives}/{@code departs}: HH:mm, null at
-     * the first/last stop respectively, {@code dayOffset} 1 when the time is after midnight of the
+     * One trip at the stop. {@code scheduled}: HH:mm, {@code dayOffset} 1 when the time is after midnight of the
      * service day. {@code actual}: HH:mm:ss, null where nothing was measured. {@code forecast}: null until a model
      * exists.
      */
-    public record Row(String tripId, String brigade, String headsign, String variant, String scheduled, String arrives,
-                      String departs, int dayOffset, long scheduledAt, String actual, Double delayMin, String method,
+    public record Row(String tripId, String brigade, String headsign, String variant, String scheduled, int dayOffset,
+                      long scheduledAt, String actual, Double delayMin, String method,
                       WebJson.ForecastJson forecast) {}
 
     /** How well the measurements cover the day, and how late the buses were. */

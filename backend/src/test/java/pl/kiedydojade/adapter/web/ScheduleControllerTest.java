@@ -55,11 +55,11 @@ class ScheduleControllerTest {
                 @Override
                 public List<ScheduleView.Arrival> arrivals(String line, String dir, String stop, LocalDate day) {
                     return List.of(
-                            new ScheduleView.Arrival("a:b:c:t1", "004", "Olesin", "0", 2, T0900, T0900, T0900, true, false, T0900.plusSeconds(150), 2.5,
+                            new ScheduleView.Arrival("a:b:c:t1", "004", "Olesin", "0", 2, T0900, T0900.plusSeconds(150), 2.5,
                                     "dwell"),
-                            new ScheduleView.Arrival("a:b:c:t2", "005", "Olesin", "0", 2, T0900.plusSeconds(3600), T0900.plusSeconds(3600), T0900.plusSeconds(3600), false, false, null, null,
+                            new ScheduleView.Arrival("a:b:c:t2", "005", "Olesin", "0", 2, T0900.plusSeconds(3600), null, null,
                                     null),
-                            new ScheduleView.Arrival("a:b:c:t3", "006", "Olesin", "0", 2, T0900.plusSeconds(3600 * 20), T0900.plusSeconds(3600 * 20), T0900.plusSeconds(3600 * 20), false, false, null,
+                            new ScheduleView.Arrival("a:b:c:t3", "006", "Olesin", "0", 2, T0900.plusSeconds(3600 * 20), null,
                                     null, null));
                 }
             };
@@ -119,8 +119,6 @@ class ScheduleControllerTest {
         mvc.perform(get("/api/schedule?direction=0&stop=s2&at=2026-12-06T09:30")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.weekday").value("niedziela")).andExpect(jsonPath("$.stop_name").value("Metro"))
                 .andExpect(jsonPath("$.rows.length()").value(3)).andExpect(jsonPath("$.rows[0].scheduled").value("09:00"))
-                .andExpect(jsonPath("$.rows[0].arrives").doesNotExist())   // first stop: departure only
-                .andExpect(jsonPath("$.rows[0].departs").value("09:00")).andExpect(jsonPath("$.rows[1].arrives").value("10:00"))
                 .andExpect(jsonPath("$.rows[0].actual").value("09:02:30"))
                 .andExpect(jsonPath("$.rows[0].method").value("postój"))
                 .andExpect(jsonPath("$.rows[0].forecast").doesNotExist())          // already measured

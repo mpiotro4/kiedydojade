@@ -57,11 +57,6 @@ public final class JdbcTimetableView implements TimetableView {
                        CASE WHEN s.seq = (SELECT MAX(e.seq) FROM timetable_stop_times e
                                           WHERE e.service_date = s.service_date AND e.trip_id = s.trip_id)
                             THEN s.arrival ELSE s.departure END AS scheduled,
-                       s.arrival, s.departure,
-                       s.seq = (SELECT MIN(e.seq) FROM timetable_stop_times e
-                                WHERE e.service_date = s.service_date AND e.trip_id = s.trip_id) AS first_stop,
-                       s.seq = (SELECT MAX(e.seq) FROM timetable_stop_times e
-                                WHERE e.service_date = s.service_date AND e.trip_id = s.trip_id) AS last_stop,
                        sp.actual, sp.delay_min, sp.method
                 FROM timetable_trips t
                 JOIN timetable_stop_times s ON s.service_date = t.service_date AND s.trip_id = t.trip_id
@@ -72,9 +67,7 @@ public final class JdbcTimetableView implements TimetableView {
                 .param("day", day).param("line", line).param("dir", directionId).param("stop", stopId)
                 .query((rs, i) -> new ScheduleView.Arrival(rs.getString("trip_id"), rs.getString("brigade"),
                         rs.getString("headsign"), rs.getString("variant"), rs.getInt("seq"),
-                        rs.getTimestamp("scheduled").toInstant(), rs.getTimestamp("arrival").toInstant(),
-                        rs.getTimestamp("departure").toInstant(), rs.getBoolean("first_stop"), rs.getBoolean("last_stop"),
-                        instant(rs.getTimestamp("actual")),
+                        rs.getTimestamp("scheduled").toInstant(), instant(rs.getTimestamp("actual")),
                         rs.getObject("delay_min") == null ? null : rs.getDouble("delay_min"), rs.getString("method")))
                 .list();
     }
