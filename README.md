@@ -60,7 +60,7 @@ Testy: `cd backend && ./mvnw test` – działają na nagraniach z `testdata/`, b
 
 ## Selektor czasu
 
-U góry strony jest wskaźnik „NA ŻYWO” (pulsująca czerwona kropka i odliczanie do następnego odświeżenia co 10 s; znika, gdy wybierzesz inny czas) oraz pole daty i godziny (czas Warszawy), przyciski ±5 min, odtwarzanie (▶) z suwakiem tempa (od czasu rzeczywistego do 1 s = 5 min) i „Teraz".
+U góry strony jest pole daty i godziny (czas Warszawy), przyciski ±5 min, odtwarzanie (▶) z suwakiem tempa (od czasu rzeczywistego do 1 s = 5 min) i „Teraz".
 Puste pole = na żywo, jak dotąd. Wybrany czas pokazuje:
 
 - **przeszłość**: ostatnią zapisaną pozycję każdego autobusu (nie starszą niż 2 min) z tabeli `positions`, z opóźnieniem
