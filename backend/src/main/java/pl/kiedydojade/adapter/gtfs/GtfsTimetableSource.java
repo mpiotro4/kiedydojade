@@ -52,6 +52,7 @@ public final class GtfsTimetableSource implements TimetableSource {
     }
 
     Timetable loadDay(LocalDate day) {
+        long t0 = System.nanoTime();
         log.info("Reading GTFS for lines {} on {}", lines, day);
         Set<String> services = activeServices(day);
 
@@ -123,7 +124,8 @@ public final class GtfsTimetableSource implements TimetableSource {
                     t.headsign(), t.variant(),
                     t.shapeId(), stopList));
         });
-        log.info("GTFS {}: {} trips", day, out.size());
+        log.info("GTFS {}: {} trips, {} shapes, read in {} ms", day, out.size(), shapes.size(),
+                (System.nanoTime() - t0) / 1_000_000);
         return new Timetable(out, shapes);
     }
 

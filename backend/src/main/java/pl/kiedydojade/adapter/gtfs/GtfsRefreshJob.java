@@ -41,10 +41,12 @@ class GtfsRefreshJob {
     }
 
     private void saveAhead() {
+        log.info("Saving the timetable of the coming days");
         try {
             var outcome = ahead.saveAhead();
             outcome.failed().forEach((day, e) -> log.error("Could not save the timetable of {}", day, e));
-            log.info("Timetable saved for {} coming days, {} failed", outcome.saved().size(), outcome.failed().size());
+            log.info("Timetable saved for {} coming days {}, {} failed", outcome.saved().size(), outcome.saved(),
+                    outcome.failed().size());
         } catch (Exception e) {
             log.error("Saving the coming days' timetable failed", e);
         }
@@ -52,10 +54,13 @@ class GtfsRefreshJob {
 
     @Scheduled(cron = "${kiedy.gtfs-refresh-cron}", zone = "Europe/Warsaw")
     void refresh() {
+        log.info("Nightly GTFS refresh started");
         try {
             downloader.refresh();
             tracking.reloadTimetable();
+            log.info("Today's timetable reloaded from the new feed");
             saveAhead();
+            log.info("Nightly GTFS refresh finished");
         } catch (Exception e) {
             log.error("GTFS refresh failed, keeping the previous feed", e);
         }

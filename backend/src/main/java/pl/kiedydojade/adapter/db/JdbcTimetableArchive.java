@@ -2,6 +2,8 @@ package pl.kiedydojade.adapter.db;
 
 import java.sql.Timestamp;
 import java.time.LocalDate;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.util.Collection;
 import java.util.List;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -13,6 +15,8 @@ import pl.kiedydojade.domain.port.TimetableArchive;
 
 /** The day's timetable in PostgreSQL: {@code timetable_trips} and {@code timetable_stop_times}. */
 public final class JdbcTimetableArchive implements TimetableArchive {
+    private static final Logger log = LoggerFactory.getLogger(JdbcTimetableArchive.class);
+
     private final JdbcTemplate jdbc;
     private final TransactionTemplate tx;
 
@@ -24,6 +28,7 @@ public final class JdbcTimetableArchive implements TimetableArchive {
     @Override
     public void save(LocalDate serviceDate, Collection<Trip> trips) {
         if (trips.isEmpty()) {   // the feed does not have that day: keep what was saved earlier
+            log.warn("Timetable of {} has no trips in the feed: keeping what was saved earlier", serviceDate);
             return;
         }
         List<String> lines = trips.stream().map(Trip::line).distinct().toList();
@@ -68,5 +73,6 @@ public final class JdbcTimetableArchive implements TimetableArchive {
                 ps.setBoolean(i, s.requestStop());
             });
         });
+        log.info("Saved the timetable of {}: {} trips, {} stop times", serviceDate, trips.size(), stops.size());
     }
 }

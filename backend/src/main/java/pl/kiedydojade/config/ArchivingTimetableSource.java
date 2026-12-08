@@ -24,9 +24,14 @@ final class ArchivingTimetableSource implements TimetableSource {
 
     @Override
     public Timetable forDay(LocalDate day) {
+        log.info("Loading the timetable of {}", day);
         Timetable tt = source.forDay(day);
         try {   // the timetable also holds yesterday's trips that run past midnight; those were saved yesterday
-            archive.save(day, tt.trips().stream().filter(t -> t.serviceDate().equals(day)).toList());
+            var own = tt.trips().stream().filter(t -> t.serviceDate().equals(day)).toList();
+            long t0 = System.nanoTime();
+            archive.save(day, own);
+            log.info("Timetable of {} in use: {} trips (saved to the database in {} ms)", day, own.size(),
+                    (System.nanoTime() - t0) / 1_000_000);
         } catch (RuntimeException e) {
             log.error("Could not save the timetable of {}", day, e);
         }
