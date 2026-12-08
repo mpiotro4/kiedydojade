@@ -85,10 +85,22 @@ final class Presenter {
     static WebJson.VehicleDetail tripDetail(TripSchedule t, java.util.function.IntFunction<Forecast> forecasts) {
         List<WebJson.StopDetail> stops = t.stops().stream().map(s -> new WebJson.StopDetail(s.seq(), s.name(),
                 s.requestStop(), s.lat(), s.lon(), Times.hm(s.scheduled()),
-                s.actual() == null ? null : Times.hms(s.actual()), s.method(),
+                s.actual() == null ? null : Times.hms(s.actual()), methodCode(s.method()),
                 s.delayMin() == null ? null : round1(s.delayMin()), forecast(forecasts.apply(s.seq())))).toList();
         return new WebJson.VehicleDetail(t.tripId(), t.line(), t.headsign(), t.directionId(), t.brigade(),
                 t.stops().stream().map(s -> new double[] {round6(s.lat()), round6(s.lon())}).toList(), stops);
+    }
+
+    /** The stored code ("dwell") as the pages show it ("postój"). */
+    private static String methodCode(String stored) {
+        if (stored == null) {
+            return null;
+        }
+        try {
+            return pl.kiedydojade.domain.model.PassageMethod.valueOf(stored.toUpperCase(java.util.Locale.ROOT)).code();
+        } catch (IllegalArgumentException e) {
+            return stored;
+        }
     }
 
     private static WebJson.ForecastJson forecast(Forecast f) {

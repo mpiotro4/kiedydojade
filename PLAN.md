@@ -219,6 +219,8 @@ Cel: na jednej mapie i jednej liście widać **naraz** rozkład, prognozę i to,
 
 **Gotowe, gdy:** dla dowolnego kursu z ostatnich ~30 dni widać rozkład, prognozę, rzeczywistość i błąd naraz, a zbiorcze accuracy zgadza się z raportem ewaluacji z etapu 3.
 
+**Widok „Rozkład jazdy” (`/rozklad`)** – gotowy: osobna strona z tablicą jednej linii/kierunku/przystanku dla wybranej daty i godziny (albo na żywo): godziny z rozkładu, nagrane czasy (z metodą) i opóźnienia, kolumna prognozy (na razie „–”), podsumowanie dnia, podświetlony najbliższy kurs. Dane tylko z zapisanych kopii rozkładu (14 dni w przód). Zapytania SQL sprawdzone na zwykłym Postgresie, nie na PostGIS/Docker.
+
 ## Backlog (pomysły, nie zaplanowane na żaden etap)
 
 Rzeczy, które mają sens, ale nie są pilne. Zrobić, gdy będą potrzebne albo gdy ktoś o to poprosi.

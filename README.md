@@ -39,6 +39,7 @@ GTFS: przy pierwszym starcie aplikacja sama pobiera go do `./data/gtfs`, a potem
 sprawdzany przed podmianą; przy błędzie pobierania zostaje poprzedni i błąd trafia do logu.
 
 - http://localhost:8134/ – mapa i tabela opóźnień, kliknięcie pojazdu pokazuje przystanki kursu z czasami.
+- http://localhost:8134/rozklad – rozkład jazdy: wybór linii (na razie tylko 134), kierunku, przystanku, daty i godziny; wszystkie godziny z rozkładu, obok nagrane rzeczywiste czasy i opóźnienia oraz miejsce na prognozę (`GET /api/schedule/options`, `GET /api/schedule`).
 - http://localhost:8134/agreement – zgodność naszego dopasowania kursu z GTFS-RT, przykłady niezgodności.
 
 Dane, których nie ma w repozytorium (`data/` jest w `.gitignore`):

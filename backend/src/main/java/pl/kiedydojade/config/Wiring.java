@@ -8,6 +8,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import pl.kiedydojade.adapter.cityapi.LivePositionSource;
 import pl.kiedydojade.adapter.db.JdbcFleetHistory;
 import pl.kiedydojade.adapter.db.JdbcObservationStore;
+import pl.kiedydojade.adapter.db.JdbcTimetableView;
 import pl.kiedydojade.adapter.db.JdbcTimetableArchive;
 import pl.kiedydojade.adapter.gtfs.GtfsDownloader;
 import pl.kiedydojade.adapter.gtfs.GtfsTimetableSource;
@@ -18,6 +19,7 @@ import pl.kiedydojade.domain.port.ObservationStore;
 import pl.kiedydojade.domain.port.PositionSource;
 import pl.kiedydojade.domain.port.TimetableArchive;
 import pl.kiedydojade.domain.port.TimetableSource;
+import pl.kiedydojade.domain.port.TimetableView;
 import pl.kiedydojade.domain.tracking.LiveTracking;
 import pl.kiedydojade.domain.tracking.TimetableAhead;
 
@@ -92,6 +94,11 @@ class Wiring {
     @Bean
     Forecaster forecaster() {
         return new NoForecaster();
+    }
+
+    @Bean
+    TimetableView timetableView(JdbcTemplate jdbc) {
+        return new JdbcTimetableView(jdbc);
     }
 
     @Bean
