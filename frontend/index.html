@@ -18,6 +18,8 @@
   header .err { color: var(--d6); }
   #timebar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
   #timebar input, #timebar select, #timebar button { font: inherit; padding: 3px 8px; }
+  #timetools { display: contents; }   /* the wrapper only groups: its children sit in the bar */
+  #timetools[hidden] { display: none; }
   #timebar button.on { background: var(--link); color: #fff; border-color: var(--link); }
   #mode { font-weight: 600; padding: 2px 8px; border-radius: 10px; background: var(--hover); }
   #note { padding: 4px 16px; color: var(--soft); }
@@ -57,6 +59,7 @@
   <span class="err" id="err"></span>
   <span id="timebar">
     <input type="datetime-local" id="at" step="60" title="czas Warszawy; puste = na żywo">
+    <span id="timetools" hidden>
     <button id="back" title="5 minut wcześniej">◀ 5 min</button>
     <button id="fwd" title="5 minut później">5 min ▶</button>
     <button id="play" title="płynne odtwarzanie od wybranej chwili">▶ odtwarzaj</button>
@@ -67,6 +70,7 @@
       <option value="schedule">tylko rozkład</option>
     </select>
     <button id="now">Teraz</button>
+    </span>
     <span id="mode">na żywo</span>
   </span>
   <a href="/agreement">zgodność z GTFS-RT →</a>
@@ -314,6 +318,7 @@ function setTime(value) {
   const was = atTime;
   atTime = value || null;
   $('at').value = atTime || '';
+  $('timetools').hidden = !atTime;           // playback, step and source controls only make sense for a chosen time
   if (atTime) { if (!was && selected) clearSelection(); } else { if (selected || selectedTrip) clearSelection(); stopPlay(); $('note').textContent = ''; $('mode').textContent = 'na żywo'; }
   refresh();
 }
