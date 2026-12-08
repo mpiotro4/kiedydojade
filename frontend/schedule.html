@@ -80,12 +80,12 @@
     <span>▶ najbliższy kurs · jaśniejsze wiersze: już po wybranej chwili</span>
   </div>
   <div class="scroll"><table id="board">
-    <thead><tr><th>Rozkład</th><th>Rzeczywiście</th><th>Opóźnienie</th><th title="przewidywana godzina; modelu prognozy jeszcze nie ma">Prognoza</th><th>Brygada</th><th>Kierunek</th><th>Kurs</th></tr></thead>
+    <thead><tr><th>Przyjazd</th><th>Odjazd</th><th title="zmierzona godzina odjazdu (na przystanku końcowym: przyjazdu)">Rzeczywiście</th><th>Opóźnienie</th><th title="przewidywana godzina; modelu prognozy jeszcze nie ma">Prognoza</th><th>Brygada</th><th>Kierunek</th><th>Kurs</th></tr></thead>
     <tbody></tbody>
   </table></div>
   <div class="help">
-    <b>Jak czytać.</b> „Rozkład” to godzina odjazdu z wybranego przystanku według rozkładu (na ostatnim przystanku: przyjazdu).
-    „Rzeczywiście” to godzina, o której autobus faktycznie odjechał, ustalona z jego pozycji GPS; puste oznacza, że nic nie zmierzono
+    <b>Jak czytać.</b> „Przyjazd” i „Odjazd” to godziny z rozkładu dla wybranego przystanku (na przystanku początkowym jest tylko odjazd, na końcowym tylko przyjazd).
+    „Rzeczywiście” to godzina, o której autobus faktycznie odjechał (na końcowym: przyjechał), ustalona z jego pozycji GPS; puste oznacza, że nic nie zmierzono
     (kurs jeszcze się nie odbył albo kolektor go nie zarejestrował). „Prognoza” pokaże przewidywaną godzinę z zakresem, gdy powstanie model.
     Godziny po północy mają przy sobie „+1 dzień”. Rozkład pochodzi z zapisanych kopii dnia: dla dat spoza zapisanego okresu nie ma danych.
   </div>
@@ -153,7 +153,7 @@ async function loadBoard(scroll) {
 
 function renderEmpty(msg) {
   $('title').textContent = ''; $('sub').textContent = ''; $('summary').innerHTML = '';
-  $('board').querySelector('tbody').innerHTML = `<tr><td colspan="7" class="empty">${esc(msg)}</td></tr>`;
+  $('board').querySelector('tbody').innerHTML = `<tr><td colspan="8" class="empty">${esc(msg)}</td></tr>`;
 }
 
 function render(s, scroll) {
@@ -171,7 +171,7 @@ function render(s, scroll) {
   let html = '', hour = null;
   s.rows.forEach((r, i) => {
     const h = r.scheduled.slice(0, 2) + (r.day_offset ? ' (+1 dzień)' : '');
-    if (h !== hour) { hour = h; html += `<tr class="hour"><th colspan="7">${esc(h)}:00</th></tr>`; }
+    if (h !== hour) { hour = h; html += `<tr class="hour"><th colspan="8">${esc(h)}:00</th></tr>`; }
     const past = i < s.next_index, next = i === s.next_index;
     const actual = r.actual
       ? `${esc(r.actual)} <span class="muted">${esc(r.method ?? '')}</span>`
@@ -180,7 +180,8 @@ function render(s, scroll) {
       ? `${esc(r.forecast.at)} <span class="muted">(${esc(r.forecast.p10 ?? '?')}–${esc(r.forecast.p90 ?? '?')})</span>`
       : '<span class="muted">–</span>';
     html += `<tr class="${next ? 'next' : past ? 'past' : ''}" ${next ? 'id="next"' : ''}>
-      <td class="t">${esc(r.scheduled)}${r.day_offset ? ' <small>+1 dzień</small>' : ''}</td>
+      <td class="t">${r.arrives ? esc(r.arrives) : '<span class="muted" title="przystanek początkowy">–</span>'}${r.day_offset && r.arrives ? ' <small>+1 dzień</small>' : ''}</td>
+      <td class="t">${r.departs ? esc(r.departs) : '<span class="muted" title="przystanek końcowy">–</span>'}${r.day_offset && r.departs ? ' <small>+1 dzień</small>' : ''}</td>
       <td>${actual}</td>
       <td class="delay" style="color:${color(r.delay_min)}">${fmtDelay(r.delay_min)}</td>
       <td>${fc}</td>
