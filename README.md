@@ -58,6 +58,10 @@ Konfiguracja: [backend/src/main/resources/application.yml](backend/src/main/reso
 Testy: `cd backend && ./mvnw test` – działają na nagraniach z `testdata/`, bez sieci. Test z PostgreSQL
 (`JdbcObservationStoreTest`, Testcontainers) wymaga Dockera i bez niego jest pomijany.
 
+## Duże opóźnienia
+
+Nowy kurs jest dopasowywany tylko w oknie od 20 min przed pierwszym odjazdem do 40 min po ostatnim przyjeździe (`matching.pre-min`, `post-min`). Kurs, na którym autobus już jedzie, zostaje jednak dopasowany dłużej: do `matching.sticky-post-min` (180 min) po rozkładowym przyjeździe na pętlę końcową. Dzięki temu autobus spóźniony o ponad 40 min nie wypada z kursu i nie robi się szary. Zmiana podnosi `MATCHER_VERSION` do 2, więc pozycje zapisane wcześniej mają wersję 1.
+
 ## Selektor czasu
 
 U góry strony jest pole daty i godziny (czas Warszawy), przyciski ±5 min, odtwarzanie (▶) z suwakiem tempa (od czasu rzeczywistego do 1 s = 5 min) i „Teraz".

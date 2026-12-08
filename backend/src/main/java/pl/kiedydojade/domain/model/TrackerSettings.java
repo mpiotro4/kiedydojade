@@ -11,9 +11,10 @@ public record TrackerSettings(
         double dwellMinS,         // standing this long at a stop = dwell
         double parkedMoveM,       // moved less than this since the previous reading = standing
         int historyLen,
-        double backwardsWindowS) {
+        double backwardsWindowS,
+        double stickyPostMin) {   // the trip the bus is already on stays a candidate this long after its last arrival (heavy delays)
 
     public static TrackerSettings defaults() {
-        return new TrackerSettings(150, 20, 40, 40, 50, 200, 20, 15, 60, 180);
+        return new TrackerSettings(150, 20, 40, 40, 50, 200, 20, 15, 60, 180, 180);
     }
 }

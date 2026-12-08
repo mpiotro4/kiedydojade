@@ -43,6 +43,8 @@ kiedy:
     parked-move-m: 15            # moved less than this since the previous reading = standing
     history-len: 60
     backwards-window-s: 180
+    sticky-post-min: 180         # the trip a bus is already on stays matched this long after its last arrival, so heavy delays
+                                 # (post-min applies to choosing a new trip) do not drop it
 
   basemap:
     # CARTO Positron raster tiles need a free key (https://carto.com/basemaps/apikey). The browser uses it, so it
