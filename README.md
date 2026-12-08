@@ -64,7 +64,7 @@ Nowy kurs jest dopasowywany tylko w oknie od 20 min przed pierwszym odjazdem do 
 
 ## Selektor czasu
 
-Obok tytułu jest przełącznik „Na żywo” (włączony = widok na żywo, z czerwoną kropką obok; wyłączenie przechodzi do widoku wybranej chwili, od bieżącej minuty). Dalej jest pole daty i godziny (czas Warszawy), przyciski ±5 min, odtwarzanie (▶) z suwakiem tempa (od czasu rzeczywistego do 1 s = 5 min).
+Obok tytułu jest przełącznik „Na żywo” (włączony = widok na żywo, z czerwoną pulsującą kropką obok, wyłączony = szara nieruchoma kropka; wyłączenie przechodzi do widoku wybranej chwili, od bieżącej minuty). Dalej jest pole daty i godziny (czas Warszawy), przyciski ±5 min, odtwarzanie (▶) z suwakiem tempa (od czasu rzeczywistego do 1 s = 5 min).
 Wyczyszczenie pola albo włączenie przełącznika „Na żywo” wraca do widoku na żywo; przyciski ±5 min, odtwarzanie, tempo i źródło pokazują się dopiero po wybraniu daty. Wybrany czas pokazuje:
 
 - **przeszłość**: ostatnią zapisaną pozycję każdego autobusu (nie starszą niż 2 min) z tabeli `positions`, z opóźnieniem

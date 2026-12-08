@@ -22,8 +22,11 @@
   #livebtn { font: inherit; font-weight: 600; padding: 3px 12px; border: 1px solid var(--line); border-radius: 6px;
              background: var(--bg); color: var(--fg); cursor: pointer; }
   #livebtn.on { background: var(--link); border-color: var(--link); color: #fff; }
-  #livedot { width: 9px; height: 9px; border-radius: 50%; background: #e53e3e; }
-  #livedot[hidden] { display: none; }
+  /* live: a red dot with a soft pulse; not live: the same dot, grey and still */
+  #livedot { width: 9px; height: 9px; border-radius: 50%; background: #e53e3e; animation: livepulse 1.6s ease-out infinite; }
+  #livedot.off { background: var(--unk); animation: none; }
+  @keyframes livepulse { 0% { box-shadow: 0 0 0 0 rgba(229,62,62,.6); } 70%, 100% { box-shadow: 0 0 0 8px rgba(229,62,62,0); } }
+  @media (prefers-reduced-motion: reduce) { #livedot { animation: none; } }
   #timetools { display: contents; }   /* the wrapper only groups: its children sit in the bar */
   #timetools[hidden] { display: none; }
   #timebar button.on { background: var(--link); color: #fff; border-color: var(--link); }
@@ -60,7 +63,7 @@
 <header>
   <img class="logo" src="/static/logo.png" alt="Kiedy dojadę?" width="62" height="64">
   <h1>Kiedy dojade</h1>
-  <span id="livebox"><button id="livebtn" class="on" aria-pressed="true" title="wyłącz, aby wybrać datę i godzinę">Na żywo</button><span id="livedot" title="dane na żywo"></span></span>
+  <span id="livebox"><button id="livebtn" class="on" aria-pressed="true" title="wyłącz, aby wybrać datę i godzinę">Na żywo</button><span id="livedot" title="czerwona: dane na żywo, szara: wybrana chwila"></span></span>
   <span class="meta" id="meta"></span>
   <span class="meta" id="nextpoll"></span>
   <span class="err" id="err"></span>
@@ -324,7 +327,7 @@ const localInput = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.get
 function syncLive() {
   $('livebtn').classList.toggle('on', !atTime);
   $('livebtn').setAttribute('aria-pressed', String(!atTime));
-  $('livedot').hidden = !!atTime;
+  $('livedot').classList.toggle('off', !!atTime);
   $('mode').hidden = !atTime;
 }
 
