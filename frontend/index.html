@@ -20,6 +20,12 @@
   #timebar input, #timebar select, #timebar button { font: inherit; padding: 3px 8px; }
   #timebar button.on { background: var(--link); color: #fff; border-color: var(--link); }
   #mode { font-weight: 600; padding: 2px 8px; border-radius: 10px; background: var(--hover); }
+  /* live: red text with a small softly pulsing dot */
+  #mode.live { color: #e53e3e; background: none; padding: 2px 0; display: inline-flex; align-items: center; gap: 6px; }
+  #mode.live::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #e53e3e;
+                       animation: blink 1.6s ease-in-out infinite; }
+  @keyframes blink { 50% { opacity: .25; } }
+  @media (prefers-reduced-motion: reduce) { #mode.live::before { animation: none; } }
   #note { padding: 4px 16px; color: var(--soft); }
   #map { height: 62vh; min-height: 320px; background: var(--map-bg); }
   /* the basemap stays in the background, the route and buses on top */
@@ -66,7 +72,7 @@
       <option value="schedule">tylko rozkład</option>
     </select>
     <button id="now">Teraz</button>
-    <span id="mode">na żywo</span>
+    <span id="mode" class="live">na żywo</span>
   </span>
   <a href="/agreement">zgodność z GTFS-RT →</a>
 </header>
@@ -304,6 +310,7 @@ function setTime(value) {
   atTime = value || null;
   $('at').value = atTime || '';
   if (atTime) { if (!was && selected) clearSelection(); } else { if (selected || selectedTrip) clearSelection(); stopPlay(); $('note').textContent = ''; $('mode').textContent = 'na żywo'; }
+  $('mode').classList.toggle('live', !atTime);
   refresh();
 }
 function shift(minutes) {   // plain wall-clock arithmetic on the text: no zone is involved
@@ -380,6 +387,7 @@ function tick(ts) {
       frames = frames.slice(Math.max(0, i - 1));         // forget what is behind us
       atTime = warsaw(new Date(simT * 1000)); $('at').value = atTime;
       $('mode').textContent = (a.mode === 'schedule' ? 'rozkład · ' : 'nagrane · ') + atTime.replace('T', ' ');
+      $('mode').classList.remove('live');
     }
   }
   raf = requestAnimationFrame(tick);
@@ -448,6 +456,7 @@ async function loadAt() {
     if (seq !== loadSeq || when !== atTime) return;       // a newer request or "Teraz" came first
     const planned = s.mode === 'schedule';
     $('mode').textContent = (planned ? 'rozkład · ' : 'nagrane · ') + s.at;
+    $('mode').classList.remove('live');
     $('note').textContent = s.note;
     $('err').textContent = '';
     layer.clearLayers();
