@@ -47,5 +47,23 @@ services:
     volumes:
       - ./data:/data:Z
 
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    mem_limit: 100m
+    depends_on:
+      - app
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro,Z
+      - caddy_data:/data
+      - caddy_config:/config
+
 volumes:
   pgdata:
+  caddy_data:
+  caddy_config:
