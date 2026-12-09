@@ -8,6 +8,8 @@ services:
   db:
     image: postgis/postgis:17-3.5
     restart: unless-stopped
+    mem_limit: 700m
+    command: ["postgres", "-c", "shared_buffers=128MB", "-c", "max_connections=30"]
     environment:
       POSTGRES_DB: kiedy
       POSTGRES_USER: ${KIEDY_DB_USER:-kiedy}
@@ -38,10 +40,30 @@ services:
       KIEDY_DB_USER: ${KIEDY_DB_USER:-kiedy}
       KIEDY_DB_PASSWORD: ${KIEDY_DB_PASSWORD:-kiedy}
       KIEDY_GTFS_DIR: /data/gtfs
+      JAVA_TOOL_OPTIONS: -Xmx640m
+    mem_limit: 900m
     ports:
       - "127.0.0.1:8134:8134"
     volumes:
-      - ./data:/data
+      - ./data:/data:Z
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    mem_limit: 100m
+    depends_on:
+      - app
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro,Z
+      - caddy_data:/data
+      - caddy_config:/config
 
 volumes:
   pgdata:
+  caddy_data:
+  caddy_config:
