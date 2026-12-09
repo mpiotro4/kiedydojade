@@ -33,7 +33,7 @@ final class Fixtures {
             Instant t = T0.plus(Duration.ofMinutes(startMin + k));
             stops.add(new StopTime(k, "s" + k, "Stop " + k, LAT, LON, t, t, k * spacing, false));
         }
-        return new Trip(id, "134", DAY, "1", "0", "X", "V", "S", stops);
+        return new Trip(id, "134", DAY, "S", "1", "0", "X", "V", "S", stops);
     }
 
     static Trip trip(String id, int startMin) {
@@ -68,7 +68,7 @@ final class Fixtures {
             Instant t = T0.plus(Duration.ofMinutes(k));
             stops.add(new StopTime(k, "s" + k, "Stop " + k, ll[0], ll[1], t, t, k * 500.0, k != 0 && k != 4));
         }
-        Trip trip = new Trip("T1", "134", DAY, "1", "0", "Wschód", "V", "S1", stops);
+        Trip trip = new Trip("T1", "134", DAY, "S", "1", "0", "Wschód", "V", "S1", stops);
         return new Route(new Timetable(List.of(trip), java.util.Map.of("S1", shape)), trip, shape);
     }
 

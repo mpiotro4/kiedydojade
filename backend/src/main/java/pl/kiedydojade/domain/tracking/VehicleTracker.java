@@ -64,12 +64,12 @@ public final class VehicleTracker {
         if (trips.isEmpty()) {
             return unmatched("brygada " + r.brigade() + " nie ma kursów w rozkładzie (GTFS)");
         }
-        if (trip != null && r.time().isAfter(trip.end().plus(Times.minutes(cfg.postMin())))) {  // window ran out
+        if (trip != null && r.time().isAfter(trip.end().plus(Times.minutes(Math.max(cfg.postMin(), cfg.stickyPostMin()))))) {  // window ran out
             finished.add(trip.tripId());
         }
 
         // 1. candidates on route
-        List<Trip> cands = Candidates.candidateTrips(trips, r, finished, cfg);
+        List<Trip> cands = Candidates.candidateTrips(trips, r, finished, cfg, trip);
         if (cands.isEmpty()) {
             return unmatched("brak kursu brygady " + r.brigade() + " około " + Times.hm(r.time()));
         }

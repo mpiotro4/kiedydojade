@@ -41,6 +41,41 @@ class VehicleTrackerTest {
     // ------------------------------------------------------------ synthetic straight route
 
     @Test
+    void aBusAlreadyOnItsTripStaysMatchedWhenItIsMoreThan40MinutesLate() {
+        var route = Fixtures.straightRoute();
+        var tr = new VehicleTracker(CFG);
+        Status st = null;
+        double[][] path = {{100, 600}, {500, 1500}, {1000, 2600}, {1500, 2800}, {1800, 3000}};   // {metres along, seconds}
+        for (double[] p : path) {   // the last two readings are after scheduled end + 40 min (2640 s)
+            st = tr.update(readingAt(route.shape(), p[0], p[1]), route.tt());
+            assertThat(st.status()).isNotEqualTo(MatchStatus.UNMATCHED);
+            assertThat(st.trip().tripId()).isEqualTo("T1");
+        }
+        assertThat(st.delayMin()).isGreaterThan(40);
+    }
+
+    @Test
+    void withTheOldFixedWindowTheSameBusWouldBeDropped() {
+        var route = Fixtures.straightRoute();
+        var old = new TrackerSettings(150, 20, 40, 40, 50, 200, 20, 15, 60, 180, 40);   // sticky = post: no extension
+        var tr = new VehicleTracker(old);
+        Status st = null;
+        for (double[] p : new double[][] {{100, 600}, {500, 1500}, {1000, 2600}, {1500, 2800}}) {
+            st = tr.update(readingAt(route.shape(), p[0], p[1]), route.tt());
+        }
+        assertThat(st.status()).isEqualTo(MatchStatus.UNMATCHED);
+    }
+
+    @Test
+    void aBusThatAppearsAfterTheWindowIsStillNotMatched() {
+        // the extension is for the trip it is already on; a new match still needs the normal window
+        var route = Fixtures.straightRoute();
+        var tr = new VehicleTracker(CFG);
+        Status st = tr.update(readingAt(route.shape(), 1100, 2700), route.tt());
+        assertThat(st.status()).isEqualTo(MatchStatus.UNMATCHED);
+    }
+
+    @Test
     void departureAfterDwellIsLastReadingAtStop() {
         var route = Fixtures.straightRoute();
         var tr = new VehicleTracker(CFG);

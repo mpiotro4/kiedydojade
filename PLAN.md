@@ -2,9 +2,26 @@
 
 Plan dla Claude Code. Realizuj **jeden etap naraz**. Po każdym etapie zatrzymaj się, pokaż wynik i poczekaj na akceptację przed następnym.
 
-## Stan obecny (2026-12-06)
+## Stan obecny (2026-12-07)
 
-**Etap 1 zrobiony dla linii 134** (commit `bf90d5b`, gałąź `stage1/live-delays`); druga linia do dopisania w `config.yaml`.
+Legenda: ✅ zrobione · 🟡 zrobione częściowo lub niezweryfikowane · ⬜ do zrobienia
+
+| Etap | Status | Uwagi |
+|---|---|---|
+| Etap 1: opóźnienia na żywo (linia 134) | ✅ czeka na akceptację | druga linia: wpis w `application.yml` |
+| Refaktoryzacja | 🟡 kroki 1 i 2 ✅, krok 3 (opcjonalny) ⬜ | |
+| Etap 2: zbieranie i przechowywanie danych | 🟡 w trakcie | patrz lista przy etapie 2; brakuje raportu pokrycia i retencji `positions` (rozkład zapisywany także 14 dni w przód) |
+| Etap 3: prognoza A → B | ⬜ szkielet gotowy (port `Forecaster`, tabela `forecasts`, kolumna „Prognoza"), brak modelu | wymaga danych z etapu 2 (min. 3 tygodnie) |
+| Etap 4: widok czasu (rozkład + prognoza + accuracy) | 🟡 widok czasu ✅ (selektor, odtwarzanie, rozkład kursu), prognoza i accuracy ⬜ | znane problemy: pętla, luki w danych; patrz etap 4 |
+
+**Odstępstwo od planu:** projekt jest w **Javie (Spring Boot) i PostgreSQL/PostGIS**, a nie w Pythonie z SQLite, jak
+mówią „Zasady pracy" niżej. Implementacja w Pythonie jest zamrożona w `reference/python/` jako wzorzec
+(`ReferenceParityTest`). Nazwy tabel są angielskie: `positions`, `stop_passages`, `timetable_trips`,
+`timetable_stop_times` zamiast `pozycje`, `przejazdy_przystankow`, `rozklady`.
+
+Poniżej szczegóły etapu 1 (stan z 2026-12-06).
+
+**Etap 1 zrobiony dla linii 134** (commit `bf90d5b`, gałąź `stage1/live-delays`); druga linia do dopisania w `application.yml`.
 
 - **Źródła (decyzja użytkownika, wariant 1):** pozycje z oficjalnego API, rozkład z GTFS (mkuran.pl), dopasowanie własne po brygadzie, czasie i kierunku ruchu. GTFS-RT (mkuran.pl) zapisywany tylko do porównania (`rt_trip_id` w tabeli `pozycje`, strona `/agreement`). Uzasadnienie w README.
 - **API się zmieniło** względem opisu niżej: `POST https://dane.um.warszawa.pl/api/action/<nazwa>`, klucz w nagłówku `Authorization`, parametry w JSON. Pozycje: `get_ztm_lokalizacja_pojazdow` z `{"type": 1}`, zwraca gołą listę wszystkich autobusów (bez filtra linii). Błąd: HTTP 403 z `{"message": ...}`. Pozycja pojazdu odświeża się co ~20–40 s.
@@ -12,10 +29,13 @@ Plan dla Claude Code. Realizuj **jeden etap naraz**. Po każdym etapie zatrzymaj
 - **Weryfikacja:** ręcznie 2 autobusy (oficjalny rozkład słupka + surowy GPS) zgodne; na 15 min nagrań zgodność z GTFS-RT 104/106 (2 różnice: autobus na postoju, my wskazujemy już następny kurs). 24 testy na nagranych odpowiedziach.
 - **Otwarte:**
   - raport zgodności z GTFS-RT po kilku godzinach pracy (serwer trzeba uruchomić ponownie z `ZTM_API_KEY` w środowisku);
-  - rozkład z poprzedniego dnia jest pusty w obecnym GTFS (kursy po północy), rozwiąże to dzienny snapshot z etapu 2;
-  - etap 1 czeka na akceptację; schemat `przejazdy_przystankow` i `rozklady` do zaproponowania przed etapem 2.
+  - ✅ schemat tabel etapu 2 zaproponowany i wdrożony (migracje V2 i V3, patrz etap 2);
+  - rozkład z poprzedniego dnia jest pusty w obecnym GTFS (kursy po północy): od etapu 2 każdy dzień ma własną kopię rozkładu w bazie (`timetable_*`), ale kursy po północy z dnia sprzed uruchomienia kolektora nadal nie mają kopii;
+  - etap 1 czeka na akceptację.
 
 ## Refaktoryzacja (przed etapem 2)
+
+Status: 🟡 kroki 1 i 2 zrobione, krok 3 opcjonalny. Warstwy w Javie: `domain.model` ← `domain.tracking` ← `adapter`/`config` (pilnuje `ArchitectureTest`).
 
 Cel: wyraźne warstwy. Zależności tylko do środka: `model` ← `core` ← `adapter`/`config` ← `app`.
 
@@ -31,7 +51,7 @@ Kolejność, testy zielone po każdym kroku:
 
 1. ✅ (`9355f87`) Przeniesienie kodu do warstw bez zmiany zachowania (pipeline zwraca typowane obserwacje zamiast wierszy SQL, formatowanie dla strony w adapterze WWW).
 2. ✅ Podział `VehicleTracker.update()` (moduły `candidates`, `trip_choice`, `passages`, `status`; wynik replay identyczny odczyt po odczycie) na: kandydaci, wybór kursu (lepkość, przekazanie, cofanie), przejazdy przez przystanki, status.
-3. Opcjonalnie: core zwraca kody powodów, polskie teksty powstają w adapterze WWW.
+3. ⬜ Opcjonalnie: core zwraca kody powodów, polskie teksty powstają w adapterze WWW.
 
 ## Cel
 
@@ -83,6 +103,8 @@ Znane pułapki API:
 
 ## Etap 1: opóźnienia na żywo
 
+**Status: ✅ zrobiony dla linii 134, czeka na akceptację.** Logika, mapa, tabela i lista pojazdów niedopasowanych (z powodem) działają. Dodatkowo strona `/agreement` (zgodność z GTFS-RT) i ciemny motyw. Otwarte: raport zgodności po kilku godzinach pracy, druga linia.
+
 **Logika:**
 
 1. Co `interwal_odpytywania_s` pobieraj pozycje pojazdów obu linii.
@@ -99,6 +121,22 @@ Znane pułapki API:
 **Gotowe, gdy:** strona działa lokalnie, pokazuje oba kierunki obu linii, a opóźnienia zgadzają się z ręczną weryfikacją kilku autobusów (porównanie z rozkładem i realnym położeniem).
 
 ## Etap 2: zbieranie i przechowywanie danych
+
+**Status: 🟡 w trakcie.**
+
+| Element | Status | Gdzie / uwagi |
+|---|---|---|
+| Kolektor działający non stop | 🟡 | `docker compose up -d --build`: usługi `db` i `app` z `restart: unless-stopped`; poll co 15 s, ponawianie zapytań do API (3 próby), błąd pollu trafia do logu i nie zatrzymuje zadania. Konfiguracja Dockera nie była uruchomiona w tym środowisku (brak demona), więc niezweryfikowana |
+| Zbieranie tylko w `godziny_zbierania` | ✅ | `kiedy.collection-hours` w `application.yml` (puste = całą dobę) |
+| Start po restarcie maszyny | 🟡 | zależy od uruchamiania demona Dockera przy starcie systemu |
+| `pozycje` (surowe odczyty) | ✅ | tabela `positions` (V1) |
+| Retencja `pozycje` (np. 30 dni) | ⬜ | nic ich jeszcze nie kasuje |
+| `przejazdy_przystankow` | ✅ | tabela `stop_passages` (V2, V3): kurs, przystanek, czas rozkładowy i rzeczywisty, opóźnienie, metoda, `match_status`. Trzymane bezterminowo |
+| `rozklady` (snapshot na każdy dzień) | ✅ | tabele `timetable_trips` (z `service_id`) i `timetable_stop_times` (V2, V3), zapis przy każdym wczytaniu rozkładu dnia |
+| Rozkład zapisywany 14 dni w przód (poza planem) | ✅ | `TimetableAhead`: godzinę po starcie i po nocnym odświeżeniu GTFS; `kiedy.timetable-days-ahead` (14), flaga `KIEDY_TIMETABLE_SAVE_AT_START=false` wyłącza zapis przy starcie. Nie mierzono czasu na prawdziwym pliku GTFS |
+| Nocne odświeżanie GTFS (poza planem) | ✅ | pobieranie przy pierwszym starcie i co noc o 3:30, podmiana po walidacji, bez restartu |
+| Raport kontroli jakości (pokrycie kursów) | ⬜ | ile kursów dziennie zarejestrowano vs ile było w rozkładzie, przerwy w danych |
+| **Gotowe, gdy** kolektor działa kilka dni bez opieki i pokrycie > 90% | ⬜ | niezweryfikowane: nie było jeszcze wielodniowego uruchomienia ani raportu pokrycia |
 
 **Kolektor:** osobny proces działający non stop (np. usługa systemd albo kontener Docker na VPS lub Raspberry Pi).
 
@@ -117,6 +155,8 @@ Znane pułapki API:
 **Gotowe, gdy:** kolektor działa kilka dni bez opieki, raport pokazuje pokrycie > 90% kursów w godzinach zbierania.
 
 ## Etap 3: prognoza czasu przyjazdu A → B
+
+**Status: ⬜ brak modelu; ✅ szkielet gotowy.** Szkielet: port `Forecaster` (`domain/port`, jedyna metoda: kurs + przystanek + „as of" → prognoza), `NoForecaster` jako placeholder (podmiana w `Wiring.forecaster()`), tabela `forecasts` (migracja V4, jeszcze nic do niej nie pisze), pole `forecast` przy przystankach w `/api/trip` i kolumna „Prognoza" w tabeli kursu. Dane wejściowe (`stop_passages`, `timetable_*`, `service_id`, `match_status`) są przygotowane; brakuje modelu, skryptu oceny (backtest), widoku A → B i 3 tygodni zebranych danych.
 
 Dla autobusu danej linii jadącego (lub mającego odjechać) z A do B prognozuj czas przyjazdu do B. Model **deterministyczny**, bez ML:
 
@@ -137,6 +177,74 @@ Dla autobusu danej linii jadącego (lub mającego odjechać) z A do B prognozuj 
 **Widok:** na stronie z etapu 1 wybór pary A → B. Lista najbliższych autobusów z czasem rozkładowym, prognozą i zakresem.
 
 **Gotowe, gdy:** po co najmniej 3 tygodniach danych raport ewaluacji pokazuje, czy i o ile mieszanka bije rozkład dla każdego horyzontu.
+
+## Etap 4: selektor czasu i widok porównawczy (rozkład + prognoza + accuracy)
+
+**Status: 🟡 widok czasu zrobiony bez prognozy i accuracy; prognoza i accuracy zależą od etapu 3.**
+
+Cel: na jednej mapie i jednej liście widać **naraz** rozkład, prognozę i to, co faktycznie się stało, wraz z oceną trafności.
+
+| Element | Status | Gdzie / uwagi |
+|---|---|---|
+| Selektor czasu (data i godzina, ±5 min, „Teraz") | ✅ | nagłówek strony; `GET /api/at?time=...[&source=schedule]`; czas bez przesunięcia = Warszawa |
+| Przeszłość: pozycje i opóźnienia z tamtej chwili | ✅ | `JdbcFleetHistory.recordedAt`: ostatnia pozycja autobusu nie starsza niż 2 min, opóźnienie z ostatniego przystanku przed tą chwilą |
+| Przyszłość: rozkład (nie prognoza) | ✅ | `scheduledAt`: pozycja wyliczona z godzin odjazdów, po prostej między przystankami; rozkład zapisany 14 dni w przód |
+| Lista źródła „nagrane / rozkład wg czasu" i „tylko rozkład" | ✅ | rozkład można pokazać także dla przeszłości |
+| Płynne odtwarzanie z suwakiem tempa | ✅ | `GET /api/frames` (klatki co 30 s, do 120 naraz), animacja między klatkami, tempo od czasu rzeczywistego do 1 s = 5 min, przejście z nagranych na rozkład za „teraz" |
+| Klik w autobus: rozkład jego kursu | ✅ | `GET /api/trip`: przystanki, godziny z rozkładu, to co zmierzono do wybranej chwili; trasa prosta między przystankami (kształtu nie ma w bazie) |
+| Tabela kursu: rozkład obok rzeczywistości i opóźnienia | ✅ | kolumny Rozkład, Prognoza, Rzecz., Metoda, Opóźnienie |
+| Kolumna „Prognoza" i miejsce na model | 🟡 | szkielet (patrz etap 3); kolumna pusta, dopóki model nic nie zwraca; w widoku „na żywo" pole `forecast` zawsze puste |
+| Tabela `forecasts` | 🟡 | migracja V4 gotowa, nic jeszcze do niej nie pisze |
+| Prognoza na mapie i w liście autobusów (trzecia warstwa) | ⬜ | po etapie 3 |
+| Accuracy (MAE, % w ±2 min, kalibracja p90, rozkład vs prognoza) | ⬜ | decyzja: **nie osobna tabela**, tylko widok SQL `forecast_errors` łączący `forecasts` ze `stop_passages` (błąd, horyzont, trafienie); backtest z etapu 3 jako raport, `evaluation_runs` tylko jeśli potrzebna historia porównań; odłożone |
+| Retencja `positions` (~30 dni) | ⬜ | ogranicza odtwarzanie ruchu; `stop_passages` i `forecasts` trzymać dłużej |
+
+**Znane problemy:**
+
+- Autobus czekający na pętli znika z mapy po ok. 2 minutach bez nowej pozycji (próby poprawek oparte na domysłach zostały cofnięte; potrzebne dane z bazy dla konkretnego autobusu: `positions` i `stop_passages`).
+- Luki w danych nie są obsługiwane: puste klatki, autobus stoi do 2 minut w ostatniej pozycji, potem znika, bez komunikatu o luce. Pomysły: komunikat o luce, przeskakiwanie luk, autobus bez danych półprzezroczysty.
+- Odtwarzanie: po błędzie pobierania klatek ponowna próba odpala się w każdej klatce animacji; potrzebne opóźnienie między próbami.
+- Test `JdbcFleetHistoryTest` i zapytania na prawdziwym PostGIS nie były uruchamiane (brak Dockera); zapytania sprawdzono na zwykłym PostgreSQL.
+- Odrzucone: wielka kolorowa plakietka trybu i ramka mapy (cofnięte na prośbę użytkownika).
+
+**Selektor czasu, docelowo:**
+
+| Wybrany czas | Co widać | Źródło |
+|---|---|---|
+| przeszłość | pozycje i opóźnienia z tamtej chwili; rozkład; prognoza, jaką system wydałby wtedy; błąd prognozy | `positions`, `stop_passages`, `timetable_*`, `forecasts` |
+| teraz | żywe pozycje; rozkład; bieżąca prognoza | API ZTM, `timetable_*`, model |
+| przyszłość | rozkład i prognoza (do etapu 3 tylko rozkład, opisany jako „rozkład, nie prognoza") | `timetable_*`, model |
+
+**Widok porównawczy** dla wybranego kursu lub pary A → B: rozkład, prognoza (z zakresem p10–p90), rzeczywistość z błędem każdej prognozy w minutach i oznaczeniem trafień ±2 min i p90. Pod listą zbiorcze accuracy dla wybranego zakresu (linia, kierunek, godzina, horyzont).
+
+**Gotowe, gdy:** dla dowolnego kursu z ostatnich ~30 dni widać rozkład, prognozę, rzeczywistość i błąd naraz, a zbiorcze accuracy zgadza się z raportem ewaluacji z etapu 3.
+
+**Widok „Rozkład jazdy” (`/rozklad`)** – gotowy: osobna strona z tablicą jednej linii/kierunku/przystanku dla wybranej daty i godziny (albo na żywo): godziny z rozkładu, nagrane czasy (z metodą) i opóźnienia, kolumna prognozy (na razie „–”), podsumowanie dnia, podświetlony najbliższy kurs. Dane tylko z zapisanych kopii rozkładu (14 dni w przód). Zapytania SQL sprawdzone na zwykłym Postgresie, nie na PostGIS/Docker.
+
+## Backlog (pomysły, nie zaplanowane na żaden etap)
+
+Rzeczy, które mają sens, ale nie są pilne. Zrobić, gdy będą potrzebne albo gdy ktoś o to poprosi.
+
+**Architektura i stan** (stan na 2026-12-07; odczyt i zapis stanu są dziś bezpieczne wątkowo dzięki jednemu zamkowi w `LiveTracking`, ale nie ma testu współbieżności):
+
+| Pomysł | Po co | Koszt |
+|---|---|---|
+| Interfejs odczytu zamiast konkretnej klasy `LiveTracking` w `WebController` (`state()`, `progress()`) | testy kontrolera z prostą atrapą zamiast budowania śledzenia z nagrań | mały |
+| Niezmienna migawka stanu publikowana przez `AtomicReference` zamiast zamka | odczyty bez blokowania, mniej ryzyka błędów synchronizacji | średni |
+| Wstrzykiwanie `Processor` / `ReadingFilter` (fabryka) zamiast `new` w `LiveTracking` | podmiana w testach, krótszy konstruktor (dziś 7 parametrów) | mały |
+| Wydzielenie stanu z `LiveTracking` (orkiestracja odpytywania, zmiana rozkładu i trzymanie stanu w jednej klasie) | porządek, gdy klasa zacznie rosnąć | mały |
+| Odtworzenie stanu trackerów z ostatnich minut `positions` po restarcie | autobusy nie zaczynają od zera, brak pustych godzin przystanków po restarcie | średni |
+| `Processor.trackers()` nie wystawia wewnętrznej mapy | nic nie wymusza dziś użycia tylko pod zamkiem | mały |
+| Test współbieżności: odpytywanie w jednym wątku, `state()` i `progress()` w kilku innych | sprawdzenie, a nie tylko wnioskowanie z kodu | mały |
+| Wczytywanie GTFS o północy nie koliduje z nocnym podmienianiem plików | możliwość odczytu części starych i części nowych plików (mało prawdopodobna) | mały |
+
+**Dane i ocena prognoz:**
+
+- Widok SQL `forecast_errors` (łączy `forecasts` ze `stop_passages`: błąd prognozy, błąd rozkładu, horyzont, trafienie w ±2 min, p90). Odłożone na życzenie; dodać razem z pierwszym modelem. Nie osobna tabela z wynikami (patrz etap 4).
+- Tabela `evaluation_runs` (data, wersja modelu, metryki) tylko jeśli będzie potrzebna historia porównań modeli.
+- Ukrycie kolumny „Metoda" w tabeli kursu (w bazie zostaje).
+
+Znane problemy widoku czasu (znikanie autobusu na pętli, luki w danych, ponawianie pobierania klatek) są opisane w etapie 4.
 
 ## Zasady pracy
 

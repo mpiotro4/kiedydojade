@@ -62,12 +62,15 @@ public final class LiveTracking {
         this.trackerCfg = trackerCfg;
     }
 
-    /** One round: load the day's timetable if needed, and inside the collection hours fetch, process and store. */
-    public void pollOnce() {
+    /**
+     * One round: load the day's timetable if needed, and inside the collection hours fetch, process and store.
+     * Returns how many readings were stored, or -1 when outside the collection hours (nothing fetched).
+     */
+    public int pollOnce() {
         Instant now = clock.instant();
         ensureTimetable(now);
         if (!collectingNow(now)) {
-            return;
+            return -1;
         }
         Poll poll = positions.fetch();
         List<Observation> observations;
@@ -79,6 +82,7 @@ public final class LiveTracking {
             lastPoll = poll.time();
             lastError = null;
         }
+        return observations.size();
     }
 
     /** Remembers why the last poll failed (shown on the page). */

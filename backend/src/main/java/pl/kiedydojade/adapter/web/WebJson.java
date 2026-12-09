@@ -20,15 +20,33 @@ public final class WebJson {
     public record UnmatchedVehicle(String line, String brigade, String vehicle, double lat, double lon, long ageS,
                                    String time, String rtTripId, String reason) {}
 
+    /** nextPollInS: seconds until the server's next poll of the city API (negative: overdue); null before the first one. */
     public record LiveSnapshot(String now, List<String> lines, List<MatchedVehicle> vehicles,
-                               List<UnmatchedVehicle> unmatched, String lastPoll, String lastError) {
+                               List<UnmatchedVehicle> unmatched, String lastPoll, String lastError, Double nextPollInS) {
         public static LiveSnapshot empty(List<String> lines) {
-            return new LiveSnapshot(null, lines, new ArrayList<>(), new ArrayList<>(), null, null);
+            return new LiveSnapshot(null, lines, new ArrayList<>(), new ArrayList<>(), null, null, null);
         }
     }
 
+    /** One bus at the chosen moment. vehicle, delay and last stop are null where the source has none. */
+    public record AtBus(String line, String brigade, String vehicle, double lat, double lon, String time,
+                        String tripId, String direction, String directionId, String status, Double delayMin,
+                        String lastStop, String lastStopScheduled, String lastStopActual) {}
+
+    /** mode: "recorded" (stored positions) or "schedule" (the timetable's plan); at: local time shown to the user. */
+    public record AtSnapshot(String at, String mode, String note, List<AtBus> buses) {}
+
+    /** One moment of a playback: t = epoch seconds, mode as in AtSnapshot (decided per moment). */
+    public record Frame(long t, String mode, List<AtBus> buses) {}
+
+    /** Consecutive moments {@code stepS} seconds apart, for the page to animate between. */
+    public record Frames(int stepS, String note, List<Frame> frames) {}
+
+    /** A predicted time for a stop (local display times); null in StopDetail while there is no model. */
+    public record ForecastJson(String at, String p10, String p90, String model) {}
+
     public record StopDetail(int seq, String name, boolean requestStop, double lat, double lon, String scheduled,
-                             String actual, String method, Double delayMin) {}
+                             String actual, String method, Double delayMin, ForecastJson forecast) {}
 
     public record VehicleDetail(String tripId, String line, String direction, String directionId, String brigade,
                                 List<double[]> points, List<StopDetail> stops) {}

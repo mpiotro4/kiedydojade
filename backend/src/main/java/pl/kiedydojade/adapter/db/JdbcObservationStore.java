@@ -29,8 +29,8 @@ public final class JdbcObservationStore implements ObservationStore {
     /** One row per stop passed; the first measurement of a stop of a trip stays. */
     private static final String INSERT_PASSAGE = """
             INSERT INTO stop_passages (service_date, trip_id, seq, line, direction_id, brigade, vehicle, stop_id,
-                                       scheduled, actual, delay_min, method, matcher_version)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                       scheduled, actual, delay_min, method, match_status, matcher_version)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT (service_date, trip_id, seq) DO NOTHING""";
 
     private final JdbcTemplate jdbc;
@@ -77,6 +77,7 @@ public final class JdbcObservationStore implements ObservationStore {
             ps.setTimestamp(i++, ts(p.actual()));
             ps.setDouble(i++, p.delayMin());
             ps.setString(i++, p.method().name().toLowerCase(java.util.Locale.ROOT));
+            ps.setString(i++, row.o().status().status().code());   // how sure the trip match was at that reading
             ps.setInt(i, row.o().matcherVersion());
         });
     }

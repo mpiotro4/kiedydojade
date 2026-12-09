@@ -1,0 +1,21 @@
+package pl.kiedydojade.domain.model;
+
+import java.time.Instant;
+import java.util.List;
+
+/** What the timetable page reads: the stops of a line's directions, and the passes of one stop through a day. */
+public final class ScheduleView {
+    private ScheduleView() {}
+
+    public record Stop(String stopId, String name) {}
+
+    /** One direction of a line on a day: the usual headsign and its stops in route order. */
+    public record Direction(String id, String headsign, List<Stop> stops) {}
+
+    /**
+     * One trip passing one stop. {@code scheduled} is the departure from the stop (arrival at the last one);
+     * {@code actual}, {@code delayMin} and {@code method} are null where nothing was measured.
+     */
+    public record Arrival(String tripId, String brigade, String headsign, String variant, int seq, Instant scheduled,
+                          Instant actual, Double delayMin, String method) {}
+}

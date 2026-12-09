@@ -39,6 +39,7 @@ GTFS: przy pierwszym starcie aplikacja sama pobiera go do `./data/gtfs`, a potem
 sprawdzany przed podmianą; przy błędzie pobierania zostaje poprzedni i błąd trafia do logu.
 
 - http://localhost:8134/ – mapa i tabela opóźnień, kliknięcie pojazdu pokazuje przystanki kursu z czasami.
+- http://localhost:8134/rozklad – rozkład jazdy: wybór linii (na razie tylko 134), kierunku, przystanku, daty i godziny; wszystkie godziny z rozkładu, obok nagrane rzeczywiste czasy i opóźnienia oraz miejsce na prognozę (`GET /api/schedule/options`, `GET /api/schedule`).
 - http://localhost:8134/agreement – zgodność naszego dopasowania kursu z GTFS-RT, przykłady niezgodności.
 
 Dane, których nie ma w repozytorium (`data/` jest w `.gitignore`):
@@ -57,6 +58,27 @@ Konfiguracja: [backend/src/main/resources/application.yml](backend/src/main/reso
 
 Testy: `cd backend && ./mvnw test` – działają na nagraniach z `testdata/`, bez sieci. Test z PostgreSQL
 (`JdbcObservationStoreTest`, Testcontainers) wymaga Dockera i bez niego jest pomijany.
+
+## Duże opóźnienia
+
+Nowy kurs jest dopasowywany tylko w oknie od 20 min przed pierwszym odjazdem do 40 min po ostatnim przyjeździe (`matching.pre-min`, `post-min`). Kurs, na którym autobus już jedzie, zostaje jednak dopasowany dłużej: do `matching.sticky-post-min` (180 min) po rozkładowym przyjeździe na pętlę końcową. Dzięki temu autobus spóźniony o ponad 40 min nie wypada z kursu i nie robi się szary. Zmiana podnosi `MATCHER_VERSION` do 2, więc pozycje zapisane wcześniej mają wersję 1.
+
+## Selektor czasu
+
+Obok tytułu jest przełącznik „Na żywo” (włączony = widok na żywo, z czerwoną pulsującą kropką obok, wyłączony = szara nieruchoma kropka; wyłączenie przechodzi do widoku wybranej chwili, od bieżącej minuty). Dalej jest pole daty i godziny (czas Warszawy), przyciski ±5 min, odtwarzanie (▶) z suwakiem tempa (od czasu rzeczywistego do 1 s = 5 min).
+Wyczyszczenie pola albo włączenie przełącznika „Na żywo” wraca do widoku na żywo; przyciski ±5 min, odtwarzanie, tempo i źródło pokazują się dopiero po wybraniu daty. Wybrany czas pokazuje:
+
+- **przeszłość**: ostatnią zapisaną pozycję każdego autobusu (nie starszą niż 2 min) z tabeli `positions`, z opóźnieniem
+  z ostatniego przystanku przed tą chwilą (`stop_passages`). Poza zakresem zebranych danych: „brak pozycji";
+- **przyszłość**: rozkład z `timetable_*` (aplikacja zapisuje go na `kiedy.timetable-days-ahead` = 14 dni w przód: godzinę po starcie (wyłączane: `KIEDY_TIMETABLE_SAVE_AT_START=false` w `.env`) i po każdym nocnym odświeżeniu GTFS; dalsze dni pokażą „brak rozkładu") (białe kółko z numerem linii), a nie prognozę. Pozycja jest wyliczona z godzin
+  odjazdów, po prostej między przystankami (tabele nie przechowują kształtu trasy).
+
+Lista „dane: nagrane / tylko rozkład" pozwala pokazać rozkład także dla przeszłości. Endpoint: `GET /api/at?time=2026-12-06T12:00[&source=schedule]`
+(bez przesunięcia = czas Warszawy). Odtwarzanie pobiera klatki co 30 s z `GET /api/frames?time=...&step=30&count=40` (do 120 klatek naraz) i płynnie przesuwa autobusy między nimi; wyliczone klatki za „teraz" to rozkład. Klik w autobus (lub wiersz tabeli) pokazuje rozkład jego kursu: przystanki, godziny z rozkładu i to, co autobus zmierzył do wybranej chwili (`GET /api/trip?trip_id=...&time=...`); trasa jest prosta między przystankami.
+
+## Prognoza (szkielet)
+
+Modelu jeszcze nie ma (Etap 3), ale miejsce na niego jest: port `Forecaster` (kurs + przystanek + chwila „as of" → przewidywana godzina z zakresem p10–p90), obecnie `NoForecaster` zwracający „brak prognozy". Model podmienia się w jednym miejscu, `Wiring.forecaster()`. Tabela `forecasts` (migracja V4) czeka na zapis wydanych prognoz, a tabela kursu na stronie ma kolumnę „Prognoza" (pusta, dopóki model nic nie zwraca; przystanki już minięte nie dostają prognozy).
 
 ## Struktura kodu
 
@@ -90,14 +112,17 @@ Migracje w [db/migration](db/migration) (Flyway), trzy grupy tabel:
 wersją logiki dopasowania (`matcher_version`, patrz `Processor.MATCHER_VERSION`) i `trip_id` z GTFS-RT dla tego
 samego pojazdu. Surowiec; plan zakłada retencję ok. 30 dni.
 
-**`timetable_trips` + `timetable_stop_times`** ([V2](db/migration/V2__timetable_and_passages.sql)): rozkład
+**`timetable_trips` + `timetable_stop_times`** ([V2](db/migration/V2__timetable_and_passages.sql), [V3](db/migration/V3__service_id_and_match_status.sql)): rozkład
 każdego dnia (kursy, przystanki, godziny, położenie na trasie). GTFS jest co noc nadpisywany, więc historię
-trzeba odczytywać względem własnej kopii. Zapisywane przy każdym wczytaniu rozkładu dnia (start, północ,
+trzeba odczytywać względem własnej kopii. Każdy kurs ma `service_id` z feedu (np. `2026-12-06:NdS`; po
+dwukropku rodzaj dnia: `PcS` powszedni, `PtS` piątek, `SbS` sobota, `NdS` niedziela lub święto), bo sama data nie
+odróżnia święta w środku tygodnia od zwykłego dnia. Zapisywane przy każdym wczytaniu rozkładu dnia (start, północ,
 nocne odświeżenie); ten sam dzień jest wtedy podmieniany na najnowszą wersję.
 
 **`stop_passages`** (V2): po jednym wierszu na każdy przystanek, który autobus minął: kurs, przystanek, godzina
 z rozkładu, godzina rzeczywista, opóźnienie w minutach, sposób ustalenia czasu (`dwell` / `interpolated` /
-`arrival`). Dane docelowe do prognoz, trzymane bezterminowo. Zapis razem z pozycjami w jednej transakcji.
+`arrival`) i pewność dopasowania kursu w chwili pomiaru (`match_status`: `confirmed` / `tentative`), żeby
+prognoza mogła pominąć niepewne pomiary. Dane docelowe do prognoz, trzymane bezterminowo. Zapis razem z pozycjami w jednej transakcji.
 Przystanek kursu jest mierzony raz (pierwszy pomiar zostaje). Przystanki minięte, zanim zaczęliśmy śledzić
 pojazd (np. po restarcie aplikacji), nie mają wiersza, bo nie zmyślamy czasów.
 

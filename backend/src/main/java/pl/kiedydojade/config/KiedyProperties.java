@@ -20,6 +20,8 @@ public record KiedyProperties(
         String gtfsDir,
         String gtfsUrl,                   // where the GTFS zip is downloaded from
         String gtfsRefreshCron,           // when it is downloaded again (Spring cron, Europe/Warsaw)
+        int timetableDaysAhead,           // how many coming days of the timetable are saved to the database
+        boolean timetableSaveAtStart,     // also save them shortly after every start (otherwise only after the nightly refresh)
         Filters filters,
         Matching matching,
         Basemap basemap) {
@@ -30,7 +32,7 @@ public record KiedyProperties(
 
     public record Matching(double maxDistM, double preMin, double postMin, double minMoveM, double stopRadiusM,
                            double terminusRadiusM, double dwellMinS, double parkedMoveM, int historyLen,
-                           double backwardsWindowS) {}
+                           double backwardsWindowS, double stickyPostMin) {}
 
     /** CARTO needs a key (the browser uses it, so it is visible in the page); without one the OSM fallback is shown dimmed. */
     public record Basemap(String cartoApiKey, Tiles keyed, Tiles fallback) {
@@ -44,7 +46,7 @@ public record KiedyProperties(
     public TrackerSettings trackerSettings() {
         return new TrackerSettings(matching.maxDistM(), matching.preMin(), matching.postMin(), matching.minMoveM(),
                 matching.stopRadiusM(), matching.terminusRadiusM(), matching.dwellMinS(), matching.parkedMoveM(),
-                matching.historyLen(), matching.backwardsWindowS());
+                matching.historyLen(), matching.backwardsWindowS(), matching.stickyPostMin());
     }
 
     public List<LiveTracking.Window> windows() {
