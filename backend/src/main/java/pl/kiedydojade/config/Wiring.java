@@ -8,6 +8,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import pl.kiedydojade.adapter.cityapi.LivePositionSource;
 import pl.kiedydojade.adapter.db.JdbcFleetHistory;
 import pl.kiedydojade.adapter.db.JdbcObservationStore;
+import pl.kiedydojade.adapter.db.JdbcStoreStats;
+import pl.kiedydojade.adapter.logging.MemoryLogBook;
 import pl.kiedydojade.adapter.db.JdbcTimetableView;
 import pl.kiedydojade.adapter.db.JdbcTimetableArchive;
 import pl.kiedydojade.adapter.gtfs.GtfsDownloader;
@@ -15,6 +17,8 @@ import pl.kiedydojade.adapter.gtfs.GtfsTimetableSource;
 import pl.kiedydojade.domain.forecast.NoForecaster;
 import pl.kiedydojade.domain.port.FleetHistory;
 import pl.kiedydojade.domain.port.Forecaster;
+import pl.kiedydojade.domain.port.LogBook;
+import pl.kiedydojade.domain.port.StoreStats;
 import pl.kiedydojade.domain.port.ObservationStore;
 import pl.kiedydojade.domain.port.PositionSource;
 import pl.kiedydojade.domain.port.TimetableArchive;
@@ -99,6 +103,17 @@ class Wiring {
     @Bean
     TimetableView timetableView(JdbcTemplate jdbc) {
         return new JdbcTimetableView(jdbc);
+    }
+
+    /** Keeps the last 1500 log lines in memory for the diagnostics page. */
+    @Bean
+    LogBook logBook() {
+        return MemoryLogBook.installOnRootLogger(1500);
+    }
+
+    @Bean
+    StoreStats storeStats(JdbcTemplate jdbc) {
+        return new JdbcStoreStats(jdbc);
     }
 
     @Bean
