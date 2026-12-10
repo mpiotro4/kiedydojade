@@ -5,10 +5,12 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import pl.kiedydojade.config.KiedyProperties;
 import pl.kiedydojade.domain.tracking.LiveTracking;
+import pl.kiedydojade.domain.tracking.TimetableAhead;
 
 /**
- * Fetches the GTFS feed again every night and has the running app pick it up. A failure is logged and the
+ * Fetches the GTFS feed again every night, has the running app pick it up and saves the coming days. A failure is logged and the
  * previous feed stays in use; the next night tries again.
  */
 @Component
@@ -18,17 +20,47 @@ class GtfsRefreshJob {
 
     private final GtfsDownloader downloader;
     private final LiveTracking tracking;
+    private final TimetableAhead ahead;
+    private final boolean saveAtStart;
 
-    GtfsRefreshJob(GtfsDownloader downloader, LiveTracking tracking) {
+    GtfsRefreshJob(GtfsDownloader downloader, LiveTracking tracking, TimetableAhead ahead, KiedyProperties props) {
         this.downloader = downloader;
         this.tracking = tracking;
+        this.ahead = ahead;
+        this.saveAtStart = props.timetableSaveAtStart();
+    }
+
+    /** Right after start, so the coming days are in the database without waiting for the night (can be turned off). */
+    @Scheduled(initialDelay = 60_000, fixedDelay = Long.MAX_VALUE)
+    void saveAheadAtStart() {
+        if (saveAtStart) {
+            saveAhead();
+        } else {
+            log.info("Not saving the coming days' timetable at start (kiedy.timetable-save-at-start=false)");
+        }
+    }
+
+    private void saveAhead() {
+        log.info("Saving the timetable of the coming days");
+        try {
+            var outcome = ahead.saveAhead();
+            outcome.failed().forEach((day, e) -> log.error("Could not save the timetable of {}", day, e));
+            log.info("Timetable saved for {} coming days {}, {} failed", outcome.saved().size(), outcome.saved(),
+                    outcome.failed().size());
+        } catch (Exception e) {
+            log.error("Saving the coming days' timetable failed", e);
+        }
     }
 
     @Scheduled(cron = "${kiedy.gtfs-refresh-cron}", zone = "Europe/Warsaw")
     void refresh() {
+        log.info("Nightly GTFS refresh started");
         try {
             downloader.refresh();
             tracking.reloadTimetable();
+            log.info("Today's timetable reloaded from the new feed");
+            saveAhead();
+            log.info("Nightly GTFS refresh finished");
         } catch (Exception e) {
             log.error("GTFS refresh failed, keeping the previous feed", e);
         }

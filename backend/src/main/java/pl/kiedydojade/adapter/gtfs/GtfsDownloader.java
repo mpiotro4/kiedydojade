@@ -57,11 +57,14 @@ public final class GtfsDownloader {
         Path old = sibling(".old");
         try {
             log.info("Downloading GTFS from {}", url);
+            long t0 = System.nanoTime();
             download(zip);
+            log.info("GTFS downloaded: {} KB in {} ms", Files.size(zip) / 1024, (System.nanoTime() - t0) / 1_000_000);
             deleteTree(staging);
             Files.createDirectory(staging);
             unpack(zip, staging);
             validate(staging);
+            log.info("GTFS unpacked and validated");
             deleteTree(old);
             if (Files.exists(target)) {
                 Files.move(target, old, StandardCopyOption.ATOMIC_MOVE);

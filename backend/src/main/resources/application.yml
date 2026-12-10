@@ -24,6 +24,8 @@ kiedy:
   gtfs-dir: ${KIEDY_GTFS_DIR:data/gtfs}
   gtfs-url: https://mkuran.pl/gtfs/warsaw.zip
   gtfs-refresh-cron: "0 30 3 * * *"   # nightly; the feed is rebuilt every night and covers ~30 days ahead
+  timetable-days-ahead: 14                # days after today whose timetable is saved to the database (0 = only today)
+  timetable-save-at-start: ${KIEDY_TIMETABLE_SAVE_AT_START:true}   # false: save only after the nightly refresh, not on every restart
 
   filters:
     max-age-s: 300               # drop readings older than this vs. now
@@ -41,6 +43,8 @@ kiedy:
     parked-move-m: 15            # moved less than this since the previous reading = standing
     history-len: 60
     backwards-window-s: 180
+    sticky-post-min: 180         # the trip a bus is already on stays matched this long after its last arrival, so heavy delays
+                                 # (post-min applies to choosing a new trip) do not drop it
 
   basemap:
     # CARTO Positron raster tiles need a free key (https://carto.com/basemaps/apikey). The browser uses it, so it

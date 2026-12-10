@@ -52,15 +52,16 @@ public final class GtfsTimetableSource implements TimetableSource {
     }
 
     Timetable loadDay(LocalDate day) {
+        long t0 = System.nanoTime();
         log.info("Reading GTFS for lines {} on {}", lines, day);
         Set<String> services = activeServices(day);
 
-        record TripRow(String line, String brigade, String directionId, String headsign, String variant,
+        record TripRow(String line, String serviceId, String brigade, String directionId, String headsign, String variant,
                        String shapeId) {}
         Map<String, TripRow> trips = new LinkedHashMap<>();
         Csv.read(dir.resolve("trips.txt"), r -> {
             if (lines.contains(r.get("route_id")) && services.contains(r.get("service_id"))) {
-                trips.put(r.get("trip_id"), new TripRow(r.get("route_id"), r.get("block_short_name"),
+                trips.put(r.get("trip_id"), new TripRow(r.get("route_id"), r.get("service_id"), r.get("block_short_name"),
                         r.get("direction_id"), r.get("trip_headsign"), r.get("variant_code"), r.get("shape_id")));
             }
         });
@@ -119,10 +120,12 @@ public final class GtfsTimetableSource implements TimetableSource {
                         origin.plusSeconds(gtfsSeconds((String) o[2])), origin.plusSeconds(gtfsSeconds((String) o[3])),
                         (Double) o[4], "3".equals(o[5])));
             }
-            out.add(new Trip(tripId, t.line(), day, t.brigade(), t.directionId(), t.headsign(), t.variant(),
+            out.add(new Trip(tripId, t.line(), day, t.serviceId(), t.brigade(), t.directionId(),
+                    t.headsign(), t.variant(),
                     t.shapeId(), stopList));
         });
-        log.info("GTFS {}: {} trips", day, out.size());
+        log.info("GTFS {}: {} trips, {} shapes, read in {} ms", day, out.size(), shapes.size(),
+                (System.nanoTime() - t0) / 1_000_000);
         return new Timetable(out, shapes);
     }
 

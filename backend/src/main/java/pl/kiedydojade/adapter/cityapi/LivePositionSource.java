@@ -61,7 +61,9 @@ public final class LivePositionSource implements PositionSource {
             try {
                 String body = http.post().uri(apiUrl).header("Authorization", apiKey)
                         .contentType(MediaType.APPLICATION_JSON).body("{\"type\":1}").retrieve().body(String.class);
-                return Payloads.parsePositions(Payloads.JSON.readTree(body), lines);
+                var readings = Payloads.parsePositions(Payloads.JSON.readTree(body), lines);
+                log.debug("ZTM API: {} readings of lines {} ({} bytes, attempt {})", readings.size(), lines, body.length(), i + 1);
+                return readings;
             } catch (Exception e) {
                 last = e;
                 log.warn("ZTM API attempt {}/{} failed: {}", i + 1, attempts, e.toString());
@@ -81,7 +83,9 @@ public final class LivePositionSource implements PositionSource {
     private Map<String, RtVehicle> fetchRt() {
         try {
             String body = http.get().uri(rtUrl).retrieve().body(String.class);
-            return Payloads.parseRt(Payloads.JSON.readTree(body));
+            var rt = Payloads.parseRt(Payloads.JSON.readTree(body));
+            log.debug("GTFS-RT: {} vehicles", rt.size());
+            return rt;
         } catch (Exception e) {
             log.warn("GTFS-RT fetch failed: {}", e.toString());
             return Map.of();

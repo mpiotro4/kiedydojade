@@ -4,9 +4,12 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
-/** A scheduled trip. Identity is the GTFS trip_id. */
-public record Trip(String tripId, String line, LocalDate serviceDate, String brigade, String directionId,
-                   String headsign, String variant, String shapeId, List<StopTime> stops) {
+/**
+ * A scheduled trip. Identity is the GTFS trip_id. {@code serviceId} is the feed's kind of day (e.g. a weekday, a
+ * Saturday, a Sunday or holiday timetable), which the calendar date alone does not tell.
+ */
+public record Trip(String tripId, String line, LocalDate serviceDate, String serviceId, String brigade,
+                   String directionId, String headsign, String variant, String shapeId, List<StopTime> stops) {
 
     public Instant start() {
         return stops.getFirst().dep();

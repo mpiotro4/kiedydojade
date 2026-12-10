@@ -21,15 +21,26 @@ final class Candidates {
      * waits at its first stop (terminus breaks can be longer than the pre-trip window).
      */
     static List<Trip> candidateTrips(List<Trip> trips, Reading r, Set<String> finished, TrackerSettings cfg) {
+        return candidateTrips(trips, r, finished, cfg, null);
+    }
+
+    /**
+     * As above; {@code current} is the trip the bus is already on: it stays a candidate longer after its last
+     * arrival ({@code stickyPostMin}), so a bus that is very late is not dropped from its own trip.
+     */
+    static List<Trip> candidateTrips(List<Trip> trips, Reading r, Set<String> finished, TrackerSettings cfg,
+                                     Trip current) {
         Duration pre = Times.minutes(cfg.preMin());
         Duration post = Times.minutes(cfg.postMin());
+        Duration stickyPost = Times.minutes(Math.max(cfg.postMin(), cfg.stickyPostMin()));
         List<Trip> cands = new ArrayList<>();
         Trip upcoming = null;
         for (Trip t : trips) {
             if (finished.contains(t.tripId())) {
                 continue;
             }
-            if (!t.start().minus(pre).isAfter(r.time()) && !r.time().isAfter(t.end().plus(post))) {
+            Duration after = t.equals(current) ? stickyPost : post;
+            if (!t.start().minus(pre).isAfter(r.time()) && !r.time().isAfter(t.end().plus(after))) {
                 cands.add(t);
             }
             if (upcoming == null && t.start().isAfter(r.time())) {

@@ -23,6 +23,8 @@ import pl.kiedydojade.domain.model.AgreementStats;
 import pl.kiedydojade.domain.model.FilterSettings;
 import pl.kiedydojade.domain.model.Observation;
 import pl.kiedydojade.domain.model.TrackerSettings;
+import pl.kiedydojade.domain.model.FleetBus;
+import pl.kiedydojade.domain.port.FleetHistory;
 import pl.kiedydojade.domain.port.ObservationStore;
 import pl.kiedydojade.domain.tracking.LiveTracking;
 import pl.kiedydojade.support.TestData;
@@ -55,6 +57,64 @@ class WebControllerTest {
             };
         }
 
+        /** Remembers the moment it was asked about; returns one bus, so the endpoint's JSON can be checked. */
+        static final java.util.List<Instant> ASKED = new java.util.ArrayList<>();
+
+        /** A model that predicts 5 minutes after the timetable for any stop, so the JSON shape can be checked. */
+        @Bean
+        pl.kiedydojade.domain.port.Forecaster forecaster() {
+            return new pl.kiedydojade.domain.port.Forecaster() {
+                @Override
+                public String version() {
+                    return "test-model";
+                }
+
+                @Override
+                public java.util.Optional<pl.kiedydojade.domain.model.Forecast> forecast(
+                        pl.kiedydojade.domain.model.TripSchedule trip, int stopSeq, Instant asOf) {
+                    var stop = trip.stops().stream().filter(s -> s.seq() == stopSeq).findFirst().orElseThrow();
+                    return java.util.Optional.of(new pl.kiedydojade.domain.model.Forecast(
+                            stop.scheduled().plusSeconds(300), stop.scheduled().plusSeconds(120),
+                            stop.scheduled().plusSeconds(900), version()));
+                }
+            };
+        }
+
+        @Bean
+        FleetHistory history() {
+            return new FleetHistory() {
+                private FleetBus bus(Instant at, String vehicle, Double delay) {
+                    return new FleetBus("134", "004", vehicle, 52.3, 21.0, at, "t1", "Olesin", "0", "confirmed", delay,
+                            "Żerań FSO 03", delay == null ? null : at.minusSeconds(60), delay == null ? null : at);
+                }
+
+                @Override
+                public List<FleetBus> recordedAt(Instant at) {
+                    ASKED.add(at);
+                    return List.of(bus(at, "1710", 2.5));
+                }
+
+                @Override
+                public java.util.Optional<pl.kiedydojade.domain.model.TripSchedule> tripAt(String tripId, Instant at) {
+                    if (!tripId.equals("t1")) {
+                        return java.util.Optional.empty();
+                    }
+                    var stop = new pl.kiedydojade.domain.model.TripSchedule.Stop(1, "Żerań FSO 03", false, 52.3, 21.0,
+                            at, at.plusSeconds(90), "dwell", 1.5);
+                    var later = new pl.kiedydojade.domain.model.TripSchedule.Stop(2, "Metro", true, 52.31, 21.01,
+                            at.plusSeconds(600), null, null, null);
+                    return java.util.Optional.of(new pl.kiedydojade.domain.model.TripSchedule("t1", "134", "Olesin", "0",
+                            "004", List.of(stop, later)));
+                }
+
+                @Override
+                public List<FleetBus> scheduledAt(Instant at) {
+                    ASKED.add(at);
+                    return List.of(bus(at, null, null));
+                }
+            };
+        }
+
         @Bean
         LiveTracking tracking(Clock clock, ObservationStore store) {
             var t = new LiveTracking(new GtfsTimetableSource(TestData.gtfs(), List.of("134")),
@@ -82,7 +142,78 @@ class WebControllerTest {
                 .andExpect(jsonPath("$.vehicles[0].dist_from_route_m").exists())
                 .andExpect(jsonPath("$.vehicles[0].rt_agrees").exists())
                 .andExpect(jsonPath("$.unmatched").isEmpty())
-                .andExpect(jsonPath("$.last_poll").exists());
+                .andExpect(jsonPath("$.last_poll").exists())
+                .andExpect(jsonPath("$.next_poll_in_s").isNumber());
+    }
+
+    @Test
+    void aPastMomentIsAnsweredFromRecordedPositions() throws Exception {
+        mvc.perform(get("/api/at").param("time", "2026-12-06T12:00")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.mode").value("recorded"))
+                .andExpect(jsonPath("$.at").value("2026-12-06 12:00:00"))   // no offset = Warsaw time
+                .andExpect(jsonPath("$.buses[0].vehicle").value("1710"))
+                .andExpect(jsonPath("$.buses[0].delay_min").value(2.5))
+                .andExpect(jsonPath("$.buses[0].last_stop").value("Żerań FSO 03"));
+        org.junit.jupiter.api.Assertions.assertEquals(Instant.parse("2026-12-06T11:00:00Z"),
+                Beans.ASKED.getLast());
+    }
+
+    @Test
+    void aFutureMomentIsTheScheduleAndSaysSo() throws Exception {
+        mvc.perform(get("/api/at").param("time", "2026-12-07T08:00:00+01:00")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.mode").value("schedule"))
+                .andExpect(jsonPath("$.note").value(org.hamcrest.Matchers.containsString("nie prognoza")))
+                .andExpect(jsonPath("$.buses[0].vehicle").doesNotExist())
+                .andExpect(jsonPath("$.buses[0].delay_min").doesNotExist());
+    }
+
+    @Test
+    void thePastCanAlsoBeShownAsTheSchedule() throws Exception {
+        mvc.perform(get("/api/at").param("time", "2026-12-06T12:00").param("source", "schedule"))
+                .andExpect(jsonPath("$.mode").value("schedule"));
+    }
+
+    @Test
+    void framesAreStepSecondsApartAndEachDecidesRecordedOrSchedule() throws Exception {
+        // the clock is 2026-12-06 11:42:30Z: the first frame is before it, the third (+90 s) after it
+        mvc.perform(get("/api/frames").param("time", "2026-12-06T12:41:00").param("step", "60").param("count", "3"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.step_s").value(60))
+                .andExpect(jsonPath("$.frames.length()").value(3))
+                .andExpect(jsonPath("$.frames[0].t").value(Instant.parse("2026-12-06T11:41:00Z").getEpochSecond()))
+                .andExpect(jsonPath("$.frames[1].t").value(Instant.parse("2026-12-06T11:42:00Z").getEpochSecond()))
+                .andExpect(jsonPath("$.frames[0].mode").value("recorded"))
+                .andExpect(jsonPath("$.frames[2].mode").value("schedule"))
+                .andExpect(jsonPath("$.frames[0].buses[0].vehicle").value("1710"));
+    }
+
+    @Test
+    void framesRejectAnAbsurdRequest() throws Exception {
+        mvc.perform(get("/api/frames").param("time", "2026-12-06T12:00").param("count", "5000"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void aStoredTripIsShownAsStopsWithWhatWasMeasured() throws Exception {
+        mvc.perform(get("/api/trip").param("trip_id", "t1").param("time", "2026-12-06T12:00"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.direction").value("Olesin"))
+                .andExpect(jsonPath("$.points.length()").value(2))
+                .andExpect(jsonPath("$.stops[0].delay_min").value(1.5))
+                .andExpect(jsonPath("$.stops[0].actual").value("12:01:30"))
+                .andExpect(jsonPath("$.stops[1].actual").doesNotExist())
+                .andExpect(jsonPath("$.stops[1].request_stop").value(true))
+                .andExpect(jsonPath("$.stops[0].forecast").doesNotExist())   // already passed: nothing to forecast
+                .andExpect(jsonPath("$.stops[1].forecast.model").value("test-model"))
+                .andExpect(jsonPath("$.stops[1].forecast.at").exists())
+                .andExpect(jsonPath("$.stops[1].forecast.p10").exists());
+        mvc.perform(get("/api/trip").param("trip_id", "nope").param("time", "2026-12-06T12:00"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void aBadTimeIsRejected() throws Exception {
+        mvc.perform(get("/api/at").param("time", "jutro")).andExpect(status().isBadRequest());
     }
 
     @Test

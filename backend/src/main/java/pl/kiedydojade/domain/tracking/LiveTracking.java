@@ -4,10 +4,15 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import pl.kiedydojade.domain.model.FilterSettings;
+import pl.kiedydojade.domain.model.FilterVerdict;
+import pl.kiedydojade.domain.model.MatchStatus;
+import pl.kiedydojade.domain.model.PollRecord;
 import pl.kiedydojade.domain.model.Observation;
 import pl.kiedydojade.domain.model.Passage;
 import pl.kiedydojade.domain.model.Poll;
@@ -50,6 +55,12 @@ public final class LiveTracking {
     private LocalDate day;
     private Instant lastPoll;
     private String lastError;
+    private final Deque<PollRecord> recentPolls = new ArrayDeque<>();   // newest first
+    private int failuresInARow;
+    private Instant lastSuccess;
+    private Instant timetableLoadedAt;
+
+    private static final int KEPT_POLLS = 200;
 
     public LiveTracking(TimetableSource timetables, PositionSource positions, ObservationStore store, Clock clock,
                         List<Window> hours, FilterSettings filterCfg, TrackerSettings trackerCfg) {
@@ -62,13 +73,17 @@ public final class LiveTracking {
         this.trackerCfg = trackerCfg;
     }
 
-    /** One round: load the day's timetable if needed, and inside the collection hours fetch, process and store. */
-    public void pollOnce() {
+    /**
+     * One round: load the day's timetable if needed, and inside the collection hours fetch, process and store.
+     * Returns how many readings were stored, or -1 when outside the collection hours (nothing fetched).
+     */
+    public int pollOnce() {
         Instant now = clock.instant();
         ensureTimetable(now);
         if (!collectingNow(now)) {
-            return;
+            return -1;
         }
+        long t0 = System.nanoTime();
         Poll poll = positions.fetch();
         List<Observation> observations;
         synchronized (lock) {
@@ -78,13 +93,58 @@ public final class LiveTracking {
         synchronized (lock) {
             lastPoll = poll.time();
             lastError = null;
+            lastSuccess = now;
+            failuresInARow = 0;
+            remember(summary(poll, observations, now, (System.nanoTime() - t0) / 1_000_000));
         }
+        return observations.size();
     }
 
     /** Remembers why the last poll failed (shown on the page). */
     public void recordError(String message) {
         synchronized (lock) {
-            lastError = Times.hms(clock.instant()) + " " + message;
+            Instant now = clock.instant();
+            lastError = Times.hms(now) + " " + message;
+            failuresInARow++;
+            remember(PollRecord.failed(now, message));
+        }
+    }
+
+    private void remember(PollRecord r) {
+        recentPolls.addFirst(r);
+        if (recentPolls.size() > KEPT_POLLS) {
+            recentPolls.removeLast();
+        }
+    }
+
+    private static PollRecord summary(Poll poll, List<Observation> obs, Instant at, long ms) {
+        int stale = 0, jumps = 0, matched = 0, unmatched = 0;
+        for (Observation o : obs) {
+            if (o.filter() == FilterVerdict.STALE) {
+                stale++;
+            } else if (o.filter() == FilterVerdict.GPS_JUMP) {
+                jumps++;
+            } else if (o.status() != null) {
+                if (o.status().status() == MatchStatus.UNMATCHED) {
+                    unmatched++;
+                } else {
+                    matched++;
+                }
+            }
+        }
+        int fetched = poll.readings().size();
+        return new PollRecord(at, true, fetched, obs.size(), fetched - obs.size(), stale, jumps, matched, unmatched,
+                poll.rt().size(), ms, null);
+    }
+
+    /** How the polling has been going, for the diagnostics page. */
+    public record PollHealth(List<PollRecord> recent, int failuresInARow, Instant lastSuccess, LocalDate timetableDay,
+                             Instant timetableLoadedAt, int timetableTrips) {}
+
+    public PollHealth health() {
+        synchronized (lock) {
+            return new PollHealth(List.copyOf(recentPolls), failuresInARow, lastSuccess, day, timetableLoadedAt,
+                    processor == null ? 0 : processor.timetable().trips().size());
         }
     }
 
@@ -115,6 +175,7 @@ public final class LiveTracking {
                 processor.setTimetable(tt);
             }
             day = d;
+            timetableLoadedAt = clock.instant();
         }
     }
 

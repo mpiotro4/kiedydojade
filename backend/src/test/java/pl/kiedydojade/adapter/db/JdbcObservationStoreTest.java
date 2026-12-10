@@ -96,6 +96,10 @@ class JdbcObservationStoreTest {
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM timetable_trips", Integer.class)).isEqualTo(today.size());
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM timetable_stop_times", Integer.class))
                 .isEqualTo(today.stream().mapToInt(t -> t.stops().size()).sum());
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM stop_passages WHERE match_status IS NULL", Long.class))
+                .isZero();   // every measurement says how sure the trip match was
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM timetable_trips WHERE service_id = ''", Integer.class))
+                .isZero();   // and every trip says which kind of day it belongs to
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*) FROM stop_passages p JOIN timetable_stop_times s
                   ON s.service_date = p.service_date AND s.trip_id = p.trip_id AND s.seq = p.seq
