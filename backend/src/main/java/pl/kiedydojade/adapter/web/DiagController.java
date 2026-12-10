@@ -84,7 +84,8 @@ class DiagController {
         try {
             var s = stats.read(Times.local(now).toLocalDate());
             db = new DiagJson.Db(iso(s.lastFetchedAt()), age(s.lastFetchedAt(), now), s.positionsLastHour(),
-                    s.vehiclesLastTenMin(), s.passagesToday(), s.timetableDays().stream().map(Object::toString).toList());
+                    s.vehiclesLastTenMin(), s.passagesToday(), s.timetableDays().stream().map(Object::toString).toList(),
+                    storage(s.storage()));
         } catch (RuntimeException e) {
             dbError = e.toString();
         }
@@ -104,6 +105,18 @@ class DiagController {
                                 @RequestParam(defaultValue = "200") int limit) {
         return logs.recent(level, Math.max(1, Math.min(limit, 1000))).stream()
                 .map(e -> new DiagJson.LogLine(e.at().toString(), e.level(), e.logger(), e.message())).toList();
+    }
+
+    private static DiagJson.Storage storage(StoreStats.Storage s) {
+        Double span = s.oldestPosition() == null ? null
+                : Duration.between(s.oldestPosition(), s.newestPosition()).toSeconds() / 86400.0;
+        long positionsBytes = s.tables().stream().filter(t -> t.name().equals("positions"))
+                .mapToLong(StoreStats.TableSize::totalBytes).sum();
+        Long growth = span == null || span < 1 ? null : Math.round(positionsBytes / span);
+        return new DiagJson.Storage(s.databaseBytes(), s.tables().stream().map(t -> new DiagJson.Table(t.name(), t.rows(),
+                t.totalBytes(), t.dataBytes())).toList(), iso(s.oldestPosition()), iso(s.newestPosition()),
+                span == null ? null : Math.round(span * 10) / 10.0, growth,
+                s.positionsPerDay().stream().map(d -> new DiagJson.DayCount(d.day().toString(), d.positions())).toList());
     }
 
     private DiagJson.Vehicle vehicle(VehicleView v, Instant lastPoll, Instant now) {

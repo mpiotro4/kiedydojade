@@ -41,6 +41,7 @@
   #logs { font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; border: 1px solid var(--line); border-radius: 6px; max-height: 420px; overflow: auto; }
   #logs div { padding: 1px 8px; border-bottom: 1px solid var(--row-line); white-space: pre-wrap; overflow-wrap: anywhere; }
   #logs .ERROR { color: var(--d6); } #logs .WARN { color: var(--d3); } #logs .DEBUG, #logs .TRACE { color: var(--muted); }
+  .bar { height: 8px; border-radius: 4px; background: var(--link); opacity: .55; min-width: 1px; }
   .empty { color: var(--muted); font-style: italic; padding: 6px 0; }
 </style>
 </head>
@@ -57,6 +58,13 @@
 <main>
   <div id="err"></div>
   <div class="cards" id="cards"></div>
+
+  <h2>Zapełnienie bazy <small id="ssum"></small></h2>
+  <div class="scroll"><table id="tables"><thead><tr>
+    <th>Tabela</th><th title="oszacowanie planera zapytań, może się spóźniać">Wierszy (~)</th><th>Dane</th><th>Z indeksami</th><th style="min-width:160px">Udział w bazie</th>
+  </tr></thead><tbody></tbody></table></div>
+  <div class="tools" style="margin-top:10px"><span class="muted">pozycje GPS według dnia (czas Warszawy), najnowsze u góry:</span></div>
+  <div class="scroll"><table id="perday"><thead><tr><th>Dzień</th><th>Pozycji</th><th style="min-width:200px"></th></tr></thead><tbody></tbody></table></div>
 
   <h2>Autobusy <small id="vsum"></small></h2>
   <div class="tools">
@@ -103,6 +111,8 @@ function ago(s) {
   if (s < 172800) return (s / 3600).toFixed(1) + ' h';
   return Math.round(s / 86400) + ' d';
 }
+const bytes = b => b == null ? '–' : b < 1024 ** 2 ? Math.round(b / 1024) + ' KB' : b < 1024 ** 3 ? (b / 1024 ** 2).toFixed(1) + ' MB' : (b / 1024 ** 3).toFixed(2) + ' GB';
+const num = n => n == null ? '–' : n.toLocaleString('pl-PL');
 const light = (cls, tip) => `<span class="light ${cls}" title="${esc(tip || '')}"></span>`;
 const row = (k, v) => `<dt>${esc(k)}</dt><dd>${v}</dd>`;
 let last = null;
@@ -132,7 +142,8 @@ function cards(d) {
     ${row('ostatni zapis pozycji', `${hms(d.db.last_fetched_at)} <span class="muted">(${ago(d.db.last_fetched_age_s)} temu)</span>`)}
     ${row('pozycji w ost. godzinie', d.db.positions_last_hour)}
     ${row('pojazdów w ost. 10 min', d.db.vehicles_last_ten_min)}
-    ${row('przejść przez przystanki dziś', d.db.passages_today)}`}
+    ${row('przejść przez przystanki dziś', d.db.passages_today)}
+    ${d.db.storage ? row('rozmiar bazy', bytes(d.db.storage.database_bytes)) : ''}`}
   </dl></div>
   <div class="card"><h3>${light(ttLight)} Rozkład</h3><dl>
     ${row('załadowany dzień', esc(d.timetable.day ?? '–'))}
@@ -164,6 +175,19 @@ function vehicles(d) {
     <td>${v.rt_agrees == null ? '<span class="muted">–</span>' : v.rt_agrees ? '✓' : '<span class="bad">✗</span>'}</td>
     <td class="wrap muted">${esc(v.reason ?? '')}</td></tr>`).join('')
     : `<tr><td colspan="11" class="empty">${d.vehicles.length ? 'nic do pokazania przy tym filtrze' : 'API jeszcze nie zwróciło żadnego pojazdu'}</td></tr>`;
+}
+
+function storage(d) {
+  const s = d.db && d.db.storage;
+  if (!s) { $('ssum').textContent = ''; $('tables').querySelector('tbody').innerHTML = `<tr><td colspan="5" class="empty">${d.db_error ? 'baza niedostępna' : 'brak danych'}</td></tr>`; $('perday').querySelector('tbody').innerHTML = ''; return; }
+  $('ssum').textContent = `baza ${bytes(s.database_bytes)}` + (s.span_days != null ? ` · dane z ${s.span_days} d` : '')
+    + (s.growth_bytes_per_day != null ? ` · przybywa ok. ${bytes(s.growth_bytes_per_day)}/dobę` : ' · za mało danych na tempo przyrostu');
+  $('tables').querySelector('tbody').innerHTML = s.tables.map(t => `<tr><td>${esc(t.name)}</td><td>${num(t.rows)}</td><td>${bytes(t.data_bytes)}</td><td>${bytes(t.total_bytes)}</td>
+    <td><div class="bar" style="width:${Math.max(1, Math.round(100 * t.total_bytes / Math.max(1, s.database_bytes)))}%"></div></td></tr>`).join('');
+  const top = Math.max(1, ...s.positions_per_day.map(x => x.positions));
+  $('perday').querySelector('tbody').innerHTML = s.positions_per_day.length ? s.positions_per_day.map(x => `<tr><td>${esc(x.day)}</td><td>${num(x.positions)}</td>
+    <td><div class="bar" style="width:${Math.max(1, Math.round(100 * x.positions / top))}%"></div></td></tr>`).join('')
+    : '<tr><td colspan="3" class="empty">brak pozycji z ostatnich dni</td></tr>';
 }
 
 function silent(d) {
@@ -199,7 +223,7 @@ async function load() {
     last = await r.json();
     $('err').textContent = '';
     $('cards').innerHTML = cards(last);
-    vehicles(last); silent(last); polls(last);
+    vehicles(last); silent(last); polls(last); storage(last);
     $('updated').textContent = 'odświeżono ' + hms(last.now);
     await loadLogs();
   } catch (e) {

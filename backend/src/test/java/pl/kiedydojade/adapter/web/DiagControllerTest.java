@@ -52,7 +52,12 @@ class DiagControllerTest {
         @Bean
         StoreStats stats() {
             return today -> new StoreStats.Stats(Instant.parse("2026-12-06T11:42:00Z"), 240, 4, 17,
-                    List.of(LocalDate.of(2026, 12, 6), LocalDate.of(2026, 12, 7)));
+                    List.of(LocalDate.of(2026, 12, 6), LocalDate.of(2026, 12, 7)),
+                    new StoreStats.Storage(500_000_000L, List.of(
+                            new StoreStats.TableSize("positions", 2_000_000, 400_000_000L, 300_000_000L),
+                            new StoreStats.TableSize("stop_passages", 5000, 1_000_000L, 800_000L)),
+                            Instant.parse("2026-12-01T00:00:00Z"), Instant.parse("2026-12-06T00:00:00Z"),
+                            List.of(new StoreStats.DayCount(LocalDate.of(2026, 12, 6), 17000))));
         }
 
         @Bean
@@ -92,7 +97,12 @@ class DiagControllerTest {
                 .andExpect(jsonPath("$.vehicles[0].presence").exists())
                 .andExpect(jsonPath("$.timetable.trips").isNumber())
                 .andExpect(jsonPath("$.db.positions_last_hour").value(240))
-                .andExpect(jsonPath("$.db.timetable_days.length()").value(2));
+                .andExpect(jsonPath("$.db.timetable_days.length()").value(2))
+                .andExpect(jsonPath("$.db.storage.database_bytes").value(500000000))
+                .andExpect(jsonPath("$.db.storage.tables[0].name").value("positions"))
+                .andExpect(jsonPath("$.db.storage.span_days").value(5.0))
+                .andExpect(jsonPath("$.db.storage.growth_bytes_per_day").value(80000000))
+                .andExpect(jsonPath("$.db.storage.positions_per_day[0].positions").value(17000));
     }
 
     @Test
