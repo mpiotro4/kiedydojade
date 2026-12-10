@@ -1,0 +1,29 @@
+name: Deploy
+
+# Push to the `prod` branch deploys to the VPS over SSH.
+# Secrets (Settings -> Secrets and variables -> Actions):
+#   DEPLOY_HOST      server address, e.g. 178.250.45.66
+#   DEPLOY_SSH_KEY   private half of a dedicated deploy key (see deploy/README.md)
+#   DEPLOY_KNOWN_HOSTS  the server's line from `ssh-keyscan -t ed25519 <host>` (pins the host key)
+on:
+  push:
+    branches: [prod]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Prepare SSH
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "${{ secrets.DEPLOY_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+      - name: Deploy
+        # The key is restricted on the server to /usr/local/bin/kiedy-deploy, so no command is sent.
+        run: ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes root@${{ secrets.DEPLOY_HOST }}
