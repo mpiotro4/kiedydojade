@@ -55,6 +55,8 @@ services:
       - app
     environment:
       DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+      AUTH_USER: ${AUTH_USER:?set AUTH_USER in .env}
+      AUTH_HASH: ${AUTH_HASH:?set AUTH_HASH in .env}
     ports:
       - "80:80"
       - "443:443"

@@ -1,5 +1,9 @@
-# Reverse proxy with automatic HTTPS. DOMAIN comes from .env (e.g. kiedydojade.example.pl).
+# Reverse proxy with automatic HTTPS and a password for the whole site (basic auth).
+# DOMAIN, AUTH_USER and AUTH_HASH come from .env; AUTH_HASH is the output of `caddy hash-password`.
 {$DOMAIN} {
 	encode zstd gzip
+	basic_auth {
+		{$AUTH_USER} {$AUTH_HASH}
+	}
 	reverse_proxy app:8134
 }
