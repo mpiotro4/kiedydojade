@@ -31,8 +31,16 @@ public final class DiagJson {
 
     public record Timetable(String day, int trips, String loadedAt) {}
 
+    public record Table(String name, long rows, long totalBytes, long dataBytes) {}
+
+    public record DayCount(String day, long positions) {}
+
+    /** {@code growthBytesPerDay}: the positions table's size over the days it spans (null with under a day of data). */
+    public record Storage(long databaseBytes, List<Table> tables, String oldestPosition, String newestPosition,
+                          Double spanDays, Long growthBytesPerDay, List<DayCount> positionsPerDay) {}
+
     public record Db(String lastFetchedAt, Long lastFetchedAgeS, long positionsLastHour, long vehiclesLastTenMin,
-                     long passagesToday, List<String> timetableDays) {}
+                     long passagesToday, List<String> timetableDays, Storage storage) {}
 
     public record Diag(String now, String startedAt, long uptimeS, Jvm jvm, Config config, Poll poll,
                        List<Vehicle> vehicles, List<Silent> silent, Timetable timetable, Db db, String dbError) {}

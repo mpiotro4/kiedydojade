@@ -12,7 +12,19 @@ public interface StoreStats {
      * {@code passagesToday}: stop passages of the day; {@code timetableDays}: service days with a saved timetable.
      */
     record Stats(Instant lastFetchedAt, long positionsLastHour, long vehiclesLastTenMin, long passagesToday,
-                 List<LocalDate> timetableDays) {}
+                 List<LocalDate> timetableDays, Storage storage) {}
+
+    /** One table: {@code rows} is the planner's estimate (cheap, may lag behind), sizes include indexes in {@code totalBytes}. */
+    record TableSize(String name, long rows, long totalBytes, long dataBytes) {}
+
+    record DayCount(LocalDate day, long positions) {}
+
+    /**
+     * How full the database is: whole-database size, per table, the span of the stored positions and how many came
+     * each of the latest days (local days, newest first).
+     */
+    record Storage(long databaseBytes, List<TableSize> tables, Instant oldestPosition, Instant newestPosition,
+                   List<DayCount> positionsPerDay) {}
 
     Stats read(LocalDate today);
 }
