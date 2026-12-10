@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiedy dojadę – diagnostyka</title>
+<link rel="icon" type="image/png" href="/static/favicon.png">
+<link rel="stylesheet" href="/static/theme.css">
+<style>
+  body { font: 14px/1.4 system-ui, sans-serif; margin: 0; color: var(--fg); background: var(--bg); }
+  header { padding: 6px 16px; display: flex; gap: 8px 16px; align-items: center; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+  header .logo { height: 64px; width: auto; display: block; }
+  header h1 { font-size: 18px; margin: 0; }
+  header .spacer { flex: 1; }
+  a { color: var(--link); }
+  main { padding: 10px 16px 40px; max-width: 1200px; }
+  h2 { font-size: 15px; margin: 22px 0 6px; }
+  h2 small { font-weight: 400; color: var(--soft); font-size: 12px; margin-left: 6px; }
+  #err { color: var(--d6); margin: 6px 0; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin-top: 10px; }
+  .card { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+  .card h3 { margin: 0 0 4px; font-size: 12px; color: var(--soft); text-transform: uppercase; letter-spacing: .04em; display: flex; align-items: center; gap: 6px; }
+  .card dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 1px 10px; font-size: 13px; }
+  .card dt { color: var(--soft); }
+  .card dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .light { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--unk); }
+  .light.ok { background: var(--ok); } .light.warn { background: var(--d3); } .light.bad { background: var(--d6); }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 3px 9px; border-bottom: 1px solid var(--row-line); white-space: nowrap; }
+  th { font-size: 12px; color: var(--soft); font-weight: 600; position: sticky; top: 0; background: var(--bg); }
+  td.wrap { white-space: normal; min-width: 14em; }
+  .pill { display: inline-block; padding: 0 8px; border-radius: 9px; font-size: 12px; border: 1px solid var(--line); }
+  .pill.online { color: var(--ok); border-color: var(--ok); }
+  .pill.stale_gps { color: var(--d3); border-color: var(--d3); }
+  .pill.missing { color: var(--d6); border-color: var(--d6); }
+  .muted { color: var(--muted); }
+  .bad { color: var(--d6); }
+  .tools { display: flex; gap: 8px 14px; flex-wrap: wrap; align-items: center; margin: 4px 0 8px; font-size: 13px; }
+  .tools select, .tools input, .tools button { font: inherit; font-size: 13px; padding: 2px 6px; color: var(--fg); }
+  #logs { font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; border: 1px solid var(--line); border-radius: 6px; max-height: 420px; overflow: auto; }
+  #logs div { padding: 1px 8px; border-bottom: 1px solid var(--row-line); white-space: pre-wrap; overflow-wrap: anywhere; }
+  #logs .ERROR { color: var(--d6); } #logs .WARN { color: var(--d3); } #logs .DEBUG, #logs .TRACE { color: var(--muted); }
+  .empty { color: var(--muted); font-style: italic; padding: 6px 0; }
+</style>
+</head>
+<body>
+<header>
+  <img class="logo" src="/static/logo.png" alt="Kiedy dojadę?" width="62" height="64">
+  <h1>Diagnostyka</h1>
+  <a href="/">← mapa na żywo</a>
+  <a href="/rozklad">rozkład jazdy</a>
+  <span class="spacer"></span>
+  <span class="muted" id="updated"></span>
+  <label><input type="checkbox" id="auto" checked> odświeżaj co 5 s</label>
+</header>
+<main>
+  <div id="err"></div>
+  <div class="cards" id="cards"></div>
+
+  <h2>Autobusy <small id="vsum"></small></h2>
+  <div class="tools">
+    <label>pokaż <select id="vfilter">
+      <option value="all">wszystkie od startu aplikacji</option>
+      <option value="online">tylko online</option>
+      <option value="problem" selected>tylko z problemem (brak w API / stary GPS / niedopasowane)</option>
+    </select></label>
+  </div>
+  <div class="scroll"><table id="vehicles"><thead><tr>
+    <th>Pojazd</th><th>Linia</th><th>Brygada</th><th>API</th><th>GPS sprzed</th><th>Widziany sprzed</th><th>Dopasowanie</th><th>Kierunek kursu</th><th>Opóźn.</th><th title="czy GTFS-RT zgadza się z naszym kursem">RT</th><th>Powód</th>
+  </tr></thead><tbody></tbody></table></div>
+
+  <h2>Kursy, które powinny jechać, a brygada milczy <small>wg rozkładu, bez pojazdu w ostatnim odpytaniu</small></h2>
+  <div class="scroll"><table id="silent"><thead><tr>
+    <th>Linia</th><th>Brygada</th><th>Kurs</th><th>Kierunek</th><th>Od</th><th>Do</th><th>Ostatni pojazd</th><th>Widziany sprzed</th>
+  </tr></thead><tbody></tbody></table></div>
+
+  <h2>Ostatnie odpytania <small>najnowsze u góry</small></h2>
+  <div class="scroll"><table id="polls"><thead><tr>
+    <th>Czas</th><th>Wynik</th><th title="odczyty zwrócone przez API">Z API</th><th title="zapisane (bez duplikatów)">Zapisane</th><th>Duplikaty</th><th>Stare</th><th>Skoki GPS</th><th>Dopasowane</th><th>Niedop.</th><th>GTFS-RT</th><th>Czas</th><th>Błąd</th>
+  </tr></thead><tbody></tbody></table></div>
+
+  <h2>Logi aplikacji <small>ostatnie linie z pamięci (po restarcie puste)</small></h2>
+  <div class="tools">
+    <label>poziom <select id="level"><option>ERROR</option><option>WARN</option><option selected>INFO</option><option>DEBUG</option></select></label>
+    <label>szukaj <input id="grep" placeholder="tekst"></label>
+    <span class="muted" id="lsum"></span>
+  </div>
+  <div id="logs"></div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const warsawFmt = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+const warsawDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw', year: 'numeric', month: '2-digit', day: '2-digit' });
+const hms = iso => iso ? warsawFmt.format(new Date(iso)) : '–';
+const dhms = iso => iso ? warsawDay.format(new Date(iso)) + ' ' + hms(iso) : '–';
+function ago(s) {
+  if (s == null) return '–';
+  if (s < 90) return s + ' s';
+  if (s < 5400) return Math.round(s / 60) + ' min';
+  if (s < 172800) return (s / 3600).toFixed(1) + ' h';
+  return Math.round(s / 86400) + ' d';
+}
+const light = (cls, tip) => `<span class="light ${cls}" title="${esc(tip || '')}"></span>`;
+const row = (k, v) => `<dt>${esc(k)}</dt><dd>${v}</dd>`;
+let last = null;
+
+function cards(d) {
+  const p = d.poll, interval = p.expected_interval_s;
+  const pollLight = p.consecutive_failures > 0 ? 'bad' : p.last_poll_age_s == null ? 'warn' : p.last_poll_age_s > interval * 3 ? 'bad' : p.last_poll_age_s > interval * 1.5 ? 'warn' : 'ok';
+  const online = d.vehicles.filter(v => v.presence === 'online').length;
+  const dbLight = d.db_error ? 'bad' : !d.db || d.db.last_fetched_age_s == null ? 'warn' : d.db.last_fetched_age_s > interval * 4 ? 'bad' : 'ok';
+  const ttLight = d.timetable.trips > 0 ? 'ok' : 'bad';
+  const c = d.config;
+  return `
+  <div class="card"><h3>${light(pollLight)} Odpytywanie API</h3><dl>
+    ${row('ostatnie odpytanie', `${hms(p.last_poll)} <span class="muted">(${ago(p.last_poll_age_s)} temu)</span>`)}
+    ${row('ostatni sukces', `${hms(p.last_success)} <span class="muted">(${ago(p.last_success_age_s)} temu)</span>`)}
+    ${row('porażki z rzędu', p.consecutive_failures ? `<span class="bad">${p.consecutive_failures}</span>` : '0')}
+    ${row('ostatni błąd', p.last_error ? `<span class="bad">${esc(p.last_error)}</span>` : '–')}
+  </dl></div>
+  <div class="card"><h3>${light(online ? 'ok' : 'warn')} Autobusy</h3><dl>
+    ${row('online teraz', `${online} z ${d.vehicles.length} widzianych`)}
+    ${row('linie', esc(c.lines.join(', ')))}
+    ${row('co ile odpytujemy', c.poll_interval_s + ' s')}
+    ${row('godziny zbierania', c.collection_hours.length ? esc(c.collection_hours.join(', ')) : 'całą dobę')}
+  </dl></div>
+  <div class="card"><h3>${light(dbLight)} Baza danych</h3><dl>
+    ${d.db_error ? row('błąd', `<span class="bad">${esc(d.db_error)}</span>`) : `
+    ${row('ostatni zapis pozycji', `${hms(d.db.last_fetched_at)} <span class="muted">(${ago(d.db.last_fetched_age_s)} temu)</span>`)}
+    ${row('pozycji w ost. godzinie', d.db.positions_last_hour)}
+    ${row('pojazdów w ost. 10 min', d.db.vehicles_last_ten_min)}
+    ${row('przejść przez przystanki dziś', d.db.passages_today)}`}
+  </dl></div>
+  <div class="card"><h3>${light(ttLight)} Rozkład</h3><dl>
+    ${row('załadowany dzień', esc(d.timetable.day ?? '–'))}
+    ${row('kursów w pamięci', d.timetable.trips)}
+    ${row('załadowany o', dhms(d.timetable.loaded_at))}
+    ${d.db ? row('zapisane dni w bazie', d.db.timetable_days.length ? esc(d.db.timetable_days[0].slice(5)) + ' … ' + esc(d.db.timetable_days.at(-1).slice(5)) + ` (${d.db.timetable_days.length})` : '<span class="bad">brak</span>') : ''}
+  </dl></div>
+  <div class="card"><h3>${light('ok')} Aplikacja</h3><dl>
+    ${row('działa od', `${dhms(d.started_at)} <span class="muted">(${ago(d.uptime_s)})</span>`)}
+    ${row('pamięć JVM', `${d.jvm.used_mb} / ${d.jvm.max_mb} MB`)}
+    ${row('wątki', d.jvm.threads)}
+    ${row('wersja dopasowania', d.config.matcher_version)}
+  </dl></div>`;
+}
+
+const presenceLabel = { online: 'online', stale_gps: 'stary GPS', missing: 'brak w API' };
+const isProblem = v => v.presence !== 'online' || v.match_status === 'unmatched' || v.rt_agrees === false;
+function vehicles(d) {
+  const f = $('vfilter').value;
+  const list = d.vehicles.filter(v => f === 'all' || (f === 'online' ? v.presence === 'online' : isProblem(v)));
+  const c = k => d.vehicles.filter(v => v.presence === k).length;
+  $('vsum').textContent = `online ${c('online')} · stary GPS ${c('stale_gps')} · brak w API ${c('missing')}`;
+  $('vehicles').querySelector('tbody').innerHTML = list.length ? list.map(v => `<tr>
+    <td>${esc(v.vehicle)}</td><td>${esc(v.line)}</td><td>${esc(v.brigade)}</td>
+    <td><span class="pill ${v.presence}">${presenceLabel[v.presence]}</span></td>
+    <td class="${v.gps_age_s > 120 ? 'bad' : ''}">${ago(v.gps_age_s)}</td><td>${ago(v.seen_age_s)}</td>
+    <td>${esc(v.match_status ?? '–')}</td><td>${esc(v.headsign ?? '')}</td>
+    <td>${v.delay_min == null ? '' : (v.delay_min > 0 ? '+' : '') + v.delay_min}</td>
+    <td>${v.rt_agrees == null ? '<span class="muted">–</span>' : v.rt_agrees ? '✓' : '<span class="bad">✗</span>'}</td>
+    <td class="wrap muted">${esc(v.reason ?? '')}</td></tr>`).join('')
+    : `<tr><td colspan="11" class="empty">${d.vehicles.length ? 'nic do pokazania przy tym filtrze' : 'API jeszcze nie zwróciło żadnego pojazdu'}</td></tr>`;
+}
+
+function silent(d) {
+  $('silent').querySelector('tbody').innerHTML = d.silent.length ? d.silent.map(s => `<tr>
+    <td>${esc(s.line)}</td><td>${esc(s.brigade)}</td><td class="muted">${esc(s.trip_id.split(':').slice(3).join(':'))}</td><td>${esc(s.headsign)}</td>
+    <td>${esc(s.from)}</td><td>${esc(s.to)}</td><td>${esc(s.last_vehicle ?? 'nigdy nie widziany')}</td><td>${ago(s.last_seen_age_s)}</td></tr>`).join('')
+    : '<tr><td colspan="8" class="empty">każdy kurs w trakcie ma pojazd w ostatnim odpytaniu</td></tr>';
+}
+
+function polls(d) {
+  $('polls').querySelector('tbody').innerHTML = d.poll.recent.length ? d.poll.recent.map(r => `<tr>
+    <td>${hms(r.at)}</td><td>${r.ok ? 'ok' : '<span class="bad">błąd</span>'}</td>
+    <td>${r.fetched}</td><td>${r.stored}</td><td>${r.duplicates}</td><td>${r.stale}</td><td>${r.gps_jumps}</td>
+    <td>${r.matched}</td><td>${r.unmatched}</td><td>${r.rt_vehicles}</td><td>${r.ms} ms</td>
+    <td class="wrap bad">${esc(r.error ?? '')}</td></tr>`).join('')
+    : '<tr><td colspan="12" class="empty">jeszcze żadnego odpytania od startu</td></tr>';
+}
+
+async function loadLogs() {
+  const r = await fetch(`/api/diag/logs?level=${$('level').value}&limit=300`);
+  if (!r.ok) return;
+  const q = $('grep').value.trim().toLowerCase();
+  const lines = (await r.json()).filter(l => !q || (l.message + l.logger).toLowerCase().includes(q));
+  $('lsum').textContent = `${lines.length} linii`;
+  $('logs').innerHTML = lines.map(l => `<div class="${l.level}">${hms(l.at)} ${esc(l.level.padEnd(5))} ${esc(l.logger)}: ${esc(l.message)}</div>`).join('')
+    || '<div class="muted">brak linii o tym poziomie</div>';
+}
+
+async function load() {
+  try {
+    const r = await fetch('/api/diag');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    last = await r.json();
+    $('err').textContent = '';
+    $('cards').innerHTML = cards(last);
+    vehicles(last); silent(last); polls(last);
+    $('updated').textContent = 'odświeżono ' + hms(last.now);
+    await loadLogs();
+  } catch (e) {
+    $('err').textContent = 'nie można pobrać diagnostyki (czy aplikacja działa?): ' + e;
+  }
+}
+$('vfilter').onchange = () => last && vehicles(last);
+$('level').onchange = loadLogs;
+$('grep').oninput = loadLogs;
+load();
+setInterval(() => { if ($('auto').checked && !document.hidden) load(); }, 5000);
+</script>
+</body>
+</html>
