@@ -20,7 +20,7 @@ import pl.kiedydojade.domain.model.VehicleView;
  */
 public final class Processor {
     /** Bump when the matching logic changes in a way that can change results; stored with every observation. */
-    public static final int MATCHER_VERSION = 2;   // 2: the trip a bus is on stays matched up to sticky-post-min after its end
+    public static final int MATCHER_VERSION = 3;   // 2: the trip a bus is on stays matched up to sticky-post-min after its end; 3: moving back on the only trip no longer closes it
 
     private Timetable timetable;
     private final TrackerSettings trackerCfg;
