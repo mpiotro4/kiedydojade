@@ -12,9 +12,9 @@ One-time setup:
 5. GitHub repo secrets: `DEPLOY_HOST`, `DEPLOY_SSH_KEY` (contents of `gh-deploy`), `DEPLOY_KNOWN_HOSTS` (output of `ssh-keyscan -t ed25519 <host>`).
 6. Delete the local `gh-deploy` files afterwards.
 
-## Site password
+## Diagnostics password
 
-The whole site sits behind basic auth in Caddy. On the server:
+Only `/diagnostyka` and `/api/diag*` sit behind basic auth in Caddy; the rest of the site is public. On the server:
 
 1. `docker run --rm caddy:2 caddy hash-password` (type the password, copy the `$2a$...` line)
 2. In `.env`: `AUTH_USER=<login>` and `AUTH_HASH='<hash>'` (single quotes)
