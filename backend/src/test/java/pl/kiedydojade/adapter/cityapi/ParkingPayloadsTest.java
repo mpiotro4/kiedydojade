@@ -32,7 +32,18 @@ class ParkingPayloadsTest {
     }
 
     @Test
-    void parsesTheParkingsLayoutOfTheCityEndpoint() throws Exception {
+    void parsesTheCarParksLayoutTheCityEndpointReallyReturns() throws Exception {
+        var spots = ParkingPayloads.parse(Payloads.JSON.readTree("""
+                {"Status":1,"Timestamp":"2026-12-11T22:39:05","carParks":[{"name":"Parking na Pl. Żelaznej Bramy",
+                "latitude":"52.239560","longitude":"21.001779","total_places":[{"level":"0","standard":47,"disabled":0,"electric":0}],
+                "free_places_total":{"public":34,"disabled":0,"electric":0}}]}"""));
+        assertThat(spots).hasSize(1);
+        assertThat(spots.getFirst().free()).isEqualTo(34);
+        assertThat(spots.getFirst().capacity()).isEqualTo(47);
+    }
+
+    @Test
+    void parsesTheParkingsLayoutOfTheCityEndpoint()throws Exception {
         var spots = ParkingPayloads.parse(Payloads.JSON.readTree("""
                 {"Parkings":[{"name":"Parking na Pl. Żelaznej Bramy","latitude":"52.239560","longitude":"21.001779",
                 "tariffs":[{"VehicleType":"Motor"}],"total_places":[{"level":"0","standard":47,"disabled":0,"electric":0}],

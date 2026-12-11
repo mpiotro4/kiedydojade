@@ -26,8 +26,17 @@ final class ParkingPayloads {
     private static final Pattern LON = Pattern.compile("^lon|^lng|dlugosc|longitude|wsp_x|^x$");
 
     static List<ParkingSpot> parse(JsonNode payload) {
-        JsonNode parkings = payload.path("Parkings").isArray() ? payload.get("Parkings")
-                : payload.path("result").path("Parkings").isArray() ? payload.get("result").get("Parkings") : null;
+        JsonNode parkings = null;
+        for (String key : new String[] {"carParks", "Parkings"}) {
+            if (payload.path(key).isArray()) {
+                parkings = payload.get(key);
+            } else if (payload.path("result").path(key).isArray()) {
+                parkings = payload.get("result").get(key);
+            }
+            if (parkings != null) {
+                break;
+            }
+        }
         return parkings != null ? parseParkings(parkings) : parseGeneric(payload);
     }
 
