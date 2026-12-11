@@ -1,0 +1,34 @@
+.page-header .meta { color: var(--soft); }
+.page-header .err:empty, .page-header .meta:empty { display: none; }
+
+/* live view only: real positions or where the timetable says the buses are right now */
+.seg { display: inline-flex; }
+.seg button { font: inherit; font-size: 12px; padding: 2px 9px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; }
+.seg button:first-child { border-radius: 6px 0 0 6px; }
+.seg button:last-child { border-radius: 0 6px 6px 0; border-left: 0; }
+.seg button.on { background: var(--soft); color: var(--bg); border-color: var(--soft); }
+
+/* which lines are drawn: one toggle per collected line */
+.linepick { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.linepick button { font: inherit; font-size: 12px; font-weight: 600; padding: 2px 9px; border: 1px solid var(--line);
+                   border-radius: 6px; background: var(--bg); color: var(--soft); cursor: pointer; }
+.linepick button.on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.linepick button.all { font-weight: 400; }
+
+.timebar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.timebar input, .timebar select, .timebar button { font: inherit; padding: 3px 8px; }
+.timebar button.on { background: var(--link); color: #fff; border-color: var(--link); }
+.timebar input[type=range] { vertical-align: middle; width: 110px; padding: 0; }
+.timebar .mode { font-weight: 600; padding: 2px 8px; border-radius: 10px; background: var(--hover); }
+.timebar .mode:empty { display: none; }
+
+.note { padding: 4px 16px; color: var(--soft); min-height: 1.4em; }
+.live-map { height: 62vh; min-height: 320px; }
+.legend { gap: 12px; padding: 8px 16px; }
+.swatch { display: inline-block; width: 22px; height: 6px; border-radius: 3px; margin-right: 5px; vertical-align: 2px; }
+
+main { padding: 0 16px 24px; }
+tr.row { cursor: pointer; }
+tr.row:hover { background: var(--hover); }
+.tent { font-style: italic; }
+.detail { margin-top: 10px; }

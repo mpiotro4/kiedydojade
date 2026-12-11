@@ -19,3 +19,7 @@ __pycache__/
 # java
 backend/target/
 *.class
+
+# frontend (dist/ is built by Maven or `npm run build`)
+frontend/node_modules/
+frontend/dist/

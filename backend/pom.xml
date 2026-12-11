@@ -71,9 +71,9 @@
       <resource>
         <directory>src/main/resources</directory>
       </resource>
-      <!-- the monorepo's frontend/ is served from the jar as /static/** -->
+      <!-- the monorepo's frontend/ is built (frontend-maven-plugin below) and served from the jar as /static/** -->
       <resource>
-        <directory>../frontend</directory>
+        <directory>../frontend/dist</directory>
         <targetPath>static</targetPath>
       </resource>
       <!-- Flyway migrations live in the monorepo's db/ -->
@@ -83,6 +83,40 @@
       </resource>
     </resources>
     <plugins>
+      <!--
+        Builds ../frontend (Vite) into ../frontend/dist before the resources are copied, with its own Node in target/,
+        so ./mvnw needs nothing else installed. Skip it with -Dskip.installnodenpm -Dskip.npm when dist/ is fresh
+        (e.g. while `npm run dev` serves the pages).
+      -->
+      <plugin>
+        <groupId>com.github.eirslett</groupId>
+        <artifactId>frontend-maven-plugin</artifactId>
+        <version>1.15.1</version>
+        <configuration>
+          <workingDirectory>../frontend</workingDirectory>
+          <installDirectory>${project.build.directory}</installDirectory>
+          <nodeVersion>v26.15.0</nodeVersion>
+        </configuration>
+        <executions>
+          <execution>
+            <id>install-node-and-npm</id>
+            <goals><goal>install-node-and-npm</goal></goals>
+            <phase>generate-resources</phase>
+          </execution>
+          <execution>
+            <id>npm-ci</id>
+            <goals><goal>npm</goal></goals>
+            <phase>generate-resources</phase>
+            <configuration><arguments>ci --no-audit --no-fund</arguments></configuration>
+          </execution>
+          <execution>
+            <id>npm-build</id>
+            <goals><goal>npm</goal></goals>
+            <phase>generate-resources</phase>
+            <configuration><arguments>run build</arguments></configuration>
+          </execution>
+        </executions>
+      </plugin>
       <plugin>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-maven-plugin</artifactId>

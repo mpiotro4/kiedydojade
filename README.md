@@ -10,7 +10,7 @@ Backend: Spring Boot (Java 25) + PostgreSQL/PostGIS. Monorepo:
 | Katalog | Co |
 |---|---|
 | `backend/` | aplikacja Spring Boot (Maven, `./mvnw`) |
-| `frontend/` | strony (Leaflet), serwowane przez backend jako `/static/**` |
+| `frontend/` | strony: Vite + TypeScript + Preact, mapa Leaflet; budowane przez Maven do `frontend/dist` i serwowane przez backend jako `/static/**` |
 | `db/migration/` | migracje Flyway (SQL) |
 | `testdata/` | nagrane odpowiedzi API, wycinek GTFS linii 134, wyniki wzorcowe (`expected/`) |
 | `analysis/` | miejsce na późniejszą analizę danych (Python) |
@@ -21,6 +21,20 @@ cp .env.example .env              # wpisz ZTM_API_KEY (i opcjonalnie CARTO_API_K
 docker compose up -d db           # PostgreSQL + PostGIS
 cd backend && ./mvnw spring-boot:run
 ```
+
+### Frontend
+
+`./mvnw package` / `spring-boot:run` same budują stronę (frontend-maven-plugin instaluje własnego Node w `backend/target`).
+Przy pracy nad stronami wygodniej uruchomić serwer Vite z odświeżaniem na żywo (backend musi działać na 8134):
+
+```bash
+cd frontend && npm install && npm run dev   # http://localhost:5173/ – te same adresy stron, /api idzie do backendu
+```
+
+Układ: `src/shared/` (typy JSON z backendu, formatowanie, kolory opóźnień, nagłówek i wspólne komponenty, `theme.css`),
+`src/map/` (mapa i warstwa autobusów), `src/pages/<strona>/` (każda strona osobno). Typy w `src/shared/types.ts`
+odpowiadają rekordom `WebJson`, `ScheduleJson`, `DiagJson` – przy zmianie JSON-a zmień oba. `npm run typecheck` sprawdza typy.
+Pominięcie budowania strony w Mavenie: `-Dskip.installnodenpm -Dskip.npm`.
 
 ### Kolektor non stop (Docker)
 

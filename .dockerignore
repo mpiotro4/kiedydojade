@@ -8,3 +8,5 @@ analysis
 testdata
 backend/target
 *.png
+frontend/node_modules
+frontend/dist

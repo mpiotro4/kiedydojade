@@ -3,66 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Zgodność z GTFS-RT</title>
-<link rel="icon" type="image/png" href="/static/favicon.png">
-<link rel="stylesheet" href="/static/theme.css">
-<style>
-  body { font: 14px/1.45 system-ui, sans-serif; margin: 0; padding: 12px 16px 24px; color: var(--fg); background: var(--bg); }
-  h1 { font-size: 18px; margin: 0 0 4px; } h2 { font-size: 15px; margin: 20px 0 6px; }
-  .big { font-size: 28px; font-weight: 700; }
-  .tiles { display: flex; gap: 24px; flex-wrap: wrap; margin-top: 10px; }
-  .muted { color: var(--muted); }
-  .scroll { overflow-x: auto; }
-  table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
-  th, td { text-align: left; padding: 5px 10px; border-bottom: 1px solid var(--row-line); white-space: nowrap; }
-  th { font-weight: 600; color: var(--soft); font-size: 12px; }
-  a { color: var(--link); }
-  .top { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
-  .top img { height: 56px; width: auto; }
-</style>
+<title>Kiedy dojadę – zgodność z GTFS-RT</title>
+<link rel="icon" type="image/png" href="/favicon.png">
 </head>
 <body>
-<div class="top"><a href="/"><img src="/static/logo.png" alt="Kiedy dojadę?" width="54" height="56"></a>
-<h1>Zgodność naszego dopasowania z GTFS-RT</h1></div>
-<div class="muted">Pozycje, które przeszły filtry. GTFS-RT (mkuran.pl) służy tylko do porównania. <a href="/">← na żywo</a></div>
-<div id="out">ładowanie…</div>
-<script>
-const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const pct = (a, b) => b ? (100 * a / b).toFixed(1) + '%' : '–';
-const loc = t => t ? new Date(t).toLocaleString('pl-PL', { timeZone: 'Europe/Warsaw' }) : '–';
-async function load() {
-  const d = await (await fetch('/api/agreement')).json();
-  const c = d.counts;
-  document.getElementById('out').innerHTML = `
-    <div class="tiles">
-      <div><div class="big">${pct(c.agree, c.both)}</div><div class="muted">zgodność (${c.agree} / ${c.both} pozycji z oboma dopasowaniami)</div></div>
-      <div><div class="big">${c.disagree ?? 0}</div><div class="muted">niezgodnych pozycji</div></div>
-      <div><div class="big">${c.total}</div><div class="muted">pozycji od ${loc(c.first)} do ${loc(c.last)}</div></div>
-    </div>
-    <h2>Pokrycie</h2>
-    <table><tbody>
-      <tr><td>oba dopasowane</td><td>${c.both ?? 0}</td></tr>
-      <tr><td>tylko my</td><td>${c.only_ours ?? 0}</td></tr>
-      <tr><td>tylko GTFS-RT</td><td>${c.only_rt ?? 0}</td></tr>
-      <tr><td>żadne</td><td>${c.neither ?? 0}</td></tr>
-    </tbody></table>
-    <h2>Według statusu naszego dopasowania</h2>
-    <table><thead><tr><th>status</th><th>pozycji</th><th>z GTFS-RT</th><th>zgodnych</th><th>zgodność</th></tr></thead><tbody>
-      ${d.by_status.map(r => `<tr><td>${esc(r.match_status)}</td><td>${r.n}</td><td>${r.with_rt}</td><td>${r.agree ?? 0}</td><td>${pct(r.agree, r.with_rt)}</td></tr>`).join('')}
-    </tbody></table>
-    <h2>Przykłady niezgodności</h2>
-    <div class="scroll"><table><thead><tr><th>pojazd</th><th>bryg.</th><th>od</th><th>do</th><th>pozycji</th><th>nasz kurs</th><th>GTFS-RT kurs</th><th>nasz status</th></tr></thead><tbody>
-      ${d.mismatches.map(m => `<tr><td>${esc(m.vehicle)}</td><td>${esc(m.brigade)}</td><td>${loc(m.from_time)}</td><td>${loc(m.to_time)}</td><td>${m.n}</td>
-        <td>${esc(m.our_trip_id)}</td><td>${esc(m.rt_trip_id)}</td><td>${esc(m.match_status)}</td></tr>`).join('')
-        || '<tr><td colspan="8" class="muted">brak</td></tr>'}
-    </tbody></table></div>
-    <h2>Powody braku naszego dopasowania</h2>
-    <table><tbody>${d.unmatched_reasons.map(r => `<tr><td>${esc(r.match_reason)}</td><td>${r.n}</td></tr>`).join('')
-      || '<tr><td class="muted">brak</td></tr>'}</tbody></table>
-    <h2>Filtry odczytów</h2>
-    <table><tbody>${d.filter_counts.map(r => `<tr><td>${esc(r.filter_status)}</td><td>${r.n}</td></tr>`).join('')}</tbody></table>`;
-}
-load(); setInterval(load, 30000);
-</script>
+<div id="app"></div>
+<script type="module" src="/src/pages/agreement/main.tsx"></script>
 </body>
 </html>
