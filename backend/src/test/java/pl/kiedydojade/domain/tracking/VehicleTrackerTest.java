@@ -156,6 +156,8 @@ class VehicleTrackerTest {
                 .contains("nie ma kursów");
         var late = new Reading("V", "134", "1", T0.plus(Duration.ofHours(3)), ll[0], ll[1]);
         assertThat(new VehicleTracker(CFG).update(late, route.tt()).status()).isEqualTo(MatchStatus.UNMATCHED);
+        // the reason shows which hours the loaded timetable has for the brigade, so a stale or wrong day is obvious
+        assertThat(new VehicleTracker(CFG).update(late, route.tt()).reason()).contains("rozkład tej brygady").contains("kursów");
     }
 
     @Test

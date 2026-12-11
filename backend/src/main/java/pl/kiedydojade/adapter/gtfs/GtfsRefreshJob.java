@@ -52,6 +52,19 @@ class GtfsRefreshJob {
         }
     }
 
+    /**
+     * Self-healing: if the timetable in use has no trips of today (the feed is stale or the night's refresh failed), every
+     * half hour fetch the feed again until it has them.
+     */
+    @Scheduled(initialDelay = 120_000, fixedDelay = 1_800_000)
+    void healStaleTimetable() {
+        if (tracking.hasTimetableForToday()) {
+            return;
+        }
+        log.warn("The timetable in use has no trips of today: fetching the GTFS feed again");
+        refresh();
+    }
+
     @Scheduled(cron = "${kiedy.gtfs-refresh-cron}", zone = "Europe/Warsaw")
     void refresh() {
         log.info("Nightly GTFS refresh started");

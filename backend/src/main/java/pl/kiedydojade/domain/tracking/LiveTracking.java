@@ -137,14 +137,24 @@ public final class LiveTracking {
                 poll.rt().size(), ms, null);
     }
 
+    /** Whether the loaded timetable has trips of today's service day (a stale feed has only earlier days). */
+    public boolean hasTimetableForToday() {
+        LocalDate today = Times.local(clock.instant()).toLocalDate();
+        synchronized (lock) {
+            return processor != null && processor.timetable().trips().stream().anyMatch(t -> t.serviceDate().equals(today));
+        }
+    }
+
     /** How the polling has been going, for the diagnostics page. */
     public record PollHealth(List<PollRecord> recent, int failuresInARow, Instant lastSuccess, LocalDate timetableDay,
-                             Instant timetableLoadedAt, int timetableTrips) {}
+                             Instant timetableLoadedAt, int timetableTrips, List<LocalDate> timetableDates) {}
 
     public PollHealth health() {
         synchronized (lock) {
             return new PollHealth(List.copyOf(recentPolls), failuresInARow, lastSuccess, day, timetableLoadedAt,
-                    processor == null ? 0 : processor.timetable().trips().size());
+                    processor == null ? 0 : processor.timetable().trips().size(),
+                    processor == null ? List.of() : processor.timetable().trips().stream().map(Trip::serviceDate).distinct()
+                            .sorted().toList());
         }
     }
 

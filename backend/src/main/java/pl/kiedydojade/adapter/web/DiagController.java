@@ -95,7 +95,8 @@ class DiagController {
         var cfg = new DiagJson.Config(props.lines(), props.pollInterval().toSeconds(), props.windows().stream()
                 .map(w -> w.from() + "–" + w.to()).toList(), Processor.MATCHER_VERSION, props.timetableDaysAhead());
         var tt = new DiagJson.Timetable(health.timetableDay() == null ? null : health.timetableDay().toString(),
-                health.timetableTrips(), iso(health.timetableLoadedAt()));
+                health.timetableTrips(), iso(health.timetableLoadedAt()),
+                health.timetableDates().stream().map(Object::toString).toList(), tracking.hasTimetableForToday());
         return new DiagJson.Diag(now.toString(), startedAt.toString(), Duration.between(startedAt, now).toSeconds(), jvm,
                 cfg, poll, vehicles, silent, tt, db, dbError);
     }

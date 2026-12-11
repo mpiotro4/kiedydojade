@@ -71,7 +71,8 @@ public final class VehicleTracker {
         // 1. candidates on route
         List<Trip> cands = Candidates.candidateTrips(trips, r, finished, cfg, trip);
         if (cands.isEmpty()) {
-            return unmatched("brak kursu brygady " + r.brigade() + " około " + Times.hm(r.time()));
+            return unmatched("brak kursu brygady " + r.brigade() + " około " + Times.hm(r.time()) + " (rozkład tej brygady: "
+                    + span(trips) + ")");
         }
         Double near = history.isEmpty() ? null : history.getLast().along();
         List<OnRoute> onRoute = new ArrayList<>();
@@ -115,6 +116,19 @@ public final class VehicleTracker {
             status = status.withReason(chosen.reason());
         }
         return status;
+    }
+
+    /** The brigade's trips in the loaded timetable as a range, e.g. {@code 2026-12-10 04:24–23:40}: shows at once if it is the wrong day. */
+    private static String span(List<Trip> trips) {
+        Trip first = trips.getFirst(), last = trips.getLast();
+        for (Trip t : trips) {
+            first = t.start().isBefore(first.start()) ? t : first;
+            last = t.end().isAfter(last.end()) ? t : last;
+        }
+        String from = Times.local(first.start()).toLocalDate() + " " + Times.hm(first.start());
+        String to = Times.local(last.end()).toLocalDate().equals(Times.local(first.start()).toLocalDate()) ? Times.hm(last.end())
+                : Times.local(last.end()).toLocalDate() + " " + Times.hm(last.end());
+        return trips.size() + " kursów, " + from + "–" + to;
     }
 
     private record Chosen(OnRoute pick, String reason) {}
