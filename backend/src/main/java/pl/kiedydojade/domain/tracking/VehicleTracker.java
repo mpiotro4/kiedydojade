@@ -72,7 +72,7 @@ public final class VehicleTracker {
         List<Trip> cands = Candidates.candidateTrips(trips, r, finished, cfg, trip);
         if (cands.isEmpty()) {
             return unmatched("brak kursu brygady " + r.brigade() + " około " + Times.hm(r.time()) + " (rozkład tej brygady: "
-                    + span(trips) + ")");
+                    + span(trips) + "; " + around(trips, r.time()) + ")");
         }
         Double near = history.isEmpty() ? null : history.getLast().along();
         List<OnRoute> onRoute = new ArrayList<>();
@@ -129,6 +129,28 @@ public final class VehicleTracker {
         String to = Times.local(last.end()).toLocalDate().equals(Times.local(first.start()).toLocalDate()) ? Times.hm(last.end())
                 : Times.local(last.end()).toLocalDate() + " " + Times.hm(last.end());
         return trips.size() + " kursów, " + from + "–" + to;
+    }
+
+    /** The trips either side of the reading: tells a long layover or break (nothing to match) from a missing timetable. */
+    private static String around(List<Trip> trips, Instant now) {
+        Trip before = null, after = null;
+        for (Trip t : trips) {
+            if (!t.end().isAfter(now) && (before == null || t.end().isAfter(before.end()))) {
+                before = t;
+            }
+            if (t.start().isAfter(now) && (after == null || t.start().isBefore(after.start()))) {
+                after = t;
+            }
+        }
+        String prev = before == null ? "wcześniej brak kursów" : "poprzedni kurs do " + hmOn(before.end(), now);
+        String next = after == null ? "dalej brak kursów" : "następny od " + hmOn(after.start(), now);
+        return prev + ", " + next;
+    }
+
+    /** HH:mm, with the date added when it is not the reading's own day. */
+    private static String hmOn(Instant t, Instant ref) {
+        return Times.local(t).toLocalDate().equals(Times.local(ref).toLocalDate()) ? Times.hm(t)
+                : Times.local(t).toLocalDate() + " " + Times.hm(t);
     }
 
     private record Chosen(OnRoute pick, String reason) {}
