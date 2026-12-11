@@ -20,10 +20,12 @@ import pl.kiedydojade.domain.model.TrackerSettings;
 public final class Backfill {
     /**
      * @param rematched    rows that were unmatched and now have a trip
+     * @param rtCompared   new matches on rows where GTFS-RT also named a trip; {@code rtAgree} of them name the same one
      * @param withPassages other rows (already matched) on which a stop passage was found: they may fill in stops
      *                     that were never measured
      */
-    public record Result(int replayed, int wereUnmatched, List<Observation> rematched, List<Observation> withPassages) {
+    public record Result(int replayed, int wereUnmatched, List<Observation> rematched, List<Observation> withPassages,
+                         int rtCompared, int rtAgree) {
         public int stillUnmatched() {
             return wereUnmatched - rematched.size();
         }
@@ -40,7 +42,7 @@ public final class Backfill {
         Map<String, VehicleTracker> trackers = new HashMap<>();
         List<Observation> rematched = new ArrayList<>();
         List<Observation> withPassages = new ArrayList<>();
-        int wereUnmatched = 0;
+        int wereUnmatched = 0, rtCompared = 0, rtAgree = 0;
         for (StoredPosition sp : positions) {
             var r = sp.reading();
             VehicleTracker tracker = trackers.computeIfAbsent(r.vehicle(), v -> new VehicleTracker(cfg));
@@ -56,10 +58,14 @@ public final class Backfill {
             var o = new Observation(r.time(), r, FilterVerdict.OK, st, null, Processor.MATCHER_VERSION, passages);
             if (was) {
                 rematched.add(o);
+                if (sp.rtTripId() != null) {
+                    rtCompared++;
+                    rtAgree += sp.rtTripId().equals(o.ourTripId()) ? 1 : 0;
+                }
             } else if (!passages.isEmpty()) {
                 withPassages.add(o);
             }
         }
-        return new Result(positions.size(), wereUnmatched, rematched, withPassages);
+        return new Result(positions.size(), wereUnmatched, rematched, withPassages, rtCompared, rtAgree);
     }
 }

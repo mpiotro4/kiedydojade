@@ -47,6 +47,19 @@ class BackfillTest {
     }
 
     @Test
+    void newMatchesAreComparedWithTheTripGtfsRtGave() {
+        var route = Fixtures.straightRoute();
+        var rows = List.of(
+                new StoredPosition(readingAt(route.shape(), 100, 0), null, "T1"),
+                new StoredPosition(readingAt(route.shape(), 500, 60), null, "OTHER"),
+                new StoredPosition(readingAt(route.shape(), 1000, 120), null, null));
+        var result = new Backfill(CFG).replay(rows, route.tt());
+
+        assertThat(result.rtCompared()).isEqualTo(2);
+        assertThat(result.rtAgree()).isEqualTo(1);
+    }
+
+    @Test
     void readingsOutsideTheTimetableStayWithoutATrip() {
         var route = Fixtures.straightRoute();
         var late = new StoredPosition(readingAt(route.shape(), 100, 20_000), null);   // hours after the only trip

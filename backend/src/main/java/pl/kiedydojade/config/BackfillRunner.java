@@ -72,9 +72,9 @@ final class BackfillRunner implements ApplicationRunner {
                 .collect(Collectors.groupingBy(v -> v, TreeMap::new, Collectors.counting()));
         int passages = result.rematched().stream().mapToInt(o -> o.passages().size()).sum()
                 + result.withPassages().stream().mapToInt(o -> o.passages().size()).sum();
-        log.info("{}: {} readings, {} had no trip, {} would get one now, {} still without; stop passages found: {} (stops already measured stay); by vehicle: {}",
+        log.info("{}: {} readings, {} had no trip, {} would get one now, {} still without; stop passages found: {} (stops already measured stay); GTFS-RT names the same trip for {} of {} new matches that have one; by vehicle: {}",
                 d, result.replayed(), result.wereUnmatched(), result.rematched().size(), result.stillUnmatched(),
-                passages, perVehicle);
+                passages, result.rtAgree(), result.rtCompared(), perVehicle);
         if (apply) {
             int changed = store.apply(result.rematched(), result.withPassages());
             log.info("{}: written, {} position rows changed", d, changed);

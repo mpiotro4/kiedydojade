@@ -31,12 +31,12 @@ public final class JdbcBackfillStore implements BackfillStore {
     @Override
     public List<StoredPosition> positions(Instant from, Instant to) {
         return jdbc.query("""
-                SELECT vehicle, line, brigade, gps_time, ST_Y(geom) AS lat, ST_X(geom) AS lon, our_trip_id
+                SELECT vehicle, line, brigade, gps_time, ST_Y(geom) AS lat, ST_X(geom) AS lon, our_trip_id, rt_trip_id
                 FROM positions WHERE filter_status = 'ok' AND gps_time >= ? AND gps_time < ?
                 ORDER BY gps_time, vehicle""", (rs, n) -> new StoredPosition(
                 new Reading(rs.getString("vehicle"), rs.getString("line"), rs.getString("brigade"),
                         rs.getTimestamp("gps_time").toInstant(), rs.getDouble("lat"), rs.getDouble("lon")),
-                rs.getString("our_trip_id")), Timestamp.from(from), Timestamp.from(to));
+                rs.getString("our_trip_id"), rs.getString("rt_trip_id")), Timestamp.from(from), Timestamp.from(to));
     }
 
     @Override
