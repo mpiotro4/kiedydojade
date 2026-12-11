@@ -1,6 +1,6 @@
 # Kiedy dojadę: opóźnienia autobusów ZTM Warszawa
 
-Demo dla wybranych linii (na razie **134**, oba kierunki). Plan projektu: [PLAN.md](PLAN.md).
+Demo dla wybranych linii (na razie **134**, oba kierunki). Zbierane są też linie **326, 226, 132, 112**, które jeżdżą wieloma odcinkami trasy 134: ich przejazdy mówią, jak szybko jedzie się danym odcinkiem (patrz „Odcinki” niżej). Plan projektu: [PLAN.md](PLAN.md).
 Stan: **etap 1** (opóźnienia na żywo) + zapis pozycji, rozkładu i przejazdów przez przystanki (początek etapu 2).
 
 ## Uruchomienie
@@ -38,7 +38,7 @@ GTFS: przy pierwszym starcie aplikacja sama pobiera go do `./data/gtfs`, a potem
 (`kiedy.gtfs-refresh-cron`, strefa Europe/Warsaw) i bez restartu wczytuje nowy rozkład. Nowy plik jest
 sprawdzany przed podmianą; przy błędzie pobierania zostaje poprzedni i błąd trafia do logu.
 
-- http://localhost:8134/ – mapa i tabela opóźnień, kliknięcie pojazdu pokazuje przystanki kursu z czasami.
+- http://localhost:8134/ – mapa i tabela opóźnień, kliknięcie pojazdu pokazuje przystanki kursu z czasami. Przełączniki „linie” w nagłówku wybierają, które ze zbieranych linii widać na mapie i w tabelach (na żywo, w wybranej chwili i przy odtwarzaniu); wybór zostaje w przeglądarce, domyślnie tylko pierwsza linia z `kiedy.lines`.
 - http://localhost:8134/rozklad – rozkład jazdy: wybór linii (na razie tylko 134), kierunku, przystanku, daty i godziny; wszystkie godziny z rozkładu, obok nagrane rzeczywiste czasy i opóźnienia oraz miejsce na prognozę (`GET /api/schedule/options`, `GET /api/schedule`).
 - http://localhost:8134/diagnostyka – diagnostyka: które autobusy API zwraca (online / stary GPS / brak w API), kursy, które powinny jechać, a brygada milczy, historia ostatnich odpytań (z API, zapisane, duplikaty, błędy), stan bazy (w tym zapełnienie: rozmiar bazy i tabel, przyrost na dobę, pozycje według dnia) i rozkładu oraz ostatnie logi aplikacji z pamięci (`GET /api/diag`, `GET /api/diag/logs`). Wszystko od startu aplikacji – po restarcie historia odpytań i logi są puste.
 - http://localhost:8134/agreement – zgodność naszego dopasowania kursu z GTFS-RT, przykłady niezgodności.
@@ -138,6 +138,20 @@ z rozkładu, godzina rzeczywista, opóźnienie w minutach, sposób ustalenia cza
 prognoza mogła pominąć niepewne pomiary. Dane docelowe do prognoz, trzymane bezterminowo. Zapis razem z pozycjami w jednej transakcji.
 Przystanek kursu jest mierzony raz (pierwszy pomiar zostaje). Przystanki minięte, zanim zaczęliśmy śledzić
 pojazd (np. po restarcie aplikacji), nie mają wiersza, bo nie zmyślamy czasów.
+
+**`segments` + `segment_traversals`** ([V6](db/migration/V6__segment_views.sql)): widoki, nic nowego nie jest
+zbierane. Odcinek to dwa kolejne przystanki kursu (A → B); jeżdżą nim wszystkie linie, które mają te przystanki po sobie.
+`segments` to graf odcinków z zapisanych rozkładów (długość, linie). `segment_traversals` to każdy zmierzony przejazd
+odcinka: dwa kolejne przystanki kursu ze `stop_passages`, oba z `match_status = 'confirmed'`, z czasem przejazdu
+`travel_s` (porównywalnym między liniami, w przeciwieństwie do opóźnienia) i typem dnia. Plan modelu: PLAN.md, etap 3,
+„Model odcinków”.
+
+```sql
+SELECT from_stop, to_stop, extract(hour FROM started_at AT TIME ZONE 'Europe/Warsaw') AS h,
+       percentile_cont(0.5) WITHIN GROUP (ORDER BY travel_s) AS median_s, count(*), array_agg(DISTINCT line)
+FROM segment_traversals WHERE day_type = 'PcS'
+GROUP BY 1, 2, 3 ORDER BY 1, 2, 3;
+```
 
 Przykład, średnie opóźnienie na przystankach kursów linii 134 w kierunku 0:
 

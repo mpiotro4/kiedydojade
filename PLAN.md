@@ -14,6 +14,13 @@ Legenda: ✅ zrobione · 🟡 zrobione częściowo lub niezweryfikowane · ⬜ d
 | Etap 3: prognoza A → B | ⬜ szkielet gotowy (port `Forecaster`, tabela `forecasts`, kolumna „Prognoza"), brak modelu | wymaga danych z etapu 2 (min. 3 tygodnie) |
 | Etap 4: widok czasu (rozkład + prognoza + accuracy) | 🟡 widok czasu ✅ (selektor, odtwarzanie, rozkład kursu), prognoza i accuracy ⬜ | znane problemy: pętla, luki w danych; patrz etap 4 |
 
+**Następne kroki (decyzja z 2026-12-11, szczegóły w etapie 3, „Model odcinków"):**
+
+1. 🟡 **Pilne:** zbierać linie dzielące odcinki z 134 (326, 226, 132, 112). Dane przybywają tylko z czasem, a każdy tydzień zwłoki przepada. Wpisane w `kiedy.lines`; zacznie działać po wdrożeniu.
+2. 🟡 Widok `segment_traversals` i przegląd prawdziwych danych: czy idea się sprawdza. Widoki `segments` i `segment_traversals` gotowe (migracja V6); przegląd danych ⬜.
+3. ⬜ Tabela `segment_baseline` po kilku tygodniach danych (liczona w całości ze `stop_passages`, więc czekanie nic nie traci).
+4. ⬜ Warstwa na żywo i prognoza; porównanie z naiwną prognozą (autobus zachowuje bieżące opóźnienie do końca).
+
 **Odstępstwo od planu:** projekt jest w **Javie (Spring Boot) i PostgreSQL/PostGIS**, a nie w Pythonie z SQLite, jak
 mówią „Zasady pracy" niżej. Implementacja w Pythonie jest zamrożona w `reference/python/` jako wzorzec
 (`ReferenceParityTest`). Nazwy tabel są angielskie: `positions`, `stop_passages`, `timetable_trips`,
@@ -62,6 +69,7 @@ Proste demo dla **2 wybranych linii autobusowych (oba kierunki)**:
 3. **Prognoza:** dla wybranej pary przystanków A → B na jednej z tych linii widzę prognozowany czas przyjazdu do B. Prognoza powstaje z **historycznej średniej** dla tej pory dnia i dnia tygodnia oraz z **opóźnień, które złapały poprzednie autobusy** tej linii na tej trasie.
 
 **Poza zakresem:** wyszukiwanie tras, przesiadki, inne linie, aplikacja mobilna, ML.
+Wyjątek (2026-12-11): linie jadące tymi samymi odcinkami co linie demo są **zbierane** jako źródło danych o ruchu na odcinkach (patrz etap 3, „Model odcinków"), nawet jeśli strona ich nie pokazuje.
 
 ## Konfiguracja (do uzupełnienia przez użytkownika)
 
@@ -135,6 +143,7 @@ Znane pułapki API:
 | `rozklady` (snapshot na każdy dzień) | ✅ | tabele `timetable_trips` (z `service_id`) i `timetable_stop_times` (V2, V3), zapis przy każdym wczytaniu rozkładu dnia |
 | Rozkład zapisywany 14 dni w przód (poza planem) | ✅ | `TimetableAhead`: godzinę po starcie i po nocnym odświeżeniu GTFS; `kiedy.timetable-days-ahead` (14), flaga `KIEDY_TIMETABLE_SAVE_AT_START=false` wyłącza zapis przy starcie. Nie mierzono czasu na prawdziwym pliku GTFS |
 | Nocne odświeżanie GTFS (poza planem) | ✅ | pobieranie przy pierwszym starcie i co noc o 3:30, podmiana po walidacji, bez restartu |
+| Linie dzielące odcinki z 134: 326, 226, 132, 112 | 🟡 | wpisane w `kiedy.lines`, działa po wdrożeniu. Kod nie miał zaszytej linii 134 (strony biorą listę z konfiguracji). Rozkład 5 linii z pełnego GTFS wczytuje się tak samo szybko jak samej 134 (ok. 1,3 s, 1212 kursów zamiast 188 na 2026-12-11). Nie sprawdzone na żywo: dopasowanie nowych linii (nagrania testowe mają tylko 134), czytelność mapy z 5 liniami, przyrost bazy (spodziewane ok. 6× więcej `positions` i `stop_passages`). API i tak zwraca wszystkie autobusy, więc zapytań nie przybywa. Uzasadnienie w etapie 3 |
 | Raport kontroli jakości (pokrycie kursów) | ⬜ | ile kursów dziennie zarejestrowano vs ile było w rozkładzie, przerwy w danych |
 | **Gotowe, gdy** kolektor działa kilka dni bez opieki i pokrycie > 90% | ⬜ | niezweryfikowane: nie było jeszcze wielodniowego uruchomienia ani raportu pokrycia |
 
@@ -166,6 +175,30 @@ Dla autobusu danej linii jadącego (lub mającego odjechać) z A do B prognozuj 
 4. **Mieszanka:** dla każdego odcinka średnia ważona historii i danych na żywo. Waga danych na żywo maleje ze wzrostem horyzontu (jak daleko w przód leży odcinek) i z wiekiem danych. Wagi jako parametry w konfiguracji.
 5. Jeśli autobus jeszcze nie dojechał do A, doliczaj też prognozę jego przyjazdu do A (ten sam mechanizm od jego bieżącej pozycji).
 6. Wynik: prognozowana godzina przyjazdu do B, zakres (p10–p90) i porównanie z czasem rozkładowym.
+
+### Model odcinków (doprecyzowanie z 2026-12-11)
+
+Kroki 2–4 wyżej liczone na **odcinkach wspólnych dla wszystkich linii**, nie tylko dla linii prognozowanej. Korki są cechą drogi, nie linii.
+
+- **Graf:** węzły to słupki (`stop_id`), krawędzie to skierowane odcinki A → B (kolejne przystanki kursu). Kurs to ścieżka w grafie, prognoza to suma wag krawędzi od bieżącej pozycji. Trasa jest stała, więc nie trzeba wyszukiwania ścieżek, biblioteki grafowej ani bazy grafowej.
+- **Dlaczego więcej linii:** 63 z 70 odcinków 134 obsługuje też inna linia, a na tych odcinkach inne linie robią ok. 3× więcej kursów niż 134 (pełny GTFS z 2026-12-06; najwięcej: 326, 226, 132, 112). Świeższa informacja o odcinku tuż przed autobusem i więcej przykładów do historii.
+- **Miara: czas przejazdu odcinka, nie opóźnienie.** Opóźnienie na B to suma całej dotychczasowej jazdy, różne linie mają różne czasy rozkładowe tego samego odcinka, a autobus przed czasem czeka na przystanku. Zamiast tego: `czas_przejazdu = actual_B − actual_A` oraz `nadwyżka = czas_przejazdu − typowy(odcinek, pora dnia, typ dnia)`. Nadwyżka jest porównywalna między liniami.
+- **Typowy czas przejazdu:** mediana (nie średnia, odporna na pojedynczy autobus stojący w korku) oraz p10 i p90 z naszych pomiarów, nie z rozkładu. Za mało przejazdów: szerszy przedział (godzina, wszystkie typy dni), w ostateczności czas z rozkładu.
+- **Mieszanka:** waga danych na żywo zależy od tego, **jak szybko autobus dojedzie do odcinka** (nie od tego, czy kurs zaraz rusza), np. `exp(−czas_do_odcinka / τ)`. τ dopasować do danych (jak długo nadwyżka odcinka utrzymuje się w czasie), zacząć od jednego globalnego, rozdzielić na porę dnia lub odcinek tylko gdy dane pokażą różnicę.
+- **Postój przed czasem:** jeśli prognoza wypada przed odjazdem z rozkładu, autobus raczej poczeka: `max(prognoza, rozkład)`.
+- **Prognoza odniesienia:** naiwna (autobus zachowuje bieżące opóźnienie do końca). Model odcinków musi ją wyraźnie bić na dalszych horyzontach.
+
+**Co dodać do modelu danych:**
+
+| Element | Co | Rodzaj |
+|---|---|---|
+| `segments` | `(from_stop, to_stop, length_m)` i linie, które jadą odcinkiem; z `timetable_stop_times`, kolejny przystanek wg kolejności `seq` (nie zakładać `seq + 1`, GTFS nie gwarantuje ciągłości) | ✅ widok (V6) |
+| `segment_traversals` | dwa kolejne (wg zapisanego rozkładu) zmierzone przystanki tego samego kursu w `stop_passages`: odcinek, chwila, czas przejazdu, czas z rozkładu, typ dnia, linia; tylko `match_status = 'confirmed'`. Ekspres pomijający B ma własny odcinek A → C. Dzień bez zapisanego rozkładu nie ma przejazdów | ✅ widok (V6); tabela, jeśli będzie wolny |
+| `segment_baseline` | odcinek + typ dnia (z `timetable_trips.service_id`) + przedział 30 min → mediana, p10, p90, liczba przejazdów; liczona co noc | **nowa tabela**, odtwarzalna od zera |
+| stan na żywo | odcinek → bieżąca nadwyżka, czas ostatniej aktualizacji, liczba świeżych przejazdów; aktualizowany przy każdym poll, pusty po restarcie | tylko w pamięci |
+| prognoza | implementacja portu `Forecaster` w miejsce `NoForecaster`, zapis do `forecasts` | kod |
+
+**Znane ograniczenia danych:** przy poll co 15 s krótkie odcinki są zaszumione (błąd interpolacji to duża część czasu przejazdu); czas przejazdu zawiera postój na B, bo czas przejazdu przystanku to odjazd z niego (`dwell`) albo chwila mijania (przystanki na żądanie); luki po restartach po prostu wypadają.
 
 **Ewaluacja** (skrypt na zebranych danych, wynik jako tabela lub raport HTML):
 
@@ -243,6 +276,16 @@ Rzeczy, które mają sens, ale nie są pilne. Zrobić, gdy będą potrzebne albo
 - Widok SQL `forecast_errors` (łączy `forecasts` ze `stop_passages`: błąd prognozy, błąd rozkładu, horyzont, trafienie w ±2 min, p90). Odłożone na życzenie; dodać razem z pierwszym modelem. Nie osobna tabela z wynikami (patrz etap 4).
 - Tabela `evaluation_runs` (data, wersja modelu, metryki) tylko jeśli będzie potrzebna historia porównań modeli.
 - Ukrycie kolumny „Metoda" w tabeli kursu (w bazie zostaje).
+
+**Dodatkowe cechy dla modelu odcinków** (2026-12-11; dochodzą jako dodatkowe kolumny podziału w `segment_baseline`):
+
+- Dzień tygodnia i święta **nie** jako osobne kolumny: wynikają z `service_date` i `service_id` (święto w środę ma `NdS`).
+- Tabela `calendar_days(date, school_break, bridge_day, note)` wypełniana ręcznie: ferie, wakacje, przerwa świąteczna, dni między świętem a weekendem. Tego GTFS nie ma, a rano ruch wyraźnie spada przy tym samym `PcS`.
+- Pogoda: tabela godzinowa dla jednego punktu w Warszawie (opady, śnieg, temperatura). Historia do uzupełnienia wstecz z archiwum Open-Meteo (bez klucza), więc nie jest pilna. Uwaga: w chwili prognozy znana jest tylko prognoza pogody, nie pogoda rzeczywista; dla uczciwej oceny zapisywać migawki prognozy pogody na bieżąco (tych nie da się odtworzyć później).
+- Scalanie słupków w jeden węzeł grafu (np. `Żerań FSO 03` i `04`), gdy linie jadą tą samą drogą, ale stają przy innych słupkach; najpierw sprawdzić, jak często to występuje.
+- Migawki stanu na żywo odcinków, do odtwarzania i oceny prognoz.
+- Warstwa mapy: odcinki kolorowane wg bieżącej nadwyżki (od zielonego do czerwonego), do sprawdzenia warstwy na żywo przed zaufaniem prognozom.
+- Dłuższa retencja `positions` (lub jej skrót): cechy wymyślone później da się policzyć tylko z zachowanych surowych danych.
 
 Znane problemy widoku czasu (znikanie autobusu na pętli, luki w danych, ponawianie pobierania klatek) są opisane w etapie 4.
 

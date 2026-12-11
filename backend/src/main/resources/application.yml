@@ -15,7 +15,9 @@ spring:
 server.port: 8134
 
 kiedy:
-  lines: ["134"]
+  # 134 is the demo line; the others drive many of its road segments and are collected as data on those segments
+  # (PLAN.md, stage 3, "Model odcinków"). The first line is the default on the timetable page.
+  lines: ["134", "326", "226", "132", "112"]
   collection-hours: []           # empty = all day; e.g. [{from: "06:00", to: "10:00"}]
   poll-interval: 15s
   ztm-api-url: https://dane.um.warszawa.pl/api/action/get_ztm_lokalizacja_pojazdow
