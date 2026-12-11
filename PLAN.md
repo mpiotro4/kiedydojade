@@ -2,7 +2,7 @@
 
 Plan dla Claude Code. Realizuj **jeden etap naraz**. Po każdym etapie zatrzymaj się, pokaż wynik i poczekaj na akceptację przed następnym.
 
-## Stan obecny (2026-12-07)
+## Stan obecny (2026-12-11)
 
 Legenda: ✅ zrobione · 🟡 zrobione częściowo lub niezweryfikowane · ⬜ do zrobienia
 
@@ -11,8 +11,9 @@ Legenda: ✅ zrobione · 🟡 zrobione częściowo lub niezweryfikowane · ⬜ d
 | Etap 1: opóźnienia na żywo (linia 134) | ✅ czeka na akceptację | druga linia: wpis w `application.yml` |
 | Refaktoryzacja | 🟡 kroki 1 i 2 ✅, krok 3 (opcjonalny) ⬜ | |
 | Etap 2: zbieranie i przechowywanie danych | 🟡 w trakcie | patrz lista przy etapie 2; brakuje raportu pokrycia i retencji `positions` (rozkład zapisywany także 14 dni w przód) |
-| Etap 3: prognoza A → B | ⬜ szkielet gotowy (port `Forecaster`, tabela `forecasts`, kolumna „Prognoza"), brak modelu | wymaga danych z etapu 2 (min. 3 tygodnie) |
-| Etap 4: widok czasu (rozkład + prognoza + accuracy) | 🟡 widok czasu ✅ (selektor, odtwarzanie, rozkład kursu), prognoza i accuracy ⬜ | znane problemy: pętla, luki w danych; patrz etap 4 |
+| Etap 3: prognoza A → B | ⬜ szkielet gotowy (port `Forecaster`, tabela `forecasts`, kolumna „Prognoza"), brak modelu; 🟡 model odcinków: widoki `segments` i `segment_traversals` (V7) | wymaga danych z etapu 2 (min. 3 tygodnie); patrz „Model odcinków" w etapie 3 |
+| Etap 4: widok czasu (rozkład + prognoza + accuracy) | 🟡 widok czasu ✅ (selektor, odtwarzanie, rozkład kursu, wybór linii), prognoza i accuracy ⬜ | znane problemy: pętla, luki w danych, autobusy na żywo bez numeru linii; patrz etap 4 |
+| Poza planem: wolne miejsca na parkingach | 🟡 zbieranie i strona `/parkingi` | patrz „Poza planem: parkingi" niżej |
 
 **Następne kroki (decyzja z 2026-12-11, szczegóły w etapie 3, „Model odcinków"):**
 
@@ -226,6 +227,7 @@ Cel: na jednej mapie i jednej liście widać **naraz** rozkład, prognozę i to,
 | Płynne odtwarzanie z suwakiem tempa | ✅ | `GET /api/frames` (klatki co 30 s, do 120 naraz), animacja między klatkami, tempo od czasu rzeczywistego do 1 s = 5 min, przejście z nagranych na rozkład za „teraz" |
 | Klik w autobus: rozkład jego kursu | ✅ | `GET /api/trip`: przystanki, godziny z rozkładu, to co zmierzono do wybranej chwili; trasa prosta między przystankami (kształtu nie ma w bazie) |
 | Tabela kursu: rozkład obok rzeczywistości i opóźnienia | ✅ | kolumny Rozkład, Prognoza, Rzecz., Metoda, Opóźnienie |
+| Wybór linii na mapie (2026-12-11) | ✅ | przełączniki „linie" w nagłówku strony głównej: filtrują trasy, autobusy i obie tabele (na żywo, w wybranej chwili, przy odtwarzaniu); wybór zapamiętany w przeglądarce (`localStorage`), domyślnie tylko pierwsza linia z `kiedy.lines`; ukrycie linii zaznaczonego autobusu zamyka jego kurs; kolor trasy wg kierunku. Sprawdzone w przeglądarce na widoku rozkładu (API ZTM było niedostępne z tej maszyny), nie na danych na żywo |
 | Kolumna „Prognoza" i miejsce na model | 🟡 | szkielet (patrz etap 3); kolumna pusta, dopóki model nic nie zwraca; w widoku „na żywo" pole `forecast` zawsze puste |
 | Tabela `forecasts` | 🟡 | migracja V4 gotowa, nic jeszcze do niej nie pisze |
 | Prognoza na mapie i w liście autobusów (trzecia warstwa) | ⬜ | po etapie 3 |
@@ -239,6 +241,7 @@ Cel: na jednej mapie i jednej liście widać **naraz** rozkład, prognozę i to,
 - Odtwarzanie: po błędzie pobierania klatek ponowna próba odpala się w każdej klatce animacji; potrzebne opóźnienie między próbami.
 - Test `JdbcFleetHistoryTest` i zapytania na prawdziwym PostGIS nie były uruchamiane (brak Dockera); zapytania sprawdzono na zwykłym PostgreSQL.
 - Odrzucone: wielka kolorowa plakietka trybu i ramka mapy (cofnięte na prośbę użytkownika).
+- Przy kilku liniach autobusy na żywo pokazują opóźnienie, nie numer linii, a trasy wszystkich linii mają te same dwa kolory kierunków: linie rozróżnia się tylko po najechaniu albo w tabeli. Pomysł: mały numer linii przy autobusie.
 
 **Selektor czasu, docelowo:**
 
@@ -253,6 +256,12 @@ Cel: na jednej mapie i jednej liście widać **naraz** rozkład, prognozę i to,
 **Gotowe, gdy:** dla dowolnego kursu z ostatnich ~30 dni widać rozkład, prognozę, rzeczywistość i błąd naraz, a zbiorcze accuracy zgadza się z raportem ewaluacji z etapu 3.
 
 **Widok „Rozkład jazdy” (`/rozklad`)** – gotowy: osobna strona z tablicą jednej linii/kierunku/przystanku dla wybranej daty i godziny (albo na żywo): godziny z rozkładu, nagrane czasy (z metodą) i opóźnienia, kolumna prognozy (na razie „–”), podsumowanie dnia, podświetlony najbliższy kurs. Dane tylko z zapisanych kopii rozkładu (14 dni w przód). Zapytania SQL sprawdzone na zwykłym Postgresie, nie na PostGIS/Docker.
+
+## Poza planem: parkingi
+
+**Status: 🟡 scalone do `main` 2026-12-11, poza celem projektu (autobusy).** Wolne miejsca na parkingach z otwartych danych Warszawy (`get_m_parkingi_wolne_miejsca`, ten sam klucz `ZTM_API_KEY`), odpytywane co 2 min (`kiedy.parking.poll-interval`, wyłączane `kiedy.parking.enabled`). Tabele `parking_lots` i `parking_readings` (migracja V6), strona `/parkingi` z typowym dniem dla każdego dnia tygodnia. Zbiera od 2026-12-11.
+
+**Uwaga do migracji:** V6 to parkingi, V7 to widoki odcinków. Obie gałęzie miały najpierw V6 i wspólna baza odrzuciła drugą (inna suma kontrolna). Nowe migracje numerować dopiero po sprawdzeniu `flyway_schema_history` w bazie i innych otwartych gałęzi.
 
 ## Backlog (pomysły, nie zaplanowane na żaden etap)
 
