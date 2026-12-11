@@ -26,6 +26,44 @@ final class ParkingPayloads {
     private static final Pattern LON = Pattern.compile("^lon|^lng|dlugosc|longitude|wsp_x|^x$");
 
     static List<ParkingSpot> parse(JsonNode payload) {
+        JsonNode parkings = payload.path("Parkings").isArray() ? payload.get("Parkings")
+                : payload.path("result").path("Parkings").isArray() ? payload.get("result").get("Parkings") : null;
+        return parkings != null ? parseParkings(parkings) : parseGeneric(payload);
+    }
+
+    /**
+     * The get_m_parkingi_wolne_miejsca layout: {"Parkings":[{"name","latitude","longitude","total_places":[{"level",
+     * "standard",...}],"free_places_total":{"public",...}}]}. Free = the public count; capacity = standard places on all levels.
+     * The feed has no id, so the name is the id.
+     */
+    static List<ParkingSpot> parseParkings(JsonNode parkings) {
+        List<ParkingSpot> out = new ArrayList<>();
+        for (JsonNode p : parkings) {
+            String name = p.path("name").asString("").strip();
+            JsonNode free = p.path("free_places_total").path("public");
+            if (name.isEmpty() || free.isMissingNode() || free.isNull()) {
+                continue;
+            }
+            Integer capacity = null;
+            if (p.path("total_places").isArray()) {
+                int sum = 0;
+                for (JsonNode level : p.get("total_places")) {
+                    Double d = number(level.path("standard").asString("0"));
+                    sum += d == null ? 0 : (int) Math.round(d);
+                }
+                capacity = sum > 0 ? sum : null;
+            }
+            Double fr = number(free.asString(""));
+            if (fr == null) {
+                continue;
+            }
+            out.add(new ParkingSpot(name, name, capacity, number(p.path("latitude").asString("")),
+                    number(p.path("longitude").asString("")), Math.max(0, (int) Math.round(fr))));
+        }
+        return out;
+    }
+
+    static List<ParkingSpot> parseGeneric(JsonNode payload) {
         JsonNode rows = payload.isObject() ? payload.get("result") : payload;
         if (rows == null || rows.isString()) {
             throw new ApiError("Parking API: " + (rows == null ? "no result in the response" : rows.asString()));

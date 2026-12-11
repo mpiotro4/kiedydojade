@@ -30,4 +30,19 @@ class ParkingPayloadsTest {
         assertThatThrownBy(() -> ParkingPayloads.parse(Payloads.JSON.readTree("{\"result\":\"Błędny apikey\"}")))
                 .isInstanceOf(ApiError.class).hasMessageContaining("Błędny apikey");
     }
+
+    @Test
+    void parsesTheParkingsLayoutOfTheCityEndpoint() throws Exception {
+        var spots = ParkingPayloads.parse(Payloads.JSON.readTree("""
+                {"Parkings":[{"name":"Parking na Pl. Żelaznej Bramy","latitude":"52.239560","longitude":"21.001779",
+                "tariffs":[{"VehicleType":"Motor"}],"total_places":[{"level":"0","standard":47,"disabled":0,"electric":0}],
+                "free_places_total":{"public":12,"disabled":0,"electric":0}}]}"""));
+        assertThat(spots).hasSize(1);
+        var s = spots.getFirst();
+        assertThat(s.id()).isEqualTo("Parking na Pl. Żelaznej Bramy");
+        assertThat(s.free()).isEqualTo(12);
+        assertThat(s.capacity()).isEqualTo(47);
+        assertThat(s.lat()).isEqualTo(52.23956);
+        assertThat(s.lon()).isEqualTo(21.001779);
+    }
 }
