@@ -31,7 +31,7 @@ public final class WebJson {
     /** One bus at the chosen moment. vehicle, delay and last stop are null where the source has none. */
     public record AtBus(String line, String brigade, String vehicle, double lat, double lon, String time,
                         String tripId, String direction, String directionId, String status, Double delayMin,
-                        String lastStop, String lastStopScheduled, String lastStopActual) {}
+                        String lastStop, String lastStopScheduled, String lastStopActual, Long bearing) {}
 
     /** mode: "recorded" (stored positions) or "schedule" (the timetable's plan); at: local time shown to the user. */
     public record AtSnapshot(String at, String mode, String note, List<AtBus> buses) {}

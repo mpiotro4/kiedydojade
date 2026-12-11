@@ -450,7 +450,7 @@ function drawBetween(a, b, f) {
   for (const x of a.buses) {
     const k = key(x), y = next.get(k), lat = y ? x.lat + (y.lat - x.lat) * f : x.lat, lon = y ? x.lon + (y.lon - x.lon) * f : x.lon;
     seen.add(k);
-    const sel = x.trip_id != null && x.trip_id === selectedTrip, sig = `${x.status}|${x.delay_min}|${sel}`;
+    const sel = x.trip_id != null && x.trip_id === selectedTrip, sig = `${x.status}|${x.delay_min}|${sel}|${x.bearing ?? ''}`;
     let e = pool.get(k);
     if (!e) {
       const m = x.status === 'unmatched'
@@ -493,8 +493,10 @@ $('play').onclick = () => { if (raf) stopPlay(); else startPlay(); };
 // planned bus: hollow circle in the direction colour with the line number (no delay: nobody measured it)
 function plannedIcon(b) {
   const c = dirColor(b.direction_id);
+  const arrow = b.bearing == null ? '' :
+    `<g transform="rotate(${b.bearing} 20 20)"><path d="M20 -2 L29 12 L11 12 Z" fill="${c}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></g>`;
   return L.divIcon({ className: 'bus', iconSize: [40, 40], iconAnchor: [20, 20], html:
-    `<svg width="40" height="40" viewBox="0 0 40 40"><circle cx="20" cy="20" r="12.5" fill="#fff" stroke="${c}" stroke-width="3.5"/>
+    `<svg width="40" height="40" viewBox="0 0 40 40">${arrow}<circle cx="20" cy="20" r="12.5" fill="#fff" stroke="${c}" stroke-width="3.5"/>
        <text x="20" y="24" text-anchor="middle" font-size="11" font-weight="700" font-family="system-ui, sans-serif" fill="#1a202c">${esc(b.line)}</text></svg>` });
 }
 

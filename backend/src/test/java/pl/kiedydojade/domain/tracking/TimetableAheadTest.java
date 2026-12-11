@@ -24,10 +24,12 @@ class TimetableAheadTest {
 
     static class Recorder implements TimetableArchive {
         final List<Saved> saved = new ArrayList<>();
+        final List<Integer> shapesSeen = new ArrayList<>();
 
         @Override
-        public void save(LocalDate serviceDate, Collection<Trip> trips) {
+        public void save(LocalDate serviceDate, Collection<Trip> trips, java.util.Map<String, pl.kiedydojade.domain.model.Polyline> shapes) {
             saved.add(new Saved(serviceDate, trips.size()));
+            shapesSeen.add(shapes.size());
         }
     }
 
@@ -38,6 +40,7 @@ class TimetableAheadTest {
 
         assertThat(archive.saved).extracting(Saved::day)
                 .containsExactly(LocalDate.of(2026, 12, 6), LocalDate.of(2026, 12, 7), LocalDate.of(2026, 12, 8));
+        assertThat(archive.shapesSeen.getFirst()).isPositive();   // the route shapes go along with the trips
         assertThat(archive.saved.getFirst().trips()).isEqualTo(76);   // none of 12-05's trips, today is not saved
     }
 
