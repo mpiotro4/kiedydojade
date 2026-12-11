@@ -60,8 +60,8 @@ final class BackfillRunner implements ApplicationRunner {
 
     private void day(LocalDate d) {
         var timetable = timetables.forDay(d);
-        if (timetable.trips().isEmpty()) {
-            log.warn("{}: the timetable has no trips of this day (the feed no longer covers it): skipped", d);
+        if (timetable.trips().stream().noneMatch(t -> t.serviceDate().equals(d))) {
+            log.warn("{}: no timetable of this day, neither saved in the database nor in the feed on disk: skipped", d);
             return;
         }
         Instant start = d.atStartOfDay(Times.LOCAL).toInstant();

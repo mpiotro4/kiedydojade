@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.env.Environment;
 import org.springframework.jdbc.core.JdbcTemplate;
+import pl.kiedydojade.adapter.db.JdbcArchivedTimetable;
 import pl.kiedydojade.adapter.db.JdbcBackfillStore;
 import pl.kiedydojade.adapter.gtfs.GtfsTimetableSource;
 import pl.kiedydojade.domain.port.BackfillStore;
@@ -26,6 +27,7 @@ import pl.kiedydojade.domain.tracking.Backfill;
 @EnableAutoConfiguration
 @EnableConfigurationProperties(KiedyProperties.class)
 public class BackfillConfig {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(BackfillConfig.class);
 
     /** Runs the backfill described by the command line and returns; the caller then ends the process. */
     public static void run(String[] args) {
@@ -47,11 +49,22 @@ public class BackfillConfig {
         return false;
     }
 
+    /**
+     * The timetable the app saved for that day (past days are no longer in the feed); the feed on disk only for a
+     * day the archive does not have. This run must not download anything.
+     */
     @Bean
-    TimetableSource timetableSource(KiedyProperties p) {
-        // the feed on disk only: this run must not download anything
-        return new GtfsTimetableSource(Wiring.findGtfsDir(p.gtfsDir()).orElseThrow(() -> new IllegalStateException(
-                "GTFS directory not found: " + p.gtfsDir() + " (set KIEDY_GTFS_DIR)")), p.lines());
+    TimetableSource timetableSource(KiedyProperties p, JdbcTemplate jdbc) {
+        var archived = new JdbcArchivedTimetable(jdbc);
+        var feed = Wiring.findGtfsDir(p.gtfsDir()).map(dir -> new GtfsTimetableSource(dir, p.lines()));
+        return day -> {
+            var tt = archived.forDay(day);
+            if (tt.trips().stream().anyMatch(t -> t.serviceDate().equals(day))) {
+                return tt;
+            }
+            log.info("No archived timetable of {}: using the GTFS feed on disk", day);
+            return feed.map(f -> f.forDay(day)).orElse(tt);
+        };
     }
 
     @Bean
