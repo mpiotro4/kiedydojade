@@ -5,7 +5,11 @@ import java.util.Set;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.JdbcTemplate;
+import pl.kiedydojade.adapter.cityapi.LiveParkingSource;
 import pl.kiedydojade.adapter.cityapi.LivePositionSource;
+import pl.kiedydojade.adapter.db.JdbcParkingStore;
+import pl.kiedydojade.domain.port.ParkingSource;
+import pl.kiedydojade.domain.port.ParkingStore;
 import pl.kiedydojade.adapter.db.JdbcFleetHistory;
 import pl.kiedydojade.adapter.db.JdbcObservationStore;
 import pl.kiedydojade.adapter.db.JdbcStoreStats;
@@ -76,6 +80,16 @@ class Wiring {
             throw new IllegalStateException("ZTM_API_KEY is not set (environment variable or .env)");
         }
         return new LivePositionSource(p.ztmApiUrl(), p.ztmApiKey(), p.gtfsRtUrl(), Set.copyOf(p.lines()), clock);
+    }
+
+    @Bean
+    ParkingSource parkingSource(KiedyProperties p) {
+        return new LiveParkingSource(p.parking().url(), p.ztmApiKey());
+    }
+
+    @Bean
+    ParkingStore parkingStore(JdbcTemplate jdbc) {
+        return new JdbcParkingStore(jdbc);
     }
 
     @Bean

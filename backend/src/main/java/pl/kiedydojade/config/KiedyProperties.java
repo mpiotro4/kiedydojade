@@ -24,7 +24,11 @@ public record KiedyProperties(
         boolean timetableSaveAtStart,     // also save them shortly after every start (otherwise only after the nightly refresh)
         Filters filters,
         Matching matching,
-        Basemap basemap) {
+        Basemap basemap,
+        Parking parking) {
+
+    /** Free parking spaces: the city dataset URL (without the key), whether to collect it, and how often. */
+    public record Parking(boolean enabled, String url, Duration pollInterval) {}
 
     public record Hours(LocalTime from, LocalTime to) {}
 

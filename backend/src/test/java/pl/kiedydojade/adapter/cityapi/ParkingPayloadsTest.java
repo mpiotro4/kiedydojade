@@ -1,0 +1,33 @@
+package pl.kiedydojade.adapter.cityapi;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import org.junit.jupiter.api.Test;
+
+class ParkingPayloadsTest {
+    @Test
+    void parsesTheDbstoreLayoutWhateverTheKeySpelling() throws Exception {
+        var json = Payloads.JSON.readTree("""
+                {"result":[{"values":[{"key":"Nazwa","value":"P+R Młociny"},{"key":"Liczba_wolnych_miejsc","value":"41"},
+                {"key":"Liczba_miejsc","value":"600"},{"key":"Szerokość","value":"52,29"},{"key":"Długość","value":"20.93"}]},
+                {"values":[{"key":"nazwa","value":"bez licznika"}]}]}""");
+        var spots = ParkingPayloads.parse(json);
+        assertThat(spots).hasSize(1);
+        var s = spots.getFirst();
+        assertThat(s.name()).isEqualTo("P+R Młociny");
+        assertThat(s.free()).isEqualTo(41);
+        assertThat(s.capacity()).isEqualTo(600);
+        assertThat(s.lat()).isEqualTo(52.29);
+        assertThat(s.lon()).isEqualTo(20.93);
+    }
+
+    @Test
+    void parsesPlainObjectsAndAnErrorString() throws Exception {
+        var spots = ParkingPayloads.parse(Payloads.JSON.readTree("[{\"id\":\"7\",\"name\":\"A\",\"free_spaces\":3}]"));
+        assertThat(spots.getFirst().id()).isEqualTo("7");
+        assertThat(spots.getFirst().free()).isEqualTo(3);
+        assertThatThrownBy(() -> ParkingPayloads.parse(Payloads.JSON.readTree("{\"result\":\"Błędny apikey\"}")))
+                .isInstanceOf(ApiError.class).hasMessageContaining("Błędny apikey");
+    }
+}
