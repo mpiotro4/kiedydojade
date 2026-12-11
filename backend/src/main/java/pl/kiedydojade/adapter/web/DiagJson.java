@@ -29,7 +29,8 @@ public final class DiagJson {
     public record Silent(String line, String brigade, String tripId, String headsign, String from, String to,
                          String lastVehicle, String lastSeen, Long lastSeenAgeS) {}
 
-    public record Timetable(String day, int trips, String loadedAt) {}
+    /** {@code serviceDates}: the service days that have trips in memory; {@code hasToday} false means a stale or wrong timetable. */
+    public record Timetable(String day, int trips, String loadedAt, List<String> serviceDates, boolean hasToday) {}
 
     public record Table(String name, long rows, long totalBytes, long dataBytes) {}
 

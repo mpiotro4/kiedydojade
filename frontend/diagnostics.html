@@ -122,7 +122,7 @@ function cards(d) {
   const pollLight = p.consecutive_failures > 0 ? 'bad' : p.last_poll_age_s == null ? 'warn' : p.last_poll_age_s > interval * 3 ? 'bad' : p.last_poll_age_s > interval * 1.5 ? 'warn' : 'ok';
   const online = d.vehicles.filter(v => v.presence === 'online').length;
   const dbLight = d.db_error ? 'bad' : !d.db || d.db.last_fetched_age_s == null ? 'warn' : d.db.last_fetched_age_s > interval * 4 ? 'bad' : 'ok';
-  const ttLight = d.timetable.trips > 0 ? 'ok' : 'bad';
+  const ttLight = d.timetable.trips > 0 && d.timetable.has_today ? 'ok' : 'bad';
   const c = d.config;
   return `
   <div class="card"><h3>${light(pollLight)} Odpytywanie API</h3><dl>
@@ -148,6 +148,8 @@ function cards(d) {
   <div class="card"><h3>${light(ttLight)} Rozkład</h3><dl>
     ${row('załadowany dzień', esc(d.timetable.day ?? '–'))}
     ${row('kursów w pamięci', d.timetable.trips)}
+    ${row('dni w pamięci', d.timetable.service_dates.map(x => esc(x.slice(5))).join(', ') || '–')}
+    ${d.timetable.has_today ? '' : row('uwaga', '<span class="bad">brak kursów na dziś: rozkład jest nieaktualny lub dla złego dnia</span>')}
     ${row('załadowany o', dhms(d.timetable.loaded_at))}
     ${d.db ? row('zapisane dni w bazie', d.db.timetable_days.length ? esc(d.db.timetable_days[0].slice(5)) + ' … ' + esc(d.db.timetable_days.at(-1).slice(5)) + ` (${d.db.timetable_days.length})` : '<span class="bad">brak</span>') : ''}
   </dl></div>
