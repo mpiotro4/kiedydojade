@@ -18,8 +18,8 @@ import pl.kiedydojade.domain.port.TimetableSource;
 /**
  * The timetable of a past day as the app saved it ({@code timetable_trips}, {@code timetable_stop_times},
  * {@code timetable_shapes}), for when the feed no longer has that day. As the feed does: the day plus the
- * previous day's trips that run past midnight. A trip whose shape was never saved (days saved before V5, or a
- * shape that changed id) cannot be matched and is left out.
+ * previous day's trips that run past midnight. Shapes were only saved from V5 on, and the feed's shape ids change
+ * with its version, so an older trip without a saved shape gets a line through its stops: coarser, but it matches.
  */
 public final class JdbcArchivedTimetable implements TimetableSource {
     private static final Logger log = LoggerFactory.getLogger(JdbcArchivedTimetable.class);
@@ -33,6 +33,20 @@ public final class JdbcArchivedTimetable implements TimetableSource {
     @Override
     public Timetable forDay(LocalDate day) {
         return load(day.minusDays(1)).merge(load(day));
+    }
+
+    /** The stops joined by straight lines, each at the along-distance the timetable gives it; null if under 2 usable stops. */
+    static Polyline throughStops(List<StopTime> stops) {
+        List<double[]> pts = new ArrayList<>();
+        List<Double> along = new ArrayList<>();
+        for (StopTime s : stops) {
+            if (!along.isEmpty() && s.alongM() <= along.getLast()) {   // same place twice: keep the first
+                continue;
+            }
+            pts.add(new double[] {s.lat(), s.lon()});
+            along.add(s.alongM());
+        }
+        return pts.size() < 2 ? null : new Polyline(pts, along.stream().mapToDouble(Double::doubleValue).toArray());
     }
 
     Timetable load(LocalDate day) {
@@ -66,6 +80,25 @@ public final class JdbcArchivedTimetable implements TimetableSource {
             }
         });
 
+        // a shape the table does not have (feed shape ids change with every version): a line through the stops
+        // of the longest trip that used it. Coarser than the road, but on the same along-scale as the stop times.
+        Map<String, List<StopTime>> longest = new HashMap<>();
+        for (Head h : heads) {
+            List<StopTime> st = stops.get(h.tripId());
+            if (st != null && !shapes.containsKey(h.shapeId())
+                    && (longest.get(h.shapeId()) == null || longest.get(h.shapeId()).size() < st.size())) {
+                longest.put(h.shapeId(), st);
+            }
+        }
+        Map<String, Polyline> approx = new HashMap<>();
+        longest.forEach((id, st) -> {
+            Polyline line = throughStops(st);
+            if (line != null) {
+                approx.put(id, line);
+            }
+        });
+        shapes.putAll(approx);
+
         List<Trip> trips = new ArrayList<>();
         int noShape = 0, noStops = 0;
         for (Head h : heads) {
@@ -79,8 +112,9 @@ public final class JdbcArchivedTimetable implements TimetableSource {
                         h.variant(), h.shapeId(), List.copyOf(st)));
             }
         }
-        log.info("Archived timetable of {}: {} trips ({} left out: {} without a saved shape, {} without stops)", day,
-                trips.size(), noShape + noStops, noShape, noStops);
+        log.info("Archived timetable of {}: {} trips ({} left out: {} without a usable shape, {} without stops); "
+                + "{} shapes not saved, drawn through the stops instead", day, trips.size(), noShape + noStops, noShape,
+                noStops, approx.size());
         return new Timetable(trips, shapes);
     }
 }
