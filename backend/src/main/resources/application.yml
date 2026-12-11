@@ -30,8 +30,8 @@ kiedy:
   parking:
     enabled: true
     poll-interval: 2m
-    # Warsaw open data, dataset 20ec668b-e5f3-4cbf-aeeb-eb825f3c8731; the key (ZTM_API_KEY) is added as ?apikey=
-    url: https://api.um.warszawa.pl/api/action/dbstore_get/?id=20ec668b-e5f3-4cbf-aeeb-eb825f3c8731
+    # Warsaw open data, dataset 20ec668b-e5f3-4cbf-aeeb-eb825f3c8731; POST with the key (ZTM_API_KEY) in Authorization
+    url: https://dane.um.warszawa.pl/api/action/get_m_parkingi_wolne_miejsca
 
   filters:
     max-age-s: 300               # drop readings older than this vs. now
