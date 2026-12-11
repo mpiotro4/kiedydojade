@@ -32,6 +32,7 @@ public final class VehicleTracker {
     private int nextIdx;                                    // first stop not passed yet
     private List<Passage> passages = new ArrayList<>();
     private final Set<String> finished = new HashSet<>();   // trip_ids this bus is done with
+    private final java.util.Map<String, String> finishedWhy = new java.util.HashMap<>();   // trip_id -> why it was closed
     private Double previousTripDelay;
     private double maxAlong = Double.NEGATIVE_INFINITY;
     private List<Passage> newPassages = List.of();          // found by the latest update()
@@ -65,14 +66,14 @@ public final class VehicleTracker {
             return unmatched("brygada " + r.brigade() + " nie ma kursów w rozkładzie (GTFS)");
         }
         if (trip != null && r.time().isAfter(trip.end().plus(Times.minutes(Math.max(cfg.postMin(), cfg.stickyPostMin()))))) {  // window ran out
-            finished.add(trip.tripId());
+            finish(trip, "minęło okno czasowe kursu");
         }
 
         // 1. candidates on route
         List<Trip> cands = Candidates.candidateTrips(trips, r, finished, cfg, trip);
         if (cands.isEmpty()) {
             return unmatched("brak kursu brygady " + r.brigade() + " około " + Times.hm(r.time()) + " (rozkład tej brygady: "
-                    + span(trips) + "; " + around(trips, r.time()) + ")");
+                    + span(trips) + "; " + around(trips, r.time()) + ")" + closedNow(trips, r.time()));
         }
         Double near = history.isEmpty() ? null : history.getLast().along();
         List<OnRoute> onRoute = new ArrayList<>();
@@ -116,6 +117,23 @@ public final class VehicleTracker {
             status = status.withReason(chosen.reason());
         }
         return status;
+    }
+
+    private void finish(Trip t, String why) {
+        finished.add(t.tripId());
+        finishedWhy.put(t.tripId(), why);
+    }
+
+    /** Trips running now that this bus had closed earlier: the usual reason a bus with a timetable stays unmatched. */
+    private String closedNow(List<Trip> trips, Instant now) {
+        StringBuilder sb = new StringBuilder();
+        for (Trip t : trips) {
+            if (finished.contains(t.tripId()) && !t.start().isAfter(now) && !t.end().isBefore(now)) {
+                sb.append(sb.isEmpty() ? "; kurs " : ", ").append(Times.hm(t.start())).append('–').append(Times.hm(t.end()))
+                        .append(" zamknięty (").append(finishedWhy.getOrDefault(t.tripId(), "?")).append(')');
+            }
+        }
+        return sb.toString();
     }
 
     /** The brigade's trips in the loaded timetable as a range, e.g. {@code 2026-12-10 04:24–23:40}: shows at once if it is the wrong day. */
@@ -162,14 +180,21 @@ public final class VehicleTracker {
             if (a.verdict() == Verdict.KEEP) {
                 return new Chosen(a.current(), "");
             }
-            if (a.verdict() == Verdict.HANDOVER || a.verdict() == Verdict.WRONG_DIRECTION) {
-                finished.add(trip.tripId());
+            Trip current = trip;
+            List<OnRoute> others = onRoute.stream().filter(o -> !o.trip().equals(current)).toList();
+            if (a.verdict() == Verdict.WRONG_DIRECTION && others.isEmpty()) {
+                // moving back with no other trip to switch to (GPS jitter, a turn-around): stay on this trip
+                // rather than closing it, or the bus would stay unmatched until the app restarts
+                return new Chosen(a.current(), "");
+            }
+            if (a.verdict() == Verdict.HANDOVER) {
+                finish(trip, "autobus dojechał do końca i jest następny kurs");
             }
             if (a.verdict() == Verdict.WRONG_DIRECTION) {
+                finish(trip, "pojazd cofnął się na trasie");
                 reason = "pojazd cofnął się na trasie poprzedniego kursu, zmieniono kurs";
             }
-            Trip current = trip;
-            onRoute = onRoute.stream().filter(o -> !o.trip().equals(current)).toList();
+            onRoute = others;
             if (onRoute.isEmpty()) {
                 return new Chosen(null, reason);
             }

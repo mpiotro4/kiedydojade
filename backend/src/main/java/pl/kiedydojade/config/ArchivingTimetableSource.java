@@ -29,7 +29,7 @@ final class ArchivingTimetableSource implements TimetableSource {
         try {   // the timetable also holds yesterday's trips that run past midnight; those were saved yesterday
             var own = tt.trips().stream().filter(t -> t.serviceDate().equals(day)).toList();
             long t0 = System.nanoTime();
-            archive.save(day, own);
+            archive.save(day, own, tt.shapes());
             log.info("Timetable of {} in use: {} trips (saved to the database in {} ms)", day, own.size(),
                     (System.nanoTime() - t0) / 1_000_000);
         } catch (RuntimeException e) {

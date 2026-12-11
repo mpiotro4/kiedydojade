@@ -41,6 +41,19 @@ class VehicleTrackerTest {
     // ------------------------------------------------------------ synthetic straight route
 
     @Test
+    void movingBackOnTheOnlyTripDoesNotCloseItForGood() {
+        var route = Fixtures.straightRoute();
+        var tr = new VehicleTracker(CFG);
+        Status st = null;
+        // drives on to 1000 m, slips back to 600 m (jitter, a turn-around), then continues
+        for (double[] p : new double[][] {{100, 600}, {500, 1500}, {1000, 1800}, {600, 1830}, {700, 1900}, {1200, 2000}}) {
+            st = tr.update(readingAt(route.shape(), p[0], p[1]), route.tt());
+            assertThat(st.status()).isNotEqualTo(MatchStatus.UNMATCHED);
+            assertThat(st.trip().tripId()).isEqualTo("T1");
+        }
+    }
+
+    @Test
     void aBusAlreadyOnItsTripStaysMatchedWhenItIsMoreThan40MinutesLate() {
         var route = Fixtures.straightRoute();
         var tr = new VehicleTracker(CFG);

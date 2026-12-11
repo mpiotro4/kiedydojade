@@ -75,7 +75,7 @@ Wyczyszczenie pola albo włączenie przełącznika „Na żywo” wraca do widok
   odjazdów, po prostej między przystankami (tabele nie przechowują kształtu trasy).
 
 Lista „dane: nagrane / tylko rozkład" pozwala pokazać rozkład także dla przeszłości. Endpoint: `GET /api/at?time=2026-12-06T12:00[&source=schedule]`
-(bez przesunięcia = czas Warszawy). Odtwarzanie pobiera klatki co 30 s z `GET /api/frames?time=...&step=30&count=40` (do 120 klatek naraz) i płynnie przesuwa autobusy między nimi; wyliczone klatki za „teraz" to rozkład. Klik w autobus (lub wiersz tabeli) pokazuje rozkład jego kursu: przystanki, godziny z rozkładu i to, co autobus zmierzył do wybranej chwili (`GET /api/trip?trip_id=...&time=...`); trasa jest prosta między przystankami.
+(bez przesunięcia = czas Warszawy). Odtwarzanie pobiera klatki co 30 s z `GET /api/frames?time=...&step=30&count=40` (do 120 klatek naraz) i płynnie przesuwa autobusy między nimi; wyliczone klatki za „teraz" to rozkład. W widoku „Na żywo” obok przełącznika jest wybór „rzeczywiste / wg rozkładu”: drugi tryb pokazuje, gdzie autobusy powinny być w tej chwili według rozkładu (na kształcie trasy, ze strzałką kierunku jazdy; kształty zapisują się do bazy razem z rozkładem, więc dla dni zapisanych przed tą zmianą autobus jedzie po prostej między przystankami do najbliższego nocnego odświeżenia) (odświeżane co 10 s, kropka jest wtedy szara, bo to nie są dane z GPS). Klik w autobus (lub wiersz tabeli) pokazuje rozkład jego kursu: przystanki, godziny z rozkładu i to, co autobus zmierzył do wybranej chwili (`GET /api/trip?trip_id=...&time=...`); trasa jest prosta między przystankami.
 
 ## Prognoza (szkielet)
 

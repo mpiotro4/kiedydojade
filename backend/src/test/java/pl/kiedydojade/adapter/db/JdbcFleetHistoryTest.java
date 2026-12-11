@@ -47,6 +47,16 @@ class JdbcFleetHistoryTest {
                        (now(),'1710','134','004','2026-12-06 11:16:00+00',ST_SetSRID(ST_MakePoint(21.23,52.13),4326),'ok','t1','confirmed',1),
                        (now(),'9999','134','010','2026-12-06 11:15:10+00',ST_SetSRID(ST_MakePoint(21.0,52.0),4326),'ok',NULL,'unmatched',1),
                        (now(),'8888','134','011','2026-12-06 10:00:00+00',ST_SetSRID(ST_MakePoint(21.0,52.0),4326),'ok',NULL,'unmatched',1)""");
+        // a second day whose trip has a stored shape: from B it goes north, then east to C
+        jdbc.execute("INSERT INTO timetable_trips VALUES ('2026-12-07','t2','134','004','0','Olesin','v','curved',now(),'PcS')");
+        jdbc.execute("""
+                INSERT INTO timetable_stop_times VALUES
+                 ('2026-12-07','t2',1,'a','A 01',52.0,21.0,'2026-12-07 11:00+00','2026-12-07 11:00+00',0,false),
+                 ('2026-12-07','t2',2,'b','B 01',52.1,21.2,'2026-12-07 11:10+00','2026-12-07 11:11+00',100,false),
+                 ('2026-12-07','t2',3,'c','C 01',52.2,21.4,'2026-12-07 11:20+00','2026-12-07 11:20+00',200,false)""");
+        jdbc.execute("""
+                INSERT INTO timetable_shapes (shape_id, points) VALUES ('curved',
+                 '[[52.0,21.0,0],[52.1,21.2,100],[52.2,21.2,150],[52.2,21.4,200]]')""");
         history = new JdbcFleetHistory(jdbc);
     }
 
@@ -91,7 +101,19 @@ class JdbcFleetHistoryTest {
         assertThat(bus.lastStop()).isEqualTo("B 01");
         assertThat(bus.lat()).isCloseTo(52.1 + 0.1 * 4 / 9, within(1e-6));
         assertThat(bus.lon()).isCloseTo(21.2 + 0.2 * 4 / 9, within(1e-6));
+        assertThat(bus.bearing()).isEqualTo(51L);   // no shape stored: from B towards C
         assertThat(history.scheduledAt(Instant.parse("2026-12-06T10:59:00Z"))).isEmpty();   // not started
         assertThat(history.scheduledAt(Instant.parse("2026-12-06T11:21:00Z"))).isEmpty();   // finished
+    }
+
+    @Test
+    void scheduledFollowsTheStoredShapeAndTripAtReturnsIt() {
+        // 11:15 is 4 of 9 minutes after leaving B: 4/9 of the way along from 100 to 200 m = 144.4 m, on the leg going north
+        var bus = history.scheduledAt(Instant.parse("2026-12-07T11:15:00Z")).getFirst();
+        assertThat(bus.lat()).isCloseTo(52.1 + 0.1 * (144.444 - 100) / 50, within(1e-4));
+        assertThat(bus.lon()).isCloseTo(21.2, within(1e-6));   // a straight line would be at 21.289
+        var trip = history.tripAt("t2", Instant.parse("2026-12-07T11:30:00Z")).orElseThrow();
+        assertThat(trip.shape()).hasSize(4);
+        assertThat(history.tripAt("t1", Instant.parse("2026-12-06T11:30:00Z")).orElseThrow().shape()).isEmpty();
     }
 }

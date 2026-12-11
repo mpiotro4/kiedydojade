@@ -10,6 +10,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import pl.kiedydojade.domain.model.StopTime;
+import pl.kiedydojade.domain.model.Polyline;
 import pl.kiedydojade.domain.model.Trip;
 import pl.kiedydojade.domain.port.TimetableArchive;
 
@@ -26,7 +27,7 @@ public final class JdbcTimetableArchive implements TimetableArchive {
     }
 
     @Override
-    public void save(LocalDate serviceDate, Collection<Trip> trips) {
+    public void save(LocalDate serviceDate, Collection<Trip> trips, java.util.Map<String, Polyline> shapes) {
         if (trips.isEmpty()) {   // the feed does not have that day: keep what was saved earlier
             log.warn("Timetable of {} has no trips in the feed: keeping what was saved earlier", serviceDate);
             return;
@@ -35,7 +36,15 @@ public final class JdbcTimetableArchive implements TimetableArchive {
         record StopRow(Trip trip, StopTime stop) {}
         List<StopRow> stops = trips.stream().flatMap(t -> t.stops().stream().map(s -> new StopRow(t, s))).toList();
 
+        var used = trips.stream().map(Trip::shapeId).distinct().filter(shapes::containsKey).toList();
+
         tx.executeWithoutResult(status -> {
+            for (String id : used) {   // a shape is stored once; the latest one wins
+                jdbc.update("""
+                        INSERT INTO timetable_shapes (shape_id, points) VALUES (?, ?::jsonb)
+                        ON CONFLICT (shape_id) DO UPDATE SET points = EXCLUDED.points, saved_at = now()""",
+                        id, ShapeCodec.encode(shapes.get(id)));
+            }
             for (String line : lines) {   // stop times go with their trips (ON DELETE CASCADE)
                 jdbc.update("DELETE FROM timetable_trips WHERE service_date = ? AND line = ?", serviceDate, line);
             }
@@ -73,6 +82,7 @@ public final class JdbcTimetableArchive implements TimetableArchive {
                 ps.setBoolean(i, s.requestStop());
             });
         });
-        log.info("Saved the timetable of {}: {} trips, {} stop times", serviceDate, trips.size(), stops.size());
+        log.info("Saved the timetable of {}: {} trips, {} stop times, {} shapes", serviceDate, trips.size(), stops.size(),
+                used.size());
     }
 }

@@ -22,6 +22,12 @@
   #livebtn { font: inherit; font-weight: 600; padding: 3px 12px; border: 1px solid var(--line); border-radius: 6px;
              background: var(--bg); color: var(--fg); cursor: pointer; }
   #livebtn.on { background: var(--link); border-color: var(--link); color: #fff; }
+  /* live view only: real positions or where the timetable says the buses are right now */
+  #viewsw { display: inline-flex; }
+  #viewsw[hidden] { display: none; }
+  #viewsw button { font: inherit; font-size: 12px; padding: 2px 9px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; }
+  #viewsw button:first-child { border-radius: 6px 0 0 6px; } #viewsw button:last-child { border-radius: 0 6px 6px 0; border-left: 0; }
+  #viewsw button.on { background: var(--soft); color: var(--bg); border-color: var(--soft); }
   /* live: a red dot with a soft pulse; not live: the same dot, grey and still */
   #livedot { width: 9px; height: 9px; border-radius: 50%; background: #e53e3e; animation: livepulse 1.6s ease-out infinite; }
   #livedot.off { background: var(--unk); animation: none; }
@@ -62,8 +68,9 @@
 <body>
 <header>
   <img class="logo" src="/static/logo.png" alt="Kiedy dojadę?" width="62" height="64">
-  <h1>Kiedydojade</h1>
-  <span id="livebox"><button id="livebtn" class="on" aria-pressed="true" title="wyłącz, aby wybrać datę i godzinę">Na żywo</button><span id="livedot" title="czerwona: dane na żywo, szara: wybrana chwila"></span></span>
+  <h1>Kiedy dojade</h1>
+  <span id="livebox"><button id="livebtn" class="on" aria-pressed="true" title="wyłącz, aby wybrać datę i godzinę">Na żywo</button><span id="livedot" title="czerwona: dane na żywo, szara: wybrana chwila albo rozkład"></span></span>
+  <span id="viewsw" title="co pokazać dla chwili obecnej"><button id="vreal" class="on" aria-pressed="true">rzeczywiste</button><button id="vsched" aria-pressed="false" title="gdzie autobusy powinny być teraz według rozkładu">wg rozkładu</button></span>
   <span class="meta" id="meta"></span>
   <span class="meta" id="nextpoll"></span>
   <span class="err" id="err"></span>
@@ -175,13 +182,14 @@ async function loadRoutes() {
 let nextPollAt = null;
 setInterval(() => {
   const el = document.getElementById('nextpoll');
-  if (atTime || nextPollAt == null) { el.textContent = ''; return; }
+  if (atTime || schedNow || nextPollAt == null) { el.textContent = ''; return; }
   const left = Math.ceil((nextPollAt - Date.now()) / 1000);
   el.textContent = left > 0 ? `· następne za ${left} s` : left > -30 ? '· odpytuję…' : '· brak odpytań (poza godzinami zbierania?)';
 }, 250);
 
 async function refresh() {
   if (atTime) return raf ? undefined : loadAt();
+  if (schedNow) return loadAt(true);
   try {
     const s = await (await fetch('/api/live')).json();
     document.getElementById('meta').textContent =
@@ -242,7 +250,7 @@ function selectTrip(tripId) {
   if (!raf) refresh();            // redraw the markers with the selection ring (playback redraws by itself)
 }
 
-function tripMoment() { return raf ? new Date(simT * 1000).toISOString() : atTime; }
+function tripMoment() { return raf ? new Date(simT * 1000).toISOString() : atTime || new Date().toISOString(); }
 
 async function showTripDetail(force) {
   const trip = selectedTrip, now = Date.now();
@@ -317,6 +325,7 @@ function renderDetail(d, title) {
 
 
 // ---- time selector: a chosen moment shows stored positions (past) or the timetable's plan (future) ----
+let schedNow = false;    // live view of the timetable: where the buses should be at this moment (no real data)
 let atTime = null, loadSeq = 0, raf = null;           // atTime: 'YYYY-MM-DDTHH:MM' (Warsaw time) or null = live
 const $ = id => document.getElementById(id);
 const warsawFmt = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw', year: 'numeric', month: '2-digit',
@@ -329,8 +338,11 @@ const localInput = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.get
 function syncLive() {
   $('livebtn').classList.toggle('on', !atTime);
   $('livebtn').setAttribute('aria-pressed', String(!atTime));
-  $('livedot').classList.toggle('off', !!atTime);
+  $('livedot').classList.toggle('off', !!atTime || schedNow);   // the dot is red only while real data is shown
   $('mode').hidden = !atTime;
+  $('viewsw').hidden = !!atTime;
+  $('vreal').classList.toggle('on', !schedNow); $('vreal').setAttribute('aria-pressed', String(!schedNow));
+  $('vsched').classList.toggle('on', schedNow); $('vsched').setAttribute('aria-pressed', String(schedNow));
 }
 
 function setTime(value) {
@@ -351,6 +363,16 @@ $('at').onchange = () => { stopPlay(); setTime($('at').value); };
 $('src').onchange = () => { if (atTime) { if (raf) { stopPlay(); } loadAt(); } };
 $('back').onclick = () => { stopPlay(); shift(-5); };
 $('fwd').onclick = () => { stopPlay(); shift(5); };
+function setSchedNow(on) {
+  if (schedNow === on) return;
+  schedNow = on;
+  if (selected || selectedTrip) clearSelection();     // a vehicle (real) and a trip (timetable) are chosen differently
+  $('note').textContent = ''; $('meta').textContent = '';
+  syncLive();
+  refresh();
+}
+$('vreal').onclick = () => setSchedNow(false);
+$('vsched').onclick = () => setSchedNow(true);
 // the toggle: on = live; off = the current minute of the time view, where a date can be chosen
 $('livebtn').onclick = () => setTime(atTime ? null : warsaw(new Date()));
 
@@ -428,7 +450,7 @@ function drawBetween(a, b, f) {
   for (const x of a.buses) {
     const k = key(x), y = next.get(k), lat = y ? x.lat + (y.lat - x.lat) * f : x.lat, lon = y ? x.lon + (y.lon - x.lon) * f : x.lon;
     seen.add(k);
-    const sel = x.trip_id != null && x.trip_id === selectedTrip, sig = `${x.status}|${x.delay_min}|${sel}`;
+    const sel = x.trip_id != null && x.trip_id === selectedTrip, sig = `${x.status}|${x.delay_min}|${sel}|${x.bearing ?? ''}`;
     let e = pool.get(k);
     if (!e) {
       const m = x.status === 'unmatched'
@@ -471,20 +493,25 @@ $('play').onclick = () => { if (raf) stopPlay(); else startPlay(); };
 // planned bus: hollow circle in the direction colour with the line number (no delay: nobody measured it)
 function plannedIcon(b) {
   const c = dirColor(b.direction_id);
+  const arrow = b.bearing == null ? '' :
+    `<g transform="rotate(${b.bearing} 20 20)"><path d="M20 -2 L29 12 L11 12 Z" fill="${c}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></g>`;
   return L.divIcon({ className: 'bus', iconSize: [40, 40], iconAnchor: [20, 20], html:
-    `<svg width="40" height="40" viewBox="0 0 40 40"><circle cx="20" cy="20" r="12.5" fill="#fff" stroke="${c}" stroke-width="3.5"/>
+    `<svg width="40" height="40" viewBox="0 0 40 40">${arrow}<circle cx="20" cy="20" r="12.5" fill="#fff" stroke="${c}" stroke-width="3.5"/>
        <text x="20" y="24" text-anchor="middle" font-size="11" font-weight="700" font-family="system-ui, sans-serif" fill="#1a202c">${esc(b.line)}</text></svg>` });
 }
 
-async function loadAt() {
-  const seq = ++loadSeq, when = atTime;
+// now = true: the timetable's positions for this very moment, in the live view (no date chosen)
+async function loadAt(now) {
+  const seq = ++loadSeq, when = now ? new Date().toISOString() : atTime;
+  const stale = () => seq !== loadSeq || (now ? atTime || !schedNow : when !== atTime);
   try {
-    const r = await fetch('/api/at?time=' + encodeURIComponent(when) + ($('src').value ? '&source=' + $('src').value : ''));
+    const r = await fetch('/api/at?time=' + encodeURIComponent(when) + (now ? '&source=schedule' : $('src').value ? '&source=' + $('src').value : ''));
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const s = await r.json();
-    if (seq !== loadSeq || when !== atTime) return;       // a newer request or "Teraz" came first
+    if (stale()) return;                                  // a newer request, or the view was switched meanwhile
     const planned = s.mode === 'schedule';
     $('mode').textContent = (planned ? 'rozkład · ' : 'nagrane · ') + s.at;
+    if (now) $('meta').textContent = 'rozkład na teraz (' + s.at.slice(11, 16) + '): pozycje wyliczone z rozkładu, nie z GPS';
     $('note').textContent = s.note;
     $('err').textContent = '';
     layer.clearLayers();
