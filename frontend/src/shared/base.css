@@ -1,13 +1,39 @@
 /* What every page shares: page frame, header, tables, legend, the live toggle. Page CSS adds the rest. */
-body { font: 14px/1.4 system-ui, sans-serif; margin: 0; color: var(--fg); background: var(--bg); }
+body { font: var(--fs-md)/1.4 system-ui, sans-serif; margin: 0; color: var(--fg); background: var(--bg); }
 a { color: var(--link); }
 h2 { font-size: 15px; margin: 18px 0 6px; }
 
-.page-header { padding: 6px 16px; display: flex; gap: 8px 16px; align-items: center; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+.page-header { padding: var(--s1) var(--s4); display: flex; gap: var(--s2) var(--s4); align-items: center; flex-wrap: wrap;
+               border-bottom: 1px solid var(--line); min-height: 44px; box-sizing: border-box; }
 .page-header .logo-link { display: block; }
-.page-header .logo { height: 64px; width: auto; display: block; }
-.page-header h1 { font-size: 18px; margin: 0; }
-.page-nav { display: flex; gap: 4px 14px; flex-wrap: wrap; margin-left: auto; }
+.page-header .logo { height: 36px; width: auto; display: block; }
+.page-header h1 { font-size: var(--fs-lg); margin: 0; white-space: nowrap; }
+.page-nav { display: flex; gap: var(--s1) var(--s3); flex-wrap: wrap; margin-left: auto; font-size: 13px; }
+
+/* how fresh the data is: one thin line under the header */
+.status-strip { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s1) 0; padding: var(--s1) var(--s4);
+                font-size: var(--fs-sm); color: var(--soft); border-bottom: 1px solid var(--line); min-height: 30px; box-sizing: border-box; }
+.status-item { display: inline-flex; align-items: center; gap: 6px; }
+.status-item:empty { display: none; }
+.status-item + .status-item::before { content: '·'; margin: 0 var(--s2); color: var(--muted); }
+.status-item.ok, .status-item.warn, .status-item.bad { font-weight: 600; }
+.status-item.ok { color: var(--ok); }
+.status-item.warn { color: var(--d3); }
+.status-item.bad { color: var(--d6); }
+
+/* a delay in its colour */
+.pill { display: inline-block; padding: 0 7px; border-radius: 10px; font-weight: 600; font-size: var(--fs-sm); line-height: 18px; white-space: nowrap; }
+
+/* DataTable: sortable headers that stick to the top of the scrolling box */
+table.data th { position: sticky; top: 0; z-index: 1; background: var(--bg); box-shadow: inset 0 -1px 0 var(--line); }
+table.data th.sortable { cursor: pointer; user-select: none; }
+table.data th.sortable:hover { color: var(--fg); }
+table.data .sort-mark { margin-left: 4px; font-size: 9px; opacity: .35; }
+table.data th.sorted .sort-mark { opacity: 1; color: var(--link); }
+table.data .num { text-align: right; }
+table.data tr.row { cursor: pointer; }
+table.data tr.row:hover, table.data tr.hl { background: var(--hover); }
+table.data tr.hl { box-shadow: inset 3px 0 0 var(--link); }
 
 .muted { color: var(--muted); }
 .err { color: var(--d6); }

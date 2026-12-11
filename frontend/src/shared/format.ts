@@ -52,3 +52,10 @@ export const num = (n: number | null | undefined) => (n == null ? '–' : n.toLo
 
 export const pct = (a: number | null | undefined, b: number | null | undefined) =>
   b ? ((100 * (a ?? 0)) / b).toFixed(1) + '%' : '–';
+
+/** Polish plural: 1 pojazd, 2–4 pojazdy, 5 pojazdów (12–14 take the last form) */
+export function plural(n: number, one: string, few: string, many: string) {
+  if (n === 1) return one;
+  const t = n % 10, h = n % 100;
+  return t >= 2 && t <= 4 && (h < 12 || h > 14) ? few : many;
+}

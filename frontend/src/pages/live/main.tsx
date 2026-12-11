@@ -1,34 +1,20 @@
-import { DelayLegend, Header, mount } from '../../shared/components';
-import { BusTable, LinePicker, LiveControls, MapView, NextPoll, RoutesLegend, TimeBar, TripDetailView, UnmatchedTable } from './components';
-import { error, meta, note } from './state';
+import { Header, mount, StatusStrip } from '../../shared/components';
+import { LinePicker, MapView, SidePanel, Status } from './components';
 import './live.css';
 
+/** header with the lines, a status strip, then the map beside a panel of tables (stacked on narrow screens) */
 function App() {
   return (
-    <>
+    <div class="live-page">
       <Header page="live" title="Kiedy dojadę">
-        <LiveControls />
         <LinePicker />
-        <span class="meta">{meta.value}</span>
-        <NextPoll />
-        <span class="err">{error.value}</span>
-        <TimeBar />
       </Header>
-      <div class="note">{note.value}</div>
-      <MapView />
-      <RoutesLegend />
-      <DelayLegend>
-        <span><span class="dot" style={{ background: 'var(--unk)' }} />brak danych / niedopasowany</span>
-        <span class="muted">strzałka = kierunek jazdy · liczba = opóźnienie w min · obwódka przerywana = kierunek niepotwierdzony</span>
-      </DelayLegend>
-      <main>
-        <h2>Pojazdy dopasowane do kursu</h2>
-        <BusTable />
-        <TripDetailView />
-        <h2>Pojazdy niedopasowane</h2>
-        <UnmatchedTable />
-      </main>
-    </>
+      <StatusStrip><Status /></StatusStrip>
+      <div class="live-body">
+        <MapView />
+        <SidePanel />
+      </div>
+    </div>
   );
 }
 

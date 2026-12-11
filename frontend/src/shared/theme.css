@@ -5,6 +5,11 @@
   --line: #e2e8f0; --row-line: #edf2f7; --hover: #f7fafc; --map-bg: #f2f2f0; --ring: #1a202c;
   --early: #2b6cb0; --ok: #2f855a; --d1: #d69e2e; --d3: #dd6b20; --d6: #c53030; --unk: #718096;
   --dir0: #6d28d9; --dir1: #0891b2; --link: #2b6cb0;
+  --surface: rgba(255,255,255,.94); --shadow: 0 2px 10px rgba(0,0,0,.18);
+  /* spacing and type scale: every page lines up on these */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px;
+  --fs-xs: 11px; --fs-sm: 12px; --fs-md: 14px; --fs-lg: 18px;
+  --radius: 8px;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -12,5 +17,6 @@
     --line: #2d3748; --row-line: #232b38; --hover: #1b222c; --map-bg: #1a1d21; --ring: #f7fafc;
     --early: #63b3ed; --ok: #48bb78; --d1: #ecc94b; --d3: #ed8936; --d6: #fc8181; --unk: #8b98ab;
     --dir0: #a78bfa; --dir1: #22d3ee; --link: #63b3ed;
+    --surface: rgba(22,28,36,.94); --shadow: 0 2px 12px rgba(0,0,0,.6);
   }
 }

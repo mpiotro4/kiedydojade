@@ -37,6 +37,7 @@ export const routes = signal<Route[]>([]);
 /** One row of the vehicles table, whatever the source. Live-only columns are undefined in the time views. */
 export interface BusRow {
   key: string;
+  mapKey: string;                                      // the bus's key on the map (for hover)
   select: Selection | null;
   tentative: boolean;
   title?: string;
@@ -48,7 +49,7 @@ export interface BusRow {
   rt?: { agrees: boolean | null; tripId: string | null };
 }
 
-export interface UnmatchedRow { key: string; line: string; brigade: string; vehicle: string | null; reason: string; ageS?: number; rtTripId?: string | null }
+export interface UnmatchedRow { key: string; mapKey: string; line: string; brigade: string; vehicle: string | null; reason: string; ageS?: number; rtTripId?: string | null }
 
 export const tables = signal<{ buses: BusRow[]; unmatched: UnmatchedRow[] }>({ buses: [], unmatched: [] });
 
@@ -60,3 +61,10 @@ export const note = signal('');
 export const modeLabel = signal('');
 /** when the server polls the city API next (ms since epoch); null: unknown */
 export const nextPollAt = signal<number | null>(null);
+
+/** the bus under the pointer, on the map or in a table (its map key) */
+export const hovered = signal<string | null>(null);
+
+/** the side panel's tab; selecting a bus opens its detail */
+export type PanelTab = 'buses' | 'unmatched' | 'detail';
+export const panelTab = signal<PanelTab>('buses');

@@ -57,8 +57,22 @@ const icon = (b: MapBus) => L.divIcon({ className: b.kind === 'unmatched' ? 'bus
 export class BusLayer {
   private readonly group: L.LayerGroup;
   private readonly pool = new Map<string, { m: L.Marker; sig: string; bus: MapBus }>();
+  private hl: string | null = null;
 
-  constructor(map: L.Map) { this.group = L.layerGroup().addTo(map); }
+  /** onHover: the pointer entered (bus key) or left (null) a bus, so a table can mark its row */
+  constructor(map: L.Map, private readonly onHover?: (key: string | null) => void) { this.group = L.layerGroup().addTo(map); }
+
+  /** marks the buses with this key (from a table row under the pointer); null: none */
+  highlight(key: string | null) {
+    this.hl = key;
+    for (const e of this.pool.values()) this.mark(e);
+  }
+
+  private mark(e: { m: L.Marker; bus: MapBus }) {
+    const on = this.hl != null && e.bus.key === this.hl;
+    e.m.getElement()?.classList.toggle('hl', on);
+    e.m.setZIndexOffset(on ? 3000 : e.bus.kind === 'unmatched' ? 0 : e.bus.selected ? 2000 : 1000);
+  }
 
   show(buses: MapBus[]) {
     const seen = new Set<string>();
@@ -71,15 +85,18 @@ export class BusLayer {
         const entry = { m, sig, bus: b };
         m.bindTooltip(() => entry.bus.tooltip(), { direction: 'top', offset: [0, b.kind === 'unmatched' ? -8 : -16] });
         m.on('click', ev => { L.DomEvent.stopPropagation(ev); entry.bus.onClick?.(); });
+        m.on('mouseover', () => this.onHover?.(entry.bus.key));
+        m.on('mouseout', () => this.onHover?.(null));
         this.group.addLayer(m);
         this.pool.set(key, entry);
+        if (this.hl === b.key) this.mark(entry);
       } else {
         e.m.setLatLng([b.lat, b.lon]);
         e.bus = b;
         if (e.sig !== sig) {
-          e.m.setIcon(icon(b));
-          e.m.setZIndexOffset(b.kind === 'unmatched' ? 0 : b.selected ? 2000 : 1000);
+          e.m.setIcon(icon(b));       // a new element: the highlight is set again
           e.sig = sig;
+          this.mark(e);
         }
       }
     }

@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { render } from 'preact';
-import { delayVar } from './delay';
+import { delayVar, textOnDelay } from './delay';
+import { fmtDelay } from './format';
 import './theme.css';
 import './base.css';
 
@@ -25,7 +26,7 @@ export function mount(page: ComponentChildren) {
 export function Header({ page, title, children }: { page: PageId; title: string; children?: ComponentChildren }) {
   return (
     <header class="page-header">
-      <a href="/" class="logo-link"><img class="logo" src={logo} alt="Kiedy dojadę?" width={62} height={64} /></a>
+      <a href="/" class="logo-link"><img class="logo" src={logo} alt="Kiedy dojadę?" width={35} height={36} /></a>
       <h1>{title}</h1>
       {children}
       <nav class="page-nav">
@@ -67,3 +68,19 @@ export function DelayLegend({ children }: { children?: ComponentChildren }) {
 export const EmptyRow = ({ cols, children, cls = 'muted' }: { cols: number; children: ComponentChildren; cls?: string }) => (
   <tr><td colSpan={cols} class={cls}>{children}</td></tr>
 );
+
+/** A delay as a pill in its colour (the same scale as the map); `empty` where nothing was measured. */
+export const DelayPill = ({ d, empty = '–' }: { d: number | null | undefined; empty?: string }) =>
+  d == null ? <span class="muted">{empty}</span>
+    : <span class="pill" style={{ background: delayVar(d), color: textOnDelay(d) }}>{fmtDelay(d)}</span>;
+
+/**
+ * The thin line under the header saying how fresh the data is. Items are separated by dots; an item may be marked
+ * ok / warn / bad, which colours its dot.
+ */
+export function StatusStrip({ children }: { children: ComponentChildren }) {
+  return <div class="status-strip" role="status">{children}</div>;
+}
+
+export const StatusItem = ({ level, title, children }: { level?: 'ok' | 'warn' | 'bad'; title?: string; children: ComponentChildren }) =>
+  <span class={'status-item' + (level ? ' ' + level : '')} title={title}>{children}</span>;

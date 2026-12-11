@@ -1,4 +1,5 @@
 import * as L from 'leaflet';
+import { effect } from '@preact/signals';
 import { getJson, query } from '../../shared/api';
 import { cssVar, delayVarName } from '../../shared/delay';
 import { esc, fmtDelay, localInput, warsaw } from '../../shared/format';
@@ -7,7 +8,7 @@ import { BusLayer, type MapBus } from '../../map/busLayer';
 import { createMap } from '../../map/map';
 import * as playback from './playback';
 import {
-  allLines, atTime, detail, error, lineOn, meta, modeLabel, nextPollAt, note, playing, routes, schedNow, selection,
+  allLines, atTime, detail, error, hovered, lineOn, meta, modeLabel, nextPollAt, note, panelTab, playing, routes, schedNow, selection,
   shownLines, source, tables, type BusRow, type Selection, type UnmatchedRow,
 } from './state';
 
@@ -29,7 +30,10 @@ export function init(el: HTMLElement) {
   map.createPane('stops').style.zIndex = '450';   // above route lines, below buses
   routeLayer = L.layerGroup().addTo(map);          // all routes, faint: context only
   selLayer = L.layerGroup().addTo(map);            // the selected bus's trip: route and stops
-  buses = new BusLayer(map);
+  buses = new BusLayer(map, key => { hovered.value = key; });
+  effect(() => buses.highlight(hovered.value));    // a table row under the pointer marks its bus
+  effect(() => { void panelTab.value; hovered.value = null; });   // a row that goes away gets no mouseleave
+  new ResizeObserver(() => map.invalidateSize()).observe(el);   // the panel can be resized
   map.on('click', () => { if (selection.value) clearSelection(); });
   // the icons follow the theme by themselves; Leaflet's vector layers take resolved colours and are redrawn
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { drawRoutes(); if (shownTrip) drawSelectedRoute(shownTrip); });
@@ -148,7 +152,7 @@ export function atBus(b: AtBus): MapBus {
 }
 
 const liveRow = (v: MatchedVehicle): BusRow => ({
-  key: v.vehicle, select: { kind: 'vehicle', id: v.vehicle }, tentative: v.status === 'tentative', title: v.note,
+  key: v.vehicle, mapKey: v.vehicle, select: { kind: 'vehicle', id: v.vehicle }, tentative: v.status === 'tentative', title: v.note,
   line: v.line, direction: v.direction, brigade: v.brigade, vehicle: v.vehicle,
   lastStop: v.last_stop, lastStopNote: v.delay_note, scheduled: v.last_stop_scheduled, actual: v.last_stop_actual,
   method: v.last_stop_method, delay: v.delay_min, delayNote: v.delay_note, ageS: v.age_s, tripId: v.trip_id,
@@ -156,7 +160,7 @@ const liveRow = (v: MatchedVehicle): BusRow => ({
 });
 
 const atRow = (b: AtBus): BusRow => ({
-  key: (b.vehicle ?? '') + '|' + (b.trip_id ?? ''), select: b.trip_id ? { kind: 'trip', id: b.trip_id } : null,
+  key: (b.vehicle ?? '') + '|' + (b.trip_id ?? ''), mapKey: b.vehicle ?? b.trip_id ?? '', select: b.trip_id ? { kind: 'trip', id: b.trip_id } : null,
   tentative: b.status === 'tentative', line: b.line, direction: b.direction, brigade: b.brigade, vehicle: b.vehicle,
   lastStop: b.last_stop, scheduled: b.last_stop_scheduled, actual: b.last_stop_actual, delay: b.delay_min, tripId: b.trip_id,
 });
@@ -167,7 +171,7 @@ export function showAtTables(list: AtBus[]) {
   tables.value = {
     buses: list.filter(b => b.status !== 'unmatched').map(atRow),
     unmatched: list.filter(b => b.status === 'unmatched')
-      .map((b): UnmatchedRow => ({ key: b.vehicle ?? '', line: b.line, brigade: b.brigade, vehicle: b.vehicle, reason: 'niedopasowany' })),
+      .map((b): UnmatchedRow => ({ key: b.vehicle ?? '', mapKey: b.vehicle ?? b.trip_id ?? '', line: b.line, brigade: b.brigade, vehicle: b.vehicle, reason: 'niedopasowany' })),
   };
 }
 
@@ -180,7 +184,7 @@ function render() {
     buses.show([...unmatched.map(liveUnmatchedBus), ...vehicles.map(liveBus)]);
     tables.value = {
       buses: vehicles.map(liveRow),
-      unmatched: unmatched.map(v => ({ key: v.vehicle, line: v.line, brigade: v.brigade, vehicle: v.vehicle, reason: v.reason, ageS: v.age_s, rtTripId: v.rt_trip_id })),
+      unmatched: unmatched.map(v => ({ key: v.vehicle, mapKey: v.vehicle, line: v.line, brigade: v.brigade, vehicle: v.vehicle, reason: v.reason, ageS: v.age_s, rtTripId: v.rt_trip_id })),
     };
   } else {
     buses.show(picture.buses.filter(b => lineOn(b.line)).map(atBus));
@@ -246,6 +250,7 @@ export function selectRow(sel: Selection | null) {
 function selectVehicle(vehicle: string) {
   if (atTime.value) return;                // the vehicle detail is live-only
   selection.value = { kind: 'vehicle', id: vehicle };
+  panelTab.value = 'detail';
   showVehicleDetail(vehicle);
   render();                                // the selection ring
 }
@@ -253,6 +258,7 @@ function selectVehicle(vehicle: string) {
 function selectTrip(tripId: string | null) {
   if (!tripId) return;
   selection.value = { kind: 'trip', id: tripId };
+  panelTab.value = 'detail';
   showTripDetail(true);
   render();                                // a playback redraws by itself
 }
@@ -299,6 +305,7 @@ function showDetail(d: TripDetail, title: string) {
 
 export function clearSelection() {
   selection.value = null; detailLine = null; shownTrip = null;
+  if (panelTab.value === 'detail') panelTab.value = 'buses';
   selLayer.clearLayers();
   fadeRoutes(false);
   detail.value = null;
