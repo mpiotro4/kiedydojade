@@ -9,12 +9,13 @@ const logo = import.meta.env.BASE_URL + 'logo.png';
 
 export type PageId = 'live' | 'schedule' | 'parking' | 'diagnostics' | 'agreement';
 
-const NAV: { id: PageId; href: string; label: string }[] = [
+/** dev: pages about the collector itself rather than for passengers */
+const NAV: { id: PageId; href: string; label: string; dev?: boolean }[] = [
   { id: 'live', href: '/', label: 'mapa na żywo' },
   { id: 'schedule', href: '/rozklad', label: 'rozkład jazdy' },
   { id: 'parking', href: '/parkingi', label: 'parkingi' },
-  { id: 'diagnostics', href: '/diagnostyka', label: 'diagnostyka' },
-  { id: 'agreement', href: '/agreement', label: 'zgodność z GTFS-RT' },
+  { id: 'diagnostics', href: '/diagnostyka', label: 'diagnostyka', dev: true },
+  { id: 'agreement', href: '/agreement', label: 'zgodność z GTFS-RT', dev: true },
 ];
 
 /** Mounts a page's root component into <div id="app">. */
@@ -30,11 +31,18 @@ export function Header({ page, title, children }: { page: PageId; title: string;
       <h1>{title}</h1>
       {children}
       <nav class="page-nav">
-        {NAV.filter(n => n.id !== page).map(n => <a key={n.id} href={n.href}>{n.label}</a>)}
+        {NAV.filter(n => !n.dev).map(n => <NavLink key={n.id} n={n} page={page} />)}
+        <span class="nav-dev" title="strony o samym kolektorze danych">
+          <span class="nav-group">dev</span>
+          {NAV.filter(n => n.dev).map(n => <NavLink key={n.id} n={n} page={page} />)}
+        </span>
       </nav>
     </header>
   );
 }
+
+const NavLink = ({ n, page }: { n: (typeof NAV)[number]; page: PageId }) =>
+  <a href={n.href} class={n.id === page ? 'on' : undefined} aria-current={n.id === page ? 'page' : undefined}>{n.label}</a>;
 
 /** "Na żywo": on = live data; the dot pulses red while real data is shown, grey and still otherwise. */
 export function LiveToggle({ on, dotOn = on, onToggle, dotTitle }:
@@ -84,3 +92,34 @@ export function StatusStrip({ children }: { children: ComponentChildren }) {
 
 export const StatusItem = ({ level, title, children }: { level?: 'ok' | 'warn' | 'bad'; title?: string; children: ComponentChildren }) =>
   <span class={'status-item' + (level ? ' ' + level : '')} title={title}>{children}</span>;
+
+/** A headline number with its label; level colours the number. */
+export const Stat = ({ label, value, level, title }:
+  { label: ComponentChildren; value: ComponentChildren; level?: 'ok' | 'warn' | 'bad'; title?: string }) => (
+  <div class={'stat' + (level ? ' ' + level : '')} title={title}><div class="stat-value">{value}</div><div class="stat-label">{label}</div></div>
+);
+
+export const Stats = ({ children }: { children: ComponentChildren }) => <div class="stats">{children}</div>;
+
+/** A titled part of a page; `sub` is a muted note after the title, `tools` sits on the right of the title row. */
+export function Section({ id, title, sub, tools, children }:
+  { id?: string; title: ComponentChildren; sub?: ComponentChildren; tools?: ComponentChildren; children: ComponentChildren }) {
+  return (
+    <section class="section" id={id}>
+      <div class="section-head"><h2>{title}</h2>{sub && <span class="section-sub">{sub}</span>}{tools && <div class="section-tools">{tools}</div>}</div>
+      {children}
+    </section>
+  );
+}
+
+/** A framed box that scrolls its table both ways, so a DataTable's header stays in view. */
+export const TableBox = ({ children, tall }: { children: ComponentChildren; tall?: boolean }) =>
+  <div class={'table-box' + (tall ? ' tall' : '')}>{children}</div>;
+
+/** share: 0–1 of a whole, as a bar */
+export const Share = ({ share, color }: { share: number; color?: string }) =>
+  <span class="share"><i style={{ width: Math.max(1, Math.round(100 * Math.min(1, share))) + '%', background: color }} /></span>;
+
+/** a status-strip item with a coloured lamp in front */
+export const Lamp = ({ level, children, title }: { level: 'ok' | 'warn' | 'bad'; children: ComponentChildren; title?: string }) =>
+  <StatusItem title={title}><span class={'lamp-dot ' + level} />{children}</StatusItem>;

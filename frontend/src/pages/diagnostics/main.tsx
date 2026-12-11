@@ -1,13 +1,33 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { getJson, query } from '../../shared/api';
-import { EmptyRow, Header, mount } from '../../shared/components';
+import { Header, Lamp as StripLamp, mount, Section, Share, StatusItem, StatusStrip, TableBox } from '../../shared/components';
 import { ago, bytes, dhms, hms, num, shortTrip } from '../../shared/format';
 import { useInterval, useMount } from '../../shared/hooks';
-import type { Diag, DiagVehicle, LogLine, Storage } from '../../shared/types';
+import { DataTable, type Col } from '../../shared/table';
+import type { Diag, DiagVehicle, LogLine, PollRow, Storage } from '../../shared/types';
 import './diagnostics.css';
 
 type Light = 'ok' | 'warn' | 'bad';
+
+/** the five health lights, used by the cards and the status strip */
+function lights(d: Diag) {
+  const p = d.poll, interval = p.expected_interval_s, tt = d.timetable;
+  const online = d.vehicles.filter(v => v.presence === 'online').length;
+  return {
+    online,
+    poll: (p.consecutive_failures > 0 ? 'bad' : p.last_poll_age_s == null ? 'warn'
+      : p.last_poll_age_s > interval * 3 ? 'bad' : p.last_poll_age_s > interval * 1.5 ? 'warn' : 'ok') as Light,
+    buses: (online ? 'ok' : 'warn') as Light,
+    db: (d.db_error ? 'bad' : !d.db || d.db.last_fetched_age_s == null ? 'warn'
+      : d.db.last_fetched_age_s > interval * 4 ? 'bad' : 'ok') as Light,
+    timetable: (tt.trips > 0 && tt.has_today ? 'ok' : 'bad') as Light,
+  };
+}
+
+const SECTIONS: [string, string][] = [
+  ['stan', 'stan'], ['baza', 'baza'], ['autobusy', 'autobusy'], ['milczace', 'milczące brygady'], ['odpytania', 'odpytania'], ['logi', 'logi'],
+];
 
 function App() {
   const [d, setD] = useState<Diag | null>(null);
@@ -18,18 +38,27 @@ function App() {
     .catch(e => setErr('nie można pobrać diagnostyki (czy aplikacja działa?): ' + e));
   useMount(load);
   useInterval(() => { if (auto) load(); }, 5000, true);
+  const l = d && lights(d);
 
   return (
     <>
-      <Header page="diagnostics" title="Diagnostyka">
+      <Header page="diagnostics" title="Diagnostyka" />
+      <StatusStrip>
+        {l && <>
+          <StripLamp level={l.poll}>API</StripLamp>
+          <StripLamp level={l.buses}>autobusy {l.online}</StripLamp>
+          <StripLamp level={l.db}>baza</StripLamp>
+          <StripLamp level={l.timetable}>rozkład</StripLamp>
+        </>}
+        {err && <StatusItem level="bad">{err}</StatusItem>}
         <span class="spacer" />
-        <span class="muted">{d && 'odświeżono ' + hms(d.now)}</span>
-        <label><input type="checkbox" checked={auto} onChange={e => setAuto(e.currentTarget.checked)} /> odświeżaj co 5 s</label>
-      </Header>
-      <main>
-        {err && <div class="err">{err}</div>}
-        {d && <>
-          <Cards d={d} />
+        {d && <StatusItem>odświeżono {hms(d.now)}</StatusItem>}
+        <StatusItem><label><input type="checkbox" checked={auto} onChange={e => setAuto(e.currentTarget.checked)} /> odświeżaj co 5 s</label></StatusItem>
+      </StatusStrip>
+      <nav class="jump-nav">{SECTIONS.map(([id, label]) => <a key={id} href={'#' + id}>{label}</a>)}</nav>
+      <main class="page-main">
+        {d && l && <>
+          <Section id="stan" title="Stan"><Cards d={d} l={l} /></Section>
           <StorageSection d={d} />
           <Vehicles list={d.vehicles} />
           <Silent d={d} />
@@ -46,32 +75,27 @@ const Row = ({ k, children }: { k: string; children: ComponentChildren }) => <><
 const Ago = ({ iso, s }: { iso: string | null; s: number | null }) => <>{hms(iso)} <span class="muted">({ago(s)} temu)</span></>;
 
 function Card({ light, title, children }: { light: Light; title: string; children: ComponentChildren }) {
-  return <div class="card"><h3><Lamp light={light} /> {title}</h3><dl>{children}</dl></div>;
+  return <div class={'card ' + light}><h3><Lamp light={light} /> {title}</h3><dl>{children}</dl></div>;
 }
 
-function Cards({ d }: { d: Diag }) {
-  const p = d.poll, interval = p.expected_interval_s, c = d.config, tt = d.timetable;
-  const pollLight: Light = p.consecutive_failures > 0 ? 'bad' : p.last_poll_age_s == null ? 'warn'
-    : p.last_poll_age_s > interval * 3 ? 'bad' : p.last_poll_age_s > interval * 1.5 ? 'warn' : 'ok';
-  const online = d.vehicles.filter(v => v.presence === 'online').length;
-  const dbLight: Light = d.db_error ? 'bad' : !d.db || d.db.last_fetched_age_s == null ? 'warn'
-    : d.db.last_fetched_age_s > interval * 4 ? 'bad' : 'ok';
+function Cards({ d, l }: { d: Diag; l: ReturnType<typeof lights> }) {
+  const p = d.poll, c = d.config, tt = d.timetable;
   const days = d.db?.timetable_days ?? [];
   return (
     <div class="cards">
-      <Card light={pollLight} title="Odpytywanie API">
+      <Card light={l.poll} title="Odpytywanie API">
         <Row k="ostatnie odpytanie"><Ago iso={p.last_poll} s={p.last_poll_age_s} /></Row>
         <Row k="ostatni sukces"><Ago iso={p.last_success} s={p.last_success_age_s} /></Row>
         <Row k="porażki z rzędu">{p.consecutive_failures ? <span class="bad">{p.consecutive_failures}</span> : '0'}</Row>
         <Row k="ostatni błąd">{p.last_error ? <span class="bad">{p.last_error}</span> : '–'}</Row>
       </Card>
-      <Card light={online ? 'ok' : 'warn'} title="Autobusy">
-        <Row k="online teraz">{online} z {d.vehicles.length} widzianych</Row>
+      <Card light={l.buses} title="Autobusy">
+        <Row k="online teraz">{l.online} z {d.vehicles.length} widzianych</Row>
         <Row k="linie">{c.lines.join(', ')}</Row>
         <Row k="co ile odpytujemy">{c.poll_interval_s} s</Row>
         <Row k="godziny zbierania">{c.collection_hours.length ? c.collection_hours.join(', ') : 'całą dobę'}</Row>
       </Card>
-      <Card light={dbLight} title="Baza danych">
+      <Card light={l.db} title="Baza danych">
         {d.db_error || !d.db ? <Row k="błąd"><span class="bad">{d.db_error}</span></Row> : <>
           <Row k="ostatni zapis pozycji"><Ago iso={d.db.last_fetched_at} s={d.db.last_fetched_age_s} /></Row>
           <Row k="pozycji w ost. godzinie">{d.db.positions_last_hour}</Row>
@@ -80,7 +104,7 @@ function Cards({ d }: { d: Diag }) {
           {d.db.storage && <Row k="rozmiar bazy">{bytes(d.db.storage.database_bytes)}</Row>}
         </>}
       </Card>
-      <Card light={tt.trips > 0 && tt.has_today ? 'ok' : 'bad'} title="Rozkład">
+      <Card light={l.timetable} title="Rozkład">
         <Row k="załadowany dzień">{tt.day ?? '–'}</Row>
         <Row k="kursów w pamięci">{tt.trips}</Row>
         <Row k="dni w pamięci">{tt.service_dates.map(x => x.slice(5)).join(', ') || '–'}</Row>
@@ -99,99 +123,125 @@ function Cards({ d }: { d: Diag }) {
   );
 }
 
-const Bar = ({ share }: { share: number }) => <div class="bar" style={{ width: Math.max(1, Math.round(100 * share)) + '%' }} />;
+type TableRow = Storage['tables'][number];
+type DayRow = Storage['positions_per_day'][number];
 
 function StorageSection({ d }: { d: Diag }) {
   const s: Storage | null | undefined = d.db?.storage;
   const top = s ? Math.max(1, ...s.positions_per_day.map(x => x.positions)) : 1;
+  const tableCols: Col<TableRow>[] = [
+    { id: 'name', label: 'Tabela', value: t => t.name },
+    { id: 'rows', label: 'Wierszy (~)', title: 'oszacowanie planera zapytań, może się spóźniać', num: true, value: t => t.rows, cell: t => num(t.rows) },
+    { id: 'data', label: 'Dane', num: true, value: t => t.data_bytes, cell: t => bytes(t.data_bytes) },
+    { id: 'total', label: 'Z indeksami', num: true, value: t => t.total_bytes, cell: t => bytes(t.total_bytes) },
+    { id: 'share', label: 'Udział w bazie', value: t => t.total_bytes, cell: t => <Share share={t.total_bytes / Math.max(1, s!.database_bytes)} /> },
+  ];
+  const dayCols: Col<DayRow>[] = [
+    { id: 'day', label: 'Dzień', value: x => x.day },
+    { id: 'n', label: 'Pozycji', num: true, value: x => x.positions, cell: x => num(x.positions) },
+    { id: 'bar', label: '', cell: x => <Share share={x.positions / top} /> },
+  ];
+  const sub = s ? `baza ${bytes(s.database_bytes)}` + (s.span_days != null ? ` · dane z ${s.span_days} d` : '')
+    + (s.growth_bytes_per_day != null ? ` · przybywa ok. ${bytes(s.growth_bytes_per_day)}/dobę` : ' · za mało danych na tempo przyrostu') : undefined;
   return (
-    <>
-      <h2>Zapełnienie bazy <small>{s && `baza ${bytes(s.database_bytes)}`
-        + (s.span_days != null ? ` · dane z ${s.span_days} d` : '')
-        + (s.growth_bytes_per_day != null ? ` · przybywa ok. ${bytes(s.growth_bytes_per_day)}/dobę` : ' · za mało danych na tempo przyrostu')}</small></h2>
-      <div class="scroll"><table>
-        <thead><tr><th>Tabela</th><th title="oszacowanie planera zapytań, może się spóźniać">Wierszy (~)</th><th>Dane</th><th>Z indeksami</th><th style={{ minWidth: '160px' }}>Udział w bazie</th></tr></thead>
-        <tbody>{!s ? <EmptyRow cols={5} cls="empty">{d.db_error ? 'baza niedostępna' : 'brak danych'}</EmptyRow>
-          : s.tables.map(t => <tr key={t.name}><td>{t.name}</td><td>{num(t.rows)}</td><td>{bytes(t.data_bytes)}</td><td>{bytes(t.total_bytes)}</td>
-              <td><Bar share={t.total_bytes / Math.max(1, s.database_bytes)} /></td></tr>)}</tbody>
-      </table></div>
-      <div class="tools" style={{ marginTop: '10px' }}><span class="muted">pozycje GPS według dnia (czas Warszawy), najnowsze u góry:</span></div>
-      <div class="scroll"><table>
-        <thead><tr><th>Dzień</th><th>Pozycji</th><th style={{ minWidth: '200px' }} /></tr></thead>
-        <tbody>{s && (s.positions_per_day.length
-          ? s.positions_per_day.map(x => <tr key={x.day}><td>{x.day}</td><td>{num(x.positions)}</td><td><Bar share={x.positions / top} /></td></tr>)
-          : <EmptyRow cols={3} cls="empty">brak pozycji z ostatnich dni</EmptyRow>)}</tbody>
-      </table></div>
-    </>
+    <Section id="baza" title="Zapełnienie bazy" sub={sub}>
+      {!s ? <p class="muted">{d.db_error ? 'baza niedostępna' : 'brak danych'}</p> : (
+        <div class="two-col">
+          <TableBox><DataTable cols={tableCols} rows={s.tables} rowKey={t => t.name} /></TableBox>
+          <div>
+            <div class="muted box-caption">pozycje GPS według dnia (czas Warszawy), najnowsze u góry</div>
+            <TableBox><DataTable cols={dayCols} rows={s.positions_per_day} rowKey={x => x.day} empty="brak pozycji z ostatnich dni" /></TableBox>
+          </div>
+        </div>
+      )}
+    </Section>
   );
 }
 
 const PRESENCE = { online: 'online', stale_gps: 'stary GPS', missing: 'brak w API' } as const;
+const PRESENCE_ORDER = { missing: 0, stale_gps: 1, online: 2 } as const;
 const isProblem = (v: DiagVehicle) => v.presence !== 'online' || v.match_status === 'unmatched' || v.rt_agrees === false;
+
+const VEHICLE_COLS: Col<DiagVehicle>[] = [
+  { id: 'veh', label: 'Pojazd', value: v => v.vehicle },
+  { id: 'line', label: 'Linia', value: v => v.line, cls: 'strong' },
+  { id: 'brig', label: 'Brygada', value: v => v.brigade },
+  { id: 'api', label: 'API', value: v => PRESENCE_ORDER[v.presence], cell: v => <span class={'badge ' + v.presence}>{PRESENCE[v.presence]}</span> },
+  { id: 'gps', label: 'GPS sprzed', num: true, value: v => v.gps_age_s, cell: v => <span class={v.gps_age_s > 120 ? 'bad' : ''}>{ago(v.gps_age_s)}</span> },
+  { id: 'seen', label: 'Widziany sprzed', num: true, value: v => v.seen_age_s, cell: v => ago(v.seen_age_s) },
+  { id: 'match', label: 'Dopasowanie', value: v => v.match_status, cell: v => v.match_status ?? '–' },
+  { id: 'dir', label: 'Kierunek kursu', value: v => v.headsign, cell: v => v.headsign ?? '' },
+  { id: 'delay', label: 'Opóźn.', num: true, value: v => v.delay_min,
+    cell: v => (v.delay_min == null ? '' : (v.delay_min > 0 ? '+' : '') + v.delay_min) },
+  { id: 'rt', label: 'RT', title: 'czy GTFS-RT zgadza się z naszym kursem', value: v => (v.rt_agrees == null ? 2 : v.rt_agrees ? 0 : 1),
+    cell: v => (v.rt_agrees == null ? <span class="muted">–</span> : v.rt_agrees ? <span class="good">✓</span> : <span class="bad">✗</span>) },
+  { id: 'reason', label: 'Powód', value: v => v.reason, cls: 'wrap muted', cell: v => v.reason ?? '' },
+];
 
 function Vehicles({ list: all }: { list: DiagVehicle[] }) {
   const [filter, setFilter] = useState('problem');
   const list = all.filter(v => filter === 'all' || (filter === 'online' ? v.presence === 'online' : isProblem(v)));
   const count = (k: DiagVehicle['presence']) => all.filter(v => v.presence === k).length;
   return (
-    <>
-      <h2>Autobusy <small>online {count('online')} · stary GPS {count('stale_gps')} · brak w API {count('missing')}</small></h2>
-      <div class="tools">
-        <label>pokaż <select value={filter} onChange={e => setFilter(e.currentTarget.value)}>
-          <option value="all">wszystkie od startu aplikacji</option>
-          <option value="online">tylko online</option>
-          <option value="problem">tylko z problemem (brak w API / stary GPS / niedopasowane)</option>
-        </select></label>
-      </div>
-      <div class="scroll"><table>
-        <thead><tr><th>Pojazd</th><th>Linia</th><th>Brygada</th><th>API</th><th>GPS sprzed</th><th>Widziany sprzed</th><th>Dopasowanie</th>
-          <th>Kierunek kursu</th><th>Opóźn.</th><th title="czy GTFS-RT zgadza się z naszym kursem">RT</th><th>Powód</th></tr></thead>
-        <tbody>{list.length ? list.map(v => (
-          <tr key={v.vehicle}>
-            <td>{v.vehicle}</td><td>{v.line}</td><td>{v.brigade}</td>
-            <td><span class={'pill ' + v.presence}>{PRESENCE[v.presence]}</span></td>
-            <td class={v.gps_age_s > 120 ? 'bad' : ''}>{ago(v.gps_age_s)}</td><td>{ago(v.seen_age_s)}</td>
-            <td>{v.match_status ?? '–'}</td><td>{v.headsign ?? ''}</td>
-            <td>{v.delay_min == null ? '' : (v.delay_min > 0 ? '+' : '') + v.delay_min}</td>
-            <td>{v.rt_agrees == null ? <span class="muted">–</span> : v.rt_agrees ? '✓' : <span class="bad">✗</span>}</td>
-            <td class="wrap muted">{v.reason ?? ''}</td>
-          </tr>
-        )) : <EmptyRow cols={11} cls="empty">{all.length ? 'nic do pokazania przy tym filtrze' : 'API jeszcze nie zwróciło żadnego pojazdu'}</EmptyRow>}</tbody>
-      </table></div>
-    </>
+    <Section id="autobusy" title="Autobusy" sub={`online ${count('online')} · stary GPS ${count('stale_gps')} · brak w API ${count('missing')}`}
+             tools={<label>pokaż <select value={filter} onChange={e => setFilter(e.currentTarget.value)}>
+               <option value="all">wszystkie od startu aplikacji ({all.length})</option>
+               <option value="online">tylko online ({count('online')})</option>
+               <option value="problem">tylko z problemem ({all.filter(isProblem).length})</option>
+             </select></label>}>
+      <TableBox tall>
+        <DataTable cols={VEHICLE_COLS} rows={list} rowKey={v => v.vehicle}
+                   empty={all.length ? 'nic do pokazania przy tym filtrze' : 'API jeszcze nie zwróciło żadnego pojazdu'} />
+      </TableBox>
+    </Section>
   );
 }
+
+type SilentRow = Diag['silent'][number];
+const SILENT_COLS: Col<SilentRow>[] = [
+  { id: 'line', label: 'Linia', value: s => s.line, cls: 'strong' },
+  { id: 'brig', label: 'Brygada', value: s => s.brigade },
+  { id: 'trip', label: 'Kurs', value: s => s.trip_id, cls: 'muted', cell: s => shortTrip(s.trip_id) },
+  { id: 'dir', label: 'Kierunek', value: s => s.headsign },
+  { id: 'from', label: 'Od', value: s => s.from },
+  { id: 'to', label: 'Do', value: s => s.to },
+  { id: 'veh', label: 'Ostatni pojazd', value: s => s.last_vehicle, cell: s => s.last_vehicle ?? <span class="muted">nigdy nie widziany</span> },
+  { id: 'seen', label: 'Widziany sprzed', num: true, value: s => s.last_seen_age_s, cell: s => ago(s.last_seen_age_s) },
+];
 
 function Silent({ d }: { d: Diag }) {
   return (
-    <>
-      <h2>Kursy, które powinny jechać, a brygada milczy <small>wg rozkładu, bez pojazdu w ostatnim odpytaniu</small></h2>
-      <div class="scroll"><table>
-        <thead><tr><th>Linia</th><th>Brygada</th><th>Kurs</th><th>Kierunek</th><th>Od</th><th>Do</th><th>Ostatni pojazd</th><th>Widziany sprzed</th></tr></thead>
-        <tbody>{d.silent.length ? d.silent.map(s => (
-          <tr key={s.trip_id}><td>{s.line}</td><td>{s.brigade}</td><td class="muted">{shortTrip(s.trip_id)}</td><td>{s.headsign}</td>
-            <td>{s.from}</td><td>{s.to}</td><td>{s.last_vehicle ?? 'nigdy nie widziany'}</td><td>{ago(s.last_seen_age_s)}</td></tr>
-        )) : <EmptyRow cols={8} cls="empty">każdy kurs w trakcie ma pojazd w ostatnim odpytaniu</EmptyRow>}</tbody>
-      </table></div>
-    </>
+    <Section id="milczace" title="Kursy, które powinny jechać, a brygada milczy" sub="wg rozkładu, bez pojazdu w ostatnim odpytaniu">
+      <TableBox>
+        <DataTable cols={SILENT_COLS} rows={d.silent} rowKey={s => s.trip_id} empty="każdy kurs w trakcie ma pojazd w ostatnim odpytaniu" />
+      </TableBox>
+    </Section>
   );
 }
 
+const POLL_COLS: Col<PollRow>[] = [
+  { id: 'at', label: 'Czas', value: r => r.at, cell: r => hms(r.at) },
+  { id: 'ok', label: 'Wynik', value: r => (r.ok ? 1 : 0), cell: r => (r.ok ? <span class="good">ok</span> : <span class="bad">błąd</span>) },
+  { id: 'fetched', label: 'Z API', title: 'odczyty zwrócone przez API', num: true, value: r => r.fetched },
+  { id: 'stored', label: 'Zapisane', title: 'zapisane (bez duplikatów)', num: true, value: r => r.stored },
+  { id: 'dup', label: 'Duplikaty', num: true, value: r => r.duplicates },
+  { id: 'stale', label: 'Stare', num: true, value: r => r.stale },
+  { id: 'jumps', label: 'Skoki GPS', num: true, value: r => r.gps_jumps },
+  { id: 'matched', label: 'Dopasowane', num: true, value: r => r.matched },
+  { id: 'unmatched', label: 'Niedop.', num: true, value: r => r.unmatched },
+  { id: 'rt', label: 'GTFS-RT', num: true, value: r => r.rt_vehicles },
+  { id: 'ms', label: 'Czas', num: true, value: r => r.ms, cell: r => `${r.ms} ms` },
+  { id: 'err', label: 'Błąd', value: r => r.error, cls: 'wrap bad', cell: r => r.error ?? '' },
+];
+
 function Polls({ d }: { d: Diag }) {
   return (
-    <>
-      <h2>Ostatnie odpytania <small>najnowsze u góry</small></h2>
-      <div class="scroll"><table>
-        <thead><tr><th>Czas</th><th>Wynik</th><th title="odczyty zwrócone przez API">Z API</th><th title="zapisane (bez duplikatów)">Zapisane</th><th>Duplikaty</th>
-          <th>Stare</th><th>Skoki GPS</th><th>Dopasowane</th><th>Niedop.</th><th>GTFS-RT</th><th>Czas</th><th>Błąd</th></tr></thead>
-        <tbody>{d.poll.recent.length ? d.poll.recent.map(r => (
-          <tr key={r.at}><td>{hms(r.at)}</td><td>{r.ok ? 'ok' : <span class="bad">błąd</span>}</td>
-            <td>{r.fetched}</td><td>{r.stored}</td><td>{r.duplicates}</td><td>{r.stale}</td><td>{r.gps_jumps}</td>
-            <td>{r.matched}</td><td>{r.unmatched}</td><td>{r.rt_vehicles}</td><td>{r.ms} ms</td>
-            <td class="wrap bad">{r.error ?? ''}</td></tr>
-        )) : <EmptyRow cols={12} cls="empty">jeszcze żadnego odpytania od startu</EmptyRow>}</tbody>
-      </table></div>
-    </>
+    <Section id="odpytania" title="Ostatnie odpytania" sub="najnowsze u góry">
+      <TableBox>
+        <DataTable cols={POLL_COLS} rows={d.poll.recent} rowKey={r => r.at} rowClass={r => (r.ok ? '' : 'failed')}
+                   empty="jeszcze żadnego odpytania od startu" />
+      </TableBox>
+    </Section>
   );
 }
 
@@ -206,20 +256,19 @@ function Logs({ refreshKey }: { refreshKey?: string }) {
   const q = grep.trim().toLowerCase();
   const shown = lines.filter(l => !q || (l.message + l.logger).toLowerCase().includes(q));
   return (
-    <>
-      <h2>Logi aplikacji <small>ostatnie linie z pamięci (po restarcie puste)</small></h2>
-      <div class="tools">
-        <label>poziom <select value={level} onChange={e => setLevel(e.currentTarget.value)}>
-          {['ERROR', 'WARN', 'INFO', 'DEBUG'].map(l => <option key={l}>{l}</option>)}
-        </select></label>
-        <label>szukaj <input placeholder="tekst" value={grep} onInput={e => setGrep(e.currentTarget.value)} /></label>
-        <span class="muted">{shown.length} linii</span>
-      </div>
+    <Section id="logi" title="Logi aplikacji" sub="ostatnie linie z pamięci (po restarcie puste)"
+             tools={<>
+               <label>poziom <select value={level} onChange={e => setLevel(e.currentTarget.value)}>
+                 {['ERROR', 'WARN', 'INFO', 'DEBUG'].map(l => <option key={l}>{l}</option>)}
+               </select></label>
+               <label>szukaj <input placeholder="tekst" value={grep} onInput={e => setGrep(e.currentTarget.value)} /></label>
+               <span class="muted">{shown.length} linii</span>
+             </>}>
       <div class="logs">
         {shown.length ? shown.map((l, i) => <div key={i} class={l.level}>{hms(l.at)} {l.level.padEnd(5)} {l.logger}: {l.message}</div>)
           : <div class="muted">brak linii o tym poziomie</div>}
       </div>
-    </>
+    </Section>
   );
 }
 

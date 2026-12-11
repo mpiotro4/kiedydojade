@@ -1,8 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { getJson, query } from '../../shared/api';
-import { delayVar } from '../../shared/delay';
-import { DelayLegend, Header, LiveToggle, mount } from '../../shared/components';
-import { fmtDelay, shortTrip, warsaw } from '../../shared/format';
+import { DelayLegend, DelayPill, Header, LiveToggle, mount, Stat, Stats, StatusItem, StatusStrip, TableBox } from '../../shared/components';
+import { fmtDelay, plural, shortTrip, warsaw } from '../../shared/format';
 import { useInterval } from '../../shared/hooks';
 import type { Schedule, ScheduleOptions, ScheduleRow } from '../../shared/types';
 import './schedule.css';
@@ -64,46 +63,69 @@ function App() {
   };
   const stopsOf = (direction: string) => options?.directions.find(d => d.id === direction)?.stops ?? [];
 
-  return (
-    <>
-      <Header page="schedule" title="Rozkład jazdy" />
-      <div class="controls bar">
-        <label>Linia <select value={pick.line} onChange={e => { scrollNext.current = true; setLineReq(e.currentTarget.value); }}>
-          {options?.lines.map(l => <option key={l} value={l}>{l}</option>)}
-        </select></label>
-        <label>Kierunek <select value={pick.direction} onChange={e => {
-          const direction = e.currentTarget.value;
-          choose({ direction, stop: keep(pick.stop, stopsOf(direction).map(s => s.stop_id)) });
-        }}>
-          {options?.directions.map(d => <option key={d.id} value={d.id}>→ {d.headsign}</option>)}
-        </select></label>
-        <label>Przystanek <select value={pick.stop} onChange={e => choose({ stop: e.currentTarget.value })}>
-          {stopsOf(pick.direction).map(s => <option key={s.stop_id} value={s.stop_id}>{s.name}</option>)}
-        </select></label>
-        <label>Data <input type="date" value={live ? now.slice(0, 10) : date} disabled={live}
-                           onChange={e => { scrollNext.current = true; setDate(e.currentTarget.value); }} /></label>
-        <label>Godzina <input type="time" value={live ? now.slice(11, 16) : time} disabled={live}
-                              onChange={e => { scrollNext.current = true; setTime(e.currentTarget.value); }} /></label>
-        <LiveToggle on={live} onToggle={toggleLive} dotTitle="czerwona: bieżący czas, szara: wybrana chwila" />
-      </div>
+  const lineSelect = (
+    <label>Linia <select value={pick.line} onChange={e => { scrollNext.current = true; setLineReq(e.currentTarget.value); }}>
+      {options?.lines.map(l => <option key={l} value={l}>{l}</option>)}
+    </select></label>
+  );
+  const shown = board && pick.stop ? board : null;
 
-      <main>
-        {board && pick.stop ? <>
-          <div class="title">Linia {board.line} → {board.headsign || ''} · {board.stop_name}</div>
-          <div class="sub">{board.date} ({board.weekday}) · wybrana chwila {board.at.slice(11)}{live ? ' (na żywo)' : ''}</div>
-        </> : <><div class="title" /><div class="sub" /></>}
-        {err && <div class="err">{err}</div>}
-        {board && pick.stop && <Summary s={board} />}
-        <DelayLegend><span>▶ najbliższy kurs · jaśniejsze wiersze: już po wybranej chwili</span></DelayLegend>
-        <Board s={pick.stop ? board : null} loaded={!!options} scrollNext={scrollNext} />
-        <div class="help">
-          <b>Jak czytać.</b> „Rozkład” to godzina odjazdu z wybranego przystanku według rozkładu (na ostatnim przystanku: przyjazdu).
-          „Rzeczywiście” to godzina, o której autobus faktycznie odjechał, ustalona z jego pozycji GPS; puste oznacza, że nic nie zmierzono
-          (kurs jeszcze się nie odbył albo kolektor go nie zarejestrował). „Prognoza” pokaże przewidywaną godzinę z zakresem, gdy powstanie model.
-          Godziny po północy mają przy sobie „+1 dzień”. Rozkład pochodzi z zapisanych kopii dnia: dla dat spoza zapisanego okresu nie ma danych.
-        </div>
-      </main>
-    </>
+  return (
+    <div class="sched-page">
+      <Header page="schedule" title="Rozkład jazdy" />
+      <StatusStrip>
+        <span class="status-item"><LiveToggle on={live} onToggle={toggleLive} dotTitle="czerwona: bieżący czas, szara: wybrana chwila" /></span>
+        {shown && <StatusItem>{shown.date} ({shown.weekday})</StatusItem>}
+        {shown && <StatusItem>wybrana chwila {shown.at.slice(11)}{live ? ', odświeżana co 15 s' : ''}</StatusItem>}
+        {shown && <StatusItem>{shown.rows.length} {plural(shown.rows.length, 'kurs', 'kursy', 'kursów')} na przystanku</StatusItem>}
+        {err && <StatusItem level="bad">{err}</StatusItem>}
+      </StatusStrip>
+
+      <div class="sched-layout">
+        <aside class="sched-side">
+          <div class="controls stacked">
+            {lineSelect}
+            <label>Kierunek <select value={pick.direction} onChange={e => {
+              const direction = e.currentTarget.value;
+              choose({ direction, stop: keep(pick.stop, stopsOf(direction).map(s => s.stop_id)) });
+            }}>
+              {options?.directions.map(d => <option key={d.id} value={d.id}>→ {d.headsign}</option>)}
+            </select></label>
+            <label>Przystanek <select value={pick.stop} onChange={e => choose({ stop: e.currentTarget.value })}>
+              {stopsOf(pick.direction).map(s => <option key={s.stop_id} value={s.stop_id}>{s.name}</option>)}
+            </select></label>
+            <div class="when">
+              <label>Data <input type="date" value={live ? now.slice(0, 10) : date} disabled={live}
+                                 onChange={e => { scrollNext.current = true; setDate(e.currentTarget.value); }} /></label>
+              <label>Godzina <input type="time" value={live ? now.slice(11, 16) : time} disabled={live}
+                                    onChange={e => { scrollNext.current = true; setTime(e.currentTarget.value); }} /></label>
+            </div>
+            {live && <div class="muted hint">Wyłącz „Na żywo”, aby wybrać inną datę i godzinę.</div>}
+          </div>
+          {shown && <Summary s={shown} />}
+          <DelayLegend><span>▶ najbliższy kurs · szare wiersze: już po wybranej chwili</span></DelayLegend>
+          <div class="help">
+            <b>Jak czytać.</b> „Rozkład” to godzina odjazdu z wybranego przystanku według rozkładu (na ostatnim przystanku: przyjazdu).
+            „Rzeczywiście” to godzina, o której autobus faktycznie odjechał, ustalona z jego pozycji GPS; puste oznacza, że nic nie zmierzono
+            (kurs jeszcze się nie odbył albo kolektor go nie zarejestrował). „Prognoza” pokaże przewidywaną godzinę z zakresem, gdy powstanie model.
+            Godziny po północy mają przy sobie „+1 dzień”. Rozkład pochodzi z zapisanych kopii dnia: dla dat spoza zapisanego okresu nie ma danych.
+          </div>
+        </aside>
+
+        <main class="sched-main">
+          <div class="board-head">
+            <div class="board-title">
+              {shown ? <><span class="line-badge">{shown.line}</span> → {shown.headsign || ''} <span class="muted">· {shown.stop_name}</span></>
+                : <span class="muted">{options ? 'Wybierz linię, kierunek i przystanek' : 'ładowanie…'}</span>}
+            </div>
+            {shown && shown.rows.length > 0 && (
+              <button class="jump" onClick={() => { scrollNext.current = true; setBoard({ ...shown }); }}>▶ najbliższy kurs</button>
+            )}
+          </div>
+          <Board s={pick.stop ? board : null} loaded={!!options} scrollNext={scrollNext} />
+        </main>
+      </div>
+    </div>
   );
 }
 
@@ -115,7 +137,7 @@ function Summary({ s }: { s: Schedule }) {
     ['średnie opóźnienie', m.mean_delay_min == null ? '–' : fmtDelay(m.mean_delay_min)],
     ['największe', m.max_delay_min == null ? '–' : fmtDelay(m.max_delay_min)],
   ];
-  return <div class="summary">{tiles.map(([k, v]) => <div key={k}>{k}<b>{v}</b></div>)}</div>;
+  return <Stats>{tiles.map(([k, v]) => <Stat key={k} label={k} value={v} />)}</Stats>;
 }
 
 const COLS = 7;
@@ -143,11 +165,11 @@ function Board({ s, loaded, scrollNext }: { s: Schedule | null; loaded: boolean;
     });
   }
   return (
-    <div class="scroll"><table class="board">
+    <TableBox tall><table class="data board">
       <thead><tr><th>Rozkład</th><th>Rzeczywiście</th><th>Opóźnienie</th><th title="przewidywana godzina; modelu prognozy jeszcze nie ma">Prognoza</th>
         <th>Brygada</th><th>Kierunek</th><th>Kurs</th></tr></thead>
       <tbody ref={body}>{rows}</tbody>
-    </table></div>
+    </table></TableBox>
   );
 }
 
@@ -158,7 +180,7 @@ function BoardRow({ r, past, next }: { r: ScheduleRow; past: boolean; next: bool
     <tr class={next ? 'next' : past ? 'past' : ''}>
       <td class="t">{r.scheduled}{r.day_offset ? <> <small>+1 dzień</small></> : null}</td>
       <td>{r.actual ? <>{r.actual} <span class="muted">{r.method ?? ''}</span></> : past ? <span class="nodata">brak danych</span> : null}</td>
-      <td class="delay" style={{ color: delayVar(r.delay_min) }}>{fmtDelay(r.delay_min, '')}</td>
+      <td><DelayPill d={r.delay_min} empty="" /></td>
       <td>{r.forecast ? <>{r.forecast.at} <span class="muted">({r.forecast.p10 ?? '?'}–{r.forecast.p90 ?? '?'})</span></> : <span class="muted">–</span>}</td>
       <td>{r.brigade}</td><td>{r.headsign}</td><td class="muted">{shortTrip(r.trip_id)}</td>
     </tr>
