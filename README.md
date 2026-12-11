@@ -91,7 +91,7 @@ java -jar kiedy.jar --kiedy.backfill.day=2026-12-08 --kiedy.backfill.to=2026-12-
 java -jar kiedy.jar --kiedy.backfill.day=2026-12-10 --kiedy.backfill.apply=true   # zapis
 ```
 
-Każdy pojazd z danego dnia (czas lokalny, doba 00:00–24:00) przechodzi od nowa przez tracker w kolejności czasu. Zmieniane są tylko wiersze `positions` bez `our_trip_id` (dostają kurs, status, powód i `matcher_version` = bieżąca); wiersze już dopasowane zostają. Do `stop_passages` trafiają przejazdy przystanków, których jeszcze nie było (zmierzony przystanek zachowuje pomiar). Zapis jest dozwolony tylko dla zakończonych dni, a jeden dzień to jedna transakcja; powtórzenie niczego nie psuje. Rozkład pochodzi z pliku GTFS na dysku (`KIEDY_GTFS_DIR`): dzień, którego feed już nie obejmuje, jest pomijany z ostrzeżeniem.
+Każdy pojazd z danego dnia (czas lokalny, doba 00:00–24:00) przechodzi od nowa przez tracker w kolejności czasu. Zmieniane są tylko wiersze `positions` bez `our_trip_id` (dostają kurs, status, powód i `matcher_version` = bieżąca); wiersze już dopasowane zostają. Do `stop_passages` trafiają przejazdy przystanków, których jeszcze nie było (zmierzony przystanek zachowuje pomiar). Zapis jest dozwolony tylko dla zakończonych dni, a jeden dzień to jedna transakcja; powtórzenie niczego nie psuje. Rozkład dnia pochodzi z kopii zapisanej w bazie (`timetable_*`, razem z kształtami tras); gdy jej brak, z pliku GTFS na dysku (`KIEDY_GTFS_DIR`). Kursy, których kształtu trasy nie zapisano (dni sprzed V5), są pomijane. Dzień bez rozkładu jest pomijany z ostrzeżeniem.
 
 ## Struktura kodu
 
