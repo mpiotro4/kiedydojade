@@ -29,6 +29,12 @@ kiedy:
   timetable-days-ahead: 14                # days after today whose timetable is saved to the database (0 = only today)
   timetable-save-at-start: ${KIEDY_TIMETABLE_SAVE_AT_START:true}   # false: save only after the nightly refresh, not on every restart
 
+  parking:
+    enabled: true
+    poll-interval: 2m
+    # Warsaw open data, dataset 20ec668b-e5f3-4cbf-aeeb-eb825f3c8731; POST with the key (ZTM_API_KEY) in Authorization
+    url: https://dane.um.warszawa.pl/api/action/get_m_parkingi_wolne_miejsca
+
   filters:
     max-age-s: 300               # drop readings older than this vs. now
     max-speed-kmh: 80            # drop GPS jumps that need a faster speed
