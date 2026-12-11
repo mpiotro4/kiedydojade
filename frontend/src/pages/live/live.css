@@ -66,7 +66,6 @@
 .panel-body table.data { font-size: 13px; }
 .panel-body table.data th, .panel-body table.data td { padding: 4px 8px; }
 .panel-body table.data .ellip { max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
-.panel-body table.data .strong { font-weight: 700; }
 .panel-body table.data .sub { font-size: var(--fs-xs); }
 .panel-body table.data tr.sel { background: var(--hover); box-shadow: inset 3px 0 0 var(--ring); }
 .panel-body table.data tr.cur td { font-weight: 600; }
@@ -74,7 +73,6 @@
 .panel-body table.data tr.future td { color: var(--muted); }
 .tent { font-style: italic; }
 .stale { color: var(--d3); font-weight: 600; }
-.good { color: var(--ok); font-weight: 600; }
 .panel-hint { padding: var(--s4); margin: 0; }
 
 .detail-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s2); padding: var(--s3) var(--s3) var(--s2); }

@@ -1,16 +1,35 @@
-main { padding: 12px 16px 40px; max-width: 1000px; }
-h2 { font-size: 17px; margin: 18px 0 2px; }
-th, td { padding: 6px 10px; }
-.lots tbody tr { cursor: pointer; }
-.lots tbody tr:hover { background: var(--hover); }
-.lots tbody tr.sel { background: color-mix(in srgb, var(--link) 12%, var(--bg)); }
-td.free { font-size: 18px; font-weight: 700; }
-.bar { display: inline-block; width: 90px; height: 8px; background: var(--row-line); border-radius: 4px; vertical-align: middle; }
-.bar i { display: block; height: 100%; border-radius: 4px; }
-.controls { margin: 18px 0 6px; }
-.forecast { margin: 6px 0 8px; }
-.forecast .big { font-size: 18px; }
+/* the lots on the left as cards, the chosen lot's day on the right (stacked on narrow screens) */
+.park-page { min-height: 100vh; display: flex; flex-direction: column; }
+.park-layout { flex: 1; display: grid; grid-template-columns: 340px minmax(0, 1fr); align-items: start; }
+.lots { padding: var(--s3); border-right: 1px solid var(--line); display: grid; gap: var(--s2); align-content: start;
+        position: sticky; top: 0; max-height: 100vh; overflow: auto; box-sizing: border-box; }
+.lots-head { display: flex; align-items: center; gap: var(--s2); font-size: var(--fs-sm); }
+.lots-head select { font: inherit; padding: 2px 6px; }
+.lot { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 1fr auto; gap: 2px var(--s2); padding: var(--s2) var(--s3);
+       border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; }
+.lot:hover { background: var(--hover); }
+.lot:focus-visible { outline: 2px solid var(--link); outline-offset: 1px; }
+.lot.on { border-color: var(--link); background: color-mix(in srgb, var(--link) 10%, var(--bg)); }
+.lot-name { font-weight: 600; align-self: center; }
+.lot-free { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; line-height: 1.1; }
+.lot-free small { font-size: var(--fs-xs); font-weight: 400; color: var(--muted); }
+.lot-meta { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: var(--s2); align-items: center;
+            font-size: var(--fs-sm); color: var(--soft); font-variant-numeric: tabular-nums; }
+.lot-meta .share { width: 70px; }
+.lot-meta .warn { color: var(--d3); font-weight: 600; }
+.lot.stale .lot-free { opacity: .6; }
+
+.park-main { padding: var(--s3) var(--s4) var(--s5); min-width: 0; max-width: 1000px; }
+.park-main .controls { margin: var(--s2) 0; }
+.forecast { margin: var(--s2) 0; }
+.forecast .big { font-size: 20px; }
+.chart-box { border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s2) var(--s3); }
 .chart { width: 100%; height: auto; display: block; }
 .chart text { fill: var(--soft); font-size: 11px; }
-.chart-legend { gap: 6px 16px; font-size: 12px; color: var(--soft); }
+.chart-legend { gap: 6px 16px; font-size: 12px; color: var(--soft); margin-top: var(--s1); }
 .chart-legend i { display: inline-block; width: 18px; height: 3px; margin-right: 5px; vertical-align: middle; }
+
+@media (max-width: 860px) {
+  .park-layout { display: block; }
+  .lots { position: static; max-height: 50vh; border-right: 0; border-bottom: 1px solid var(--line); }
+}
