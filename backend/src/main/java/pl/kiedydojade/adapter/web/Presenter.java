@@ -78,17 +78,18 @@ final class Presenter {
                 b.tripId(), b.headsign(), b.directionId(), b.status(),
                 b.delayMin() == null ? null : round1(b.delayMin()), b.lastStop(),
                 b.lastStopScheduled() == null ? null : Times.hm(b.lastStopScheduled()),
-                b.lastStopActual() == null ? null : Times.hms(b.lastStopActual()));
+                b.lastStopActual() == null ? null : Times.hms(b.lastStopActual()), b.bearing());
     }
 
-    /** A stored trip as the page's trip table; the route line is straight between the stops (no shape is stored). */
+    /** A stored trip as the page's trip table; the route line follows the stored shape, or runs straight between the stops without one. */
     static WebJson.VehicleDetail tripDetail(TripSchedule t, java.util.function.IntFunction<Forecast> forecasts) {
         List<WebJson.StopDetail> stops = t.stops().stream().map(s -> new WebJson.StopDetail(s.seq(), s.name(),
                 s.requestStop(), s.lat(), s.lon(), Times.hm(s.scheduled()),
                 s.actual() == null ? null : Times.hms(s.actual()), methodCode(s.method()),
                 s.delayMin() == null ? null : round1(s.delayMin()), forecast(forecasts.apply(s.seq())))).toList();
         return new WebJson.VehicleDetail(t.tripId(), t.line(), t.headsign(), t.directionId(), t.brigade(),
-                t.stops().stream().map(s -> new double[] {round6(s.lat()), round6(s.lon())}).toList(), stops);
+                t.shape().isEmpty() ? t.stops().stream().map(s -> new double[] {round6(s.lat()), round6(s.lon())}).toList()
+                        : t.shape().stream().map(p -> new double[] {round6(p[0]), round6(p[1])}).toList(), stops);
     }
 
     /** The stored code ("dwell") as the pages show it ("postój"). */

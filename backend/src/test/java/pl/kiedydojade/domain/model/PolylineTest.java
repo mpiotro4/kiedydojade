@@ -16,6 +16,20 @@ class PolylineTest {
     }
 
     @Test
+    void latLonAtFollowsTheLineAndIsClampedToIt() {
+        double[] o = Geo.toXy(52.25, 20.95);
+        Polyline p = new Polyline(List.of(Geo.toLatLon(o[0], o[1]), Geo.toLatLon(o[0] + 100, o[1]),
+                Geo.toLatLon(o[0] + 100, o[1] + 100)), new double[] {0, 100, 200});
+        double[] at150 = p.latLonAt(150);
+        double[] expected = Geo.toLatLon(o[0] + 100, o[1] + 50);
+        assertThat(at150[0]).isCloseTo(expected[0], org.assertj.core.api.Assertions.within(1e-9));
+        assertThat(at150[1]).isCloseTo(expected[1], org.assertj.core.api.Assertions.within(1e-9));
+        assertThat(p.latLonAt(-50)).containsExactly(p.latLonAt(0));
+        assertThat(p.latLonAt(999)).containsExactly(p.latLonAt(200));
+        assertThat(p.alongM()).containsExactly(0, 100, 200);
+    }
+
+    @Test
     void projectionCanBeLimitedToARangeAlongTheLine() {
         // a U-shaped line: the point is closest to the far arm, but limiting the search keeps it on the near one
         double[] o = Geo.toXy(52.25, 20.95);

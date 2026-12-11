@@ -64,6 +64,17 @@ public final class Polyline {
         return new Projection(bestDist, bestAlong);
     }
 
+    /** The distance of each point from the start, metres. */
+    public double[] alongM() {
+        return along.clone();
+    }
+
+    /** {lat, lon} at a given distance along (clamped to the shape). */
+    public double[] latLonAt(double alongM) {
+        double[] xy = pointAt(Math.max(0.0, Math.min(alongM, lengthM)));
+        return Geo.toLatLon(xy[0], xy[1]);
+    }
+
     /** The shape as {lat, lon} pairs. */
     public List<double[]> latLons() {
         double[][] out = new double[x.length][];
