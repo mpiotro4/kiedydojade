@@ -1,0 +1,65 @@
+/* What every page shares: page frame, header, tables, legend, the live toggle. Page CSS adds the rest. */
+body { font: var(--fs-md)/1.4 system-ui, sans-serif; margin: 0; color: var(--fg); background: var(--bg); }
+a { color: var(--link); }
+h2 { font-size: 15px; margin: 18px 0 6px; }
+
+.page-header { padding: var(--s1) var(--s4); display: flex; gap: var(--s2) var(--s4); align-items: center; flex-wrap: wrap;
+               border-bottom: 1px solid var(--line); min-height: 44px; box-sizing: border-box; }
+.page-header .logo-link { display: block; }
+.page-header .logo { height: 36px; width: auto; display: block; }
+.page-header h1 { font-size: var(--fs-lg); margin: 0; white-space: nowrap; }
+.page-nav { display: flex; gap: var(--s1) var(--s3); flex-wrap: wrap; margin-left: auto; font-size: 13px; }
+
+/* how fresh the data is: one thin line under the header */
+.status-strip { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s1) 0; padding: var(--s1) var(--s4);
+                font-size: var(--fs-sm); color: var(--soft); border-bottom: 1px solid var(--line); min-height: 30px; box-sizing: border-box; }
+.status-item { display: inline-flex; align-items: center; gap: 6px; }
+.status-item:empty { display: none; }
+.status-item + .status-item::before { content: '·'; margin: 0 var(--s2); color: var(--muted); }
+.status-item.ok, .status-item.warn, .status-item.bad { font-weight: 600; }
+.status-item.ok { color: var(--ok); }
+.status-item.warn { color: var(--d3); }
+.status-item.bad { color: var(--d6); }
+
+/* a delay in its colour */
+.pill { display: inline-block; padding: 0 7px; border-radius: 10px; font-weight: 600; font-size: var(--fs-sm); line-height: 18px; white-space: nowrap; }
+
+/* DataTable: sortable headers that stick to the top of the scrolling box */
+table.data th { position: sticky; top: 0; z-index: 1; background: var(--bg); box-shadow: inset 0 -1px 0 var(--line); }
+table.data th.sortable { cursor: pointer; user-select: none; }
+table.data th.sortable:hover { color: var(--fg); }
+table.data .sort-mark { margin-left: 4px; font-size: 9px; opacity: .35; }
+table.data th.sorted .sort-mark { opacity: 1; color: var(--link); }
+table.data .num { text-align: right; }
+table.data tr.row { cursor: pointer; }
+table.data tr.row:hover, table.data tr.hl { background: var(--hover); }
+table.data tr.hl { box-shadow: inset 3px 0 0 var(--link); }
+
+.muted { color: var(--muted); }
+.err { color: var(--d6); }
+.bad { color: var(--d6); }
+.delay { font-weight: 600; }
+.scroll { overflow-x: auto; }
+.help { color: var(--soft); font-size: 12px; margin-top: 14px; line-height: 1.5; }
+
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--row-line); white-space: nowrap; }
+th { font-weight: 600; color: var(--soft); font-size: 12px; }
+
+.legend { display: flex; gap: 6px 12px; flex-wrap: wrap; font-size: 13px; align-items: center; }
+.dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+
+/* labelled form controls in a row (timetable, parking) */
+.controls { display: flex; gap: 10px 18px; align-items: flex-end; flex-wrap: wrap; }
+.controls label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--soft); font-weight: 600; }
+.controls select, .controls input, .controls button { font: inherit; font-size: 14px; padding: 4px 8px; color: var(--fg); }
+
+/* "Na żywo": live = a red dot with a soft pulse; not live = the same dot, grey and still */
+.livebox { display: inline-flex; align-items: center; gap: 7px; }
+.livebtn { font: inherit; font-weight: 600; padding: 3px 12px; border: 1px solid var(--line); border-radius: 6px;
+           background: var(--bg); color: var(--fg); cursor: pointer; }
+.livebtn.on { background: var(--link); border-color: var(--link); color: #fff; }
+.livedot { width: 9px; height: 9px; border-radius: 50%; background: #e53e3e; animation: livepulse 1.6s ease-out infinite; }
+.livedot.off { background: var(--unk); animation: none; }
+@keyframes livepulse { 0% { box-shadow: 0 0 0 0 rgba(229,62,62,.6); } 70%, 100% { box-shadow: 0 0 0 8px rgba(229,62,62,0); } }
+@media (prefers-reduced-motion: reduce) { .livedot { animation: none; } }

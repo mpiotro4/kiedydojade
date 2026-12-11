@@ -1,0 +1,16 @@
+main { padding: 12px 16px 40px; max-width: 1000px; }
+h2 { font-size: 17px; margin: 18px 0 2px; }
+th, td { padding: 6px 10px; }
+.lots tbody tr { cursor: pointer; }
+.lots tbody tr:hover { background: var(--hover); }
+.lots tbody tr.sel { background: color-mix(in srgb, var(--link) 12%, var(--bg)); }
+td.free { font-size: 18px; font-weight: 700; }
+.bar { display: inline-block; width: 90px; height: 8px; background: var(--row-line); border-radius: 4px; vertical-align: middle; }
+.bar i { display: block; height: 100%; border-radius: 4px; }
+.controls { margin: 18px 0 6px; }
+.forecast { margin: 6px 0 8px; }
+.forecast .big { font-size: 18px; }
+.chart { width: 100%; height: auto; display: block; }
+.chart text { fill: var(--soft); font-size: 11px; }
+.chart-legend { gap: 6px 16px; font-size: 12px; color: var(--soft); }
+.chart-legend i { display: inline-block; width: 18px; height: 3px; margin-right: 5px; vertical-align: middle; }

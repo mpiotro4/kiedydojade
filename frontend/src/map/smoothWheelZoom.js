@@ -1,5 +1,6 @@
 /*
- * Leaflet.SmoothWheelZoom (npm: @luomus/leaflet-smooth-wheel-zoom 1.0.0), vendored unchanged.
+ * Leaflet.SmoothWheelZoom (npm: @luomus/leaflet-smooth-wheel-zoom 1.0.0), vendored; only the Leaflet import
+ * below is added, so the plugin attaches to the bundled Leaflet instead of a global L.
  * https://github.com/mutsuyuki/Leaflet.SmoothWheelZoom
  *
  * MIT License
@@ -24,6 +25,8 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  */
+import L from 'leaflet';
+
 L.Map.mergeOptions({
     // @section Mousewheel options
     // @option smoothWheelZoom: Boolean|String = true

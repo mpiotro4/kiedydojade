@@ -6,6 +6,12 @@
       "runtimeExecutable": "backend/mvnw",
       "runtimeArgs": ["-f", "backend/pom.xml", "spring-boot:run"],
       "port": 8134
+    },
+    {
+      "name": "kiedy-frontend",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "frontend", "run", "dev"],
+      "port": 5173
     }
   ]
 }

@@ -1,0 +1,12 @@
+/* the basemap stays in the background, the routes and buses on top */
+.map { background: var(--map-bg); }
+.map .leaflet-tile-pane { filter: grayscale(1) opacity(.85); }
+.map.dimmed .leaflet-tile-pane { filter: grayscale(1) contrast(.75) brightness(1.12) opacity(.55); }
+@media (prefers-color-scheme: dark) {
+  .map .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) grayscale(1) brightness(.85) contrast(.9); }
+  .map.dimmed .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) grayscale(1) brightness(.75) contrast(.8) opacity(.7); }
+}
+.bus { filter: drop-shadow(0 1px 2px rgba(0,0,0,.45)); }
+.bus svg, .bus-dot svg { display: block; overflow: visible; }
+.bus.hl, .bus-dot.hl { filter: drop-shadow(0 0 0 var(--link)) drop-shadow(0 0 4px var(--link)); }
+.bus.hl svg, .bus-dot.hl svg { transform: scale(1.25); transition: transform .12s; }

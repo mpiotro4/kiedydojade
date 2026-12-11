@@ -1,0 +1,48 @@
+import type { ParkingChart } from '../../shared/types';
+import { pad } from '../../shared/format';
+
+const W = 900, H = 360, L = 48, R = 14, T = 12, B = 30;
+
+/**
+ * Free spaces over the day: the typical curve with its 10–90 % band and, for a chosen date, what really happened.
+ * A dashed line marks the chosen time; moving the mouse over the plot moves it (onHover: minute of the day).
+ */
+export function Chart({ chart: c, time, onHover }: { chart: ParkingChart; time: string; onHover: (minute: number) => void }) {
+  const maxV = Math.max(c.capacity || 0, ...c.profile.map(p => p.p90), ...c.day.map(p => p.free), 10);
+  const x = (m: number) => L + (W - L - R) * m / 1440;
+  const y = (v: number) => T + (H - T - B) * (1 - v / maxV);
+  const mid = (m: number) => x(m + c.bucket_min / 2);
+  const [th, tm] = (time || '08:00').split(':').map(Number);
+  const cur = x(th * 60 + tm);
+
+  const top = c.profile.map(p => `${mid(p.minute)},${y(p.p90)}`);
+  const bottom = c.profile.map(p => `${mid(p.minute)},${y(p.p10)}`).reverse();
+
+  const hover = (ev: MouseEvent) => {
+    const b = (ev.currentTarget as SVGRectElement).ownerSVGElement!.getBoundingClientRect();
+    onHover(Math.max(0, Math.min(1439, ((ev.clientX - b.left) / b.width * W - L) / (W - L - R) * 1440)));
+  };
+
+  return (
+    <svg class="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Wolne miejsca w ciągu dnia">
+      {[0, 1, 2, 3, 4].map(i => {
+        const v = maxV * i / 4;
+        return <g key={i}>
+          <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} style={{ stroke: 'var(--row-line)' }} />
+          <text x={L - 6} y={y(v) + 4} text-anchor="end">{Math.round(v)}</text>
+        </g>;
+      })}
+      {[0, 3, 6, 9, 12, 15, 18, 21, 24].map(h =>
+        <text key={h} x={x(h * 60)} y={H - 10} text-anchor="middle">{pad(h)}:00</text>)}
+      {c.profile.length > 0 && <>
+        <polygon points={top.concat(bottom).join(' ')} style={{ fill: 'var(--link)' }} opacity=".18" />
+        <polyline fill="none" style={{ stroke: 'var(--link)' }} stroke-width="2.5"
+                  points={c.profile.map(p => `${mid(p.minute)},${y(p.avg)}`).join(' ')} />
+      </>}
+      {c.day.length > 0 && <polyline fill="none" style={{ stroke: 'var(--d3)' }} stroke-width="1.8"
+                                     points={c.day.map(p => `${x(p.minute)},${y(p.free)}`).join(' ')} />}
+      <line x1={cur} x2={cur} y1={T} y2={H - B} style={{ stroke: 'var(--muted)' }} stroke-dasharray="4 3" />
+      <rect x={L} y={T} width={W - L - R} height={H - T - B} fill="transparent" onMouseMove={hover} />
+    </svg>
+  );
+}
