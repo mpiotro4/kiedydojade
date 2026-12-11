@@ -139,7 +139,7 @@ prognoza mogła pominąć niepewne pomiary. Dane docelowe do prognoz, trzymane b
 Przystanek kursu jest mierzony raz (pierwszy pomiar zostaje). Przystanki minięte, zanim zaczęliśmy śledzić
 pojazd (np. po restarcie aplikacji), nie mają wiersza, bo nie zmyślamy czasów.
 
-**`segments` + `segment_traversals`** ([V6](db/migration/V6__segment_views.sql)): widoki, nic nowego nie jest
+**`segments` + `segment_traversals`** ([V7](db/migration/V7__segment_views.sql)): widoki, nic nowego nie jest
 zbierane. Odcinek to dwa kolejne przystanki kursu (A → B); jeżdżą nim wszystkie linie, które mają te przystanki po sobie.
 `segments` to graf odcinków z zapisanych rozkładów (długość, linie). `segment_traversals` to każdy zmierzony przejazd
 odcinka: dwa kolejne przystanki kursu ze `stop_passages`, oba z `match_status = 'confirmed'`, z czasem przejazdu

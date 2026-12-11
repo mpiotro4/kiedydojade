@@ -17,7 +17,7 @@ Legenda: ✅ zrobione · 🟡 zrobione częściowo lub niezweryfikowane · ⬜ d
 **Następne kroki (decyzja z 2026-12-11, szczegóły w etapie 3, „Model odcinków"):**
 
 1. 🟡 **Pilne:** zbierać linie dzielące odcinki z 134 (326, 226, 132, 112). Dane przybywają tylko z czasem, a każdy tydzień zwłoki przepada. Wpisane w `kiedy.lines`; zacznie działać po wdrożeniu.
-2. 🟡 Widok `segment_traversals` i przegląd prawdziwych danych: czy idea się sprawdza. Widoki `segments` i `segment_traversals` gotowe (migracja V6); przegląd danych ⬜.
+2. 🟡 Widok `segment_traversals` i przegląd prawdziwych danych: czy idea się sprawdza. Widoki `segments` i `segment_traversals` gotowe (migracja V7); przegląd danych ⬜.
 3. ⬜ Tabela `segment_baseline` po kilku tygodniach danych (liczona w całości ze `stop_passages`, więc czekanie nic nie traci).
 4. ⬜ Warstwa na żywo i prognoza; porównanie z naiwną prognozą (autobus zachowuje bieżące opóźnienie do końca).
 
@@ -192,8 +192,8 @@ Kroki 2–4 wyżej liczone na **odcinkach wspólnych dla wszystkich linii**, nie
 
 | Element | Co | Rodzaj |
 |---|---|---|
-| `segments` | `(from_stop, to_stop, length_m)` i linie, które jadą odcinkiem; z `timetable_stop_times`, kolejny przystanek wg kolejności `seq` (nie zakładać `seq + 1`, GTFS nie gwarantuje ciągłości) | ✅ widok (V6) |
-| `segment_traversals` | dwa kolejne (wg zapisanego rozkładu) zmierzone przystanki tego samego kursu w `stop_passages`: odcinek, chwila, czas przejazdu, czas z rozkładu, typ dnia, linia; tylko `match_status = 'confirmed'`. Ekspres pomijający B ma własny odcinek A → C. Dzień bez zapisanego rozkładu nie ma przejazdów | ✅ widok (V6); tabela, jeśli będzie wolny |
+| `segments` | `(from_stop, to_stop, length_m)` i linie, które jadą odcinkiem; z `timetable_stop_times`, kolejny przystanek wg kolejności `seq` (nie zakładać `seq + 1`, GTFS nie gwarantuje ciągłości) | ✅ widok (V7) |
+| `segment_traversals` | dwa kolejne (wg zapisanego rozkładu) zmierzone przystanki tego samego kursu w `stop_passages`: odcinek, chwila, czas przejazdu, czas z rozkładu, typ dnia, linia; tylko `match_status = 'confirmed'`. Ekspres pomijający B ma własny odcinek A → C. Dzień bez zapisanego rozkładu nie ma przejazdów | ✅ widok (V7); tabela, jeśli będzie wolny |
 | `segment_baseline` | odcinek + typ dnia (z `timetable_trips.service_id`) + przedział 30 min → mediana, p10, p90, liczba przejazdów; liczona co noc | **nowa tabela**, odtwarzalna od zera |
 | stan na żywo | odcinek → bieżąca nadwyżka, czas ostatniej aktualizacji, liczba świeżych przejazdów; aktualizowany przy każdym poll, pusty po restarcie | tylko w pamięci |
 | prognoza | implementacja portu `Forecaster` w miejsce `NoForecaster`, zapis do `forecasts` | kod |

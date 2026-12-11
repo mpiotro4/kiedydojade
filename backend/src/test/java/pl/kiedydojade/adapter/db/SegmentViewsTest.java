@@ -17,7 +17,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
-/** The segments and segment_traversals views (V6), on the real PostgreSQL/PostGIS. Needs Docker. */
+/** The segments and segment_traversals views (V7), on the real PostgreSQL/PostGIS. Needs Docker. */
 @Testcontainers(disabledWithoutDocker = true)
 class SegmentViewsTest {
     @Container
