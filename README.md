@@ -81,6 +81,18 @@ Lista „dane: nagrane / tylko rozkład" pozwala pokazać rozkład także dla pr
 
 Modelu jeszcze nie ma (Etap 3), ale miejsce na niego jest: port `Forecaster` (kurs + przystanek + chwila „as of" → przewidywana godzina z zakresem p10–p90), obecnie `NoForecaster` zwracający „brak prognozy". Model podmienia się w jednym miejscu, `Wiring.forecaster()`. Tabela `forecasts` (migracja V4) czeka na zapis wydanych prognoz, a tabela kursu na stronie ma kolumnę „Prognoza" (pusta, dopóki model nic nie zwraca; przystanki już minięte nie dostają prognozy).
 
+## Dopasowanie wsteczne (backfill)
+
+Zapisane pozycje mają dopasowanie z chwili zapisu; tryb odtwarzania go nie liczy od nowa. Po poprawce matchera stare dziury (autobus „niedopasowany") można wypełnić jednorazowym uruchomieniem tego samego jara. Startuje tylko baza i rozkład (bez serwera, jobów, migracji i kluczy API) i kończy działanie:
+
+```bash
+java -jar kiedy.jar --kiedy.backfill.day=2026-12-10                      # sam raport, nic nie zapisuje
+java -jar kiedy.jar --kiedy.backfill.day=2026-12-08 --kiedy.backfill.to=2026-12-10
+java -jar kiedy.jar --kiedy.backfill.day=2026-12-10 --kiedy.backfill.apply=true   # zapis
+```
+
+Każdy pojazd z danego dnia (czas lokalny, doba 00:00–24:00) przechodzi od nowa przez tracker w kolejności czasu. Zmieniane są tylko wiersze `positions` bez `our_trip_id` (dostają kurs, status, powód i `matcher_version` = bieżąca); wiersze już dopasowane zostają. Do `stop_passages` trafiają przejazdy przystanków, których jeszcze nie było (zmierzony przystanek zachowuje pomiar). Zapis jest dozwolony tylko dla zakończonych dni, a jeden dzień to jedna transakcja; powtórzenie niczego nie psuje. Rozkład pochodzi z pliku GTFS na dysku (`KIEDY_GTFS_DIR`): dzień, którego feed już nie obejmuje, jest pomijany z ostrzeżeniem.
+
 ## Struktura kodu
 
 Heksagonalnie, lekko. Domena (`pl.kiedydojade.domain`) nie zależy od Springa ani od adapterów; pilnuje tego
