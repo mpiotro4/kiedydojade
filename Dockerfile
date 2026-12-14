@@ -5,7 +5,7 @@ COPY backend/ backend/
 COPY frontend/ frontend/
 COPY db/ db/
 WORKDIR /src/backend
-RUN ./mvnw -B -q -DskipTests package && cp target/kiedy-*-SNAPSHOT.jar /app.jar
+RUN ./mvnw -B -q -DskipTests package && cp app/target/kiedy-*-SNAPSHOT.jar /app.jar
 
 FROM eclipse-temurin:25-jre
 RUN apt-get update && apt-get install -y --no-install-recommends curl unzip \

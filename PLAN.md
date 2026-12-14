@@ -43,7 +43,7 @@ Poniżej szczegóły etapu 1 (stan z 2026-12-06).
 
 ## Refaktoryzacja (przed etapem 2)
 
-Status: 🟡 kroki 1 i 2 zrobione, krok 3 opcjonalny. Warstwy w Javie: `domain.model` ← `domain.tracking` ← `adapter`/`config` (pilnuje `ArchitectureTest`).
+Status: 🟡 kroki 1 i 2 zrobione, krok 3 opcjonalny. Warstwy w Javie: `domain` ← `core` (porty, śledzenie, usługi) ← `adapter` ← `app` (pilnują reguły ArchUnit w `architecture/`).
 
 Cel: wyraźne warstwy. Zależności tylko do środka: `model` ← `core` ← `adapter`/`config` ← `app`.
 

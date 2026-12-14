@@ -6,7 +6,7 @@ data
 reference
 analysis
 testdata
-backend/target
+backend/*/target
 *.png
 frontend/node_modules
 frontend/dist

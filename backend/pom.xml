@@ -13,114 +13,52 @@
   <groupId>pl.kiedydojade</groupId>
   <artifactId>kiedy</artifactId>
   <version>0.1.0-SNAPSHOT</version>
+  <packaging>pom</packaging>
   <name>kiedy-dojade</name>
+
+  <!--
+    domain:  pl.kiedydojade.domain, the pure domain model: records, enums, values (no Spring)
+    core:    pl.kiedydojade.core, the rest of the hexagon: ports, tracking, services, configuration; depends on domain
+    adapter: controllers and pages, database, city API, GTFS, scheduler; depends on core
+    app:     the runnable Spring Boot app: main class, wiring, application.yml; depends on adapter
+  -->
+  <modules>
+    <module>domain</module>
+    <module>core</module>
+    <module>adapter</module>
+    <module>app</module>
+  </modules>
 
   <properties>
     <java.version>25</java.version>
     <archunit.version>1.5.1</archunit.version>
+    <!-- only the app module is an application; `./mvnw -pl app -am spring-boot:run` skips the others -->
+    <spring-boot.run.skip>true</spring-boot.run.skip>
   </properties>
 
-  <dependencies>
-    <dependency>
-      <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-webmvc</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-jdbc</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-flyway</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.flywaydb</groupId>
-      <artifactId>flyway-database-postgresql</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.postgresql</groupId>
-      <artifactId>postgresql</artifactId>
-      <scope>runtime</scope>
-    </dependency>
-
-    <dependency>
-      <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-webmvc-test</artifactId>
-      <scope>test</scope>
-    </dependency>
-    <dependency>
-      <groupId>com.tngtech.archunit</groupId>
-      <artifactId>archunit-junit5</artifactId>
-      <version>${archunit.version}</version>
-      <scope>test</scope>
-    </dependency>
-    <dependency>
-      <groupId>org.testcontainers</groupId>
-      <artifactId>testcontainers-postgresql</artifactId>
-      <scope>test</scope>
-    </dependency>
-    <dependency>
-      <groupId>org.testcontainers</groupId>
-      <artifactId>testcontainers-junit-jupiter</artifactId>
-      <scope>test</scope>
-    </dependency>
-  </dependencies>
-
-  <build>
-    <resources>
-      <resource>
-        <directory>src/main/resources</directory>
-      </resource>
-      <!-- the monorepo's frontend/ is built (frontend-maven-plugin below) and served from the jar as /static/** -->
-      <resource>
-        <directory>../frontend/dist</directory>
-        <targetPath>static</targetPath>
-      </resource>
-      <!-- Flyway migrations live in the monorepo's db/ -->
-      <resource>
-        <directory>../db/migration</directory>
-        <targetPath>db/migration</targetPath>
-      </resource>
-    </resources>
-    <plugins>
-      <!--
-        Builds ../frontend (Vite) into ../frontend/dist before the resources are copied, with its own Node in target/,
-        so ./mvnw needs nothing else installed. Skip it with -Dskip.installnodenpm -Dskip.npm when dist/ is fresh
-        (e.g. while `npm run dev` serves the pages).
-      -->
-      <plugin>
-        <groupId>com.github.eirslett</groupId>
-        <artifactId>frontend-maven-plugin</artifactId>
-        <version>1.15.1</version>
-        <configuration>
-          <workingDirectory>../frontend</workingDirectory>
-          <installDirectory>${project.build.directory}</installDirectory>
-          <nodeVersion>v26.15.0</nodeVersion>
-        </configuration>
-        <executions>
-          <execution>
-            <id>install-node-and-npm</id>
-            <goals><goal>install-node-and-npm</goal></goals>
-            <phase>generate-resources</phase>
-          </execution>
-          <execution>
-            <id>npm-ci</id>
-            <goals><goal>npm</goal></goals>
-            <phase>generate-resources</phase>
-            <configuration><arguments>ci --no-audit --no-fund</arguments></configuration>
-          </execution>
-          <execution>
-            <id>npm-build</id>
-            <goals><goal>npm</goal></goals>
-            <phase>generate-resources</phase>
-            <configuration><arguments>run build</arguments></configuration>
-          </execution>
-        </executions>
-      </plugin>
-      <plugin>
-        <groupId>org.springframework.boot</groupId>
-        <artifactId>spring-boot-maven-plugin</artifactId>
-      </plugin>
-    </plugins>
-  </build>
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>pl.kiedydojade</groupId>
+        <artifactId>kiedy-domain</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>pl.kiedydojade</groupId>
+        <artifactId>kiedy-core</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>pl.kiedydojade</groupId>
+        <artifactId>kiedy-core</artifactId>
+        <version>${project.version}</version>
+        <type>test-jar</type>
+      </dependency>
+      <dependency>
+        <groupId>pl.kiedydojade</groupId>
+        <artifactId>kiedy-adapter</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
 </project>

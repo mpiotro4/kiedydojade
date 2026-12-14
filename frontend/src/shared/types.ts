@@ -1,5 +1,5 @@
 // The JSON the backend sends (Jackson, snake_case). Mirrors WebJson, ScheduleJson, DiagJson, ParkingController
-// and AgreementStats in backend/src/main/java/pl/kiedydojade; keep the two in step.
+// and AgreementStats in backend/*/src/main/java/pl/kiedydojade; keep the two in step.
 
 export type LatLon = [number, number];
 
