@@ -16,12 +16,12 @@ import java.util.Map;
 import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import pl.kiedydojade.domain.model.Polyline;
-import pl.kiedydojade.domain.model.StopTime;
-import pl.kiedydojade.domain.model.Timetable;
-import pl.kiedydojade.domain.model.Times;
-import pl.kiedydojade.domain.model.Trip;
-import pl.kiedydojade.domain.port.TimetableSource;
+import pl.kiedydojade.domain.Polyline;
+import pl.kiedydojade.domain.StopTime;
+import pl.kiedydojade.domain.Timetable;
+import pl.kiedydojade.domain.Times;
+import pl.kiedydojade.domain.Trip;
+import pl.kiedydojade.core.port.TimetableSource;
 
 /**
  * Loads the timetable of the configured lines from the GTFS .txt files. The full feed is ~600 MB (stop_times

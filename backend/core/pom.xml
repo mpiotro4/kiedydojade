@@ -11,14 +11,14 @@
 
   <artifactId>kiedy-core</artifactId>
   <name>kiedy-core</name>
-  <description>What the pages show: the *Service classes, their JSON models and the app's settings. No HTTP.</description>
+  <description>pl.kiedydojade.core: ports, tracking, services and configuration around the domain model. No adapters, REST, JPA or Feign.</description>
 
   <dependencies>
     <dependency>
       <groupId>pl.kiedydojade</groupId>
       <artifactId>kiedy-domain</artifactId>
     </dependency>
-    <!-- @Service and @ConfigurationProperties only -->
+    <!-- @Service and @ConfigurationProperties only; no web, JPA or Feign -->
     <dependency>
       <groupId>org.springframework</groupId>
       <artifactId>spring-context</artifactId>
@@ -27,5 +27,31 @@
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot</artifactId>
     </dependency>
+
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.assertj</groupId>
+      <artifactId>assertj-core</artifactId>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
+
+  <build>
+    <plugins>
+      <!-- the tracking test fixtures (Fixtures) are shared with the adapter module's tests -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <executions>
+          <execution>
+            <goals><goal>test-jar</goal></goals>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

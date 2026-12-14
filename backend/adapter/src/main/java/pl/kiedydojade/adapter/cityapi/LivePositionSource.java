@@ -9,10 +9,10 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
-import pl.kiedydojade.domain.model.Poll;
-import pl.kiedydojade.domain.model.Reading;
-import pl.kiedydojade.domain.model.RtVehicle;
-import pl.kiedydojade.domain.port.PositionSource;
+import pl.kiedydojade.domain.Poll;
+import pl.kiedydojade.domain.Reading;
+import pl.kiedydojade.domain.RtVehicle;
+import pl.kiedydojade.core.port.PositionSource;
 
 /**
  * The live city data: positions from the ZTM open-data API (POST with the API key, retried), plus the

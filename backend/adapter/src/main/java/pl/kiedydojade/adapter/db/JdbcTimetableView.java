@@ -8,8 +8,8 @@ import java.util.List;
 import java.util.Map;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import pl.kiedydojade.domain.model.ScheduleView;
-import pl.kiedydojade.domain.port.TimetableView;
+import pl.kiedydojade.domain.ScheduleView;
+import pl.kiedydojade.core.port.TimetableView;
 
 /** The timetable page's queries over {@code timetable_*} and {@code stop_passages}. */
 public final class JdbcTimetableView implements TimetableView {

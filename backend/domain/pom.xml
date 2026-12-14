@@ -11,7 +11,7 @@
 
   <artifactId>kiedy-domain</artifactId>
   <name>kiedy-domain</name>
-  <description>Models, matching, delay calculation and ports. Plain Java: no Spring, no adapters.</description>
+  <description>pl.kiedydojade.domain: the pure domain model (records, enums, values). Plain Java: no Spring.</description>
 
   <dependencies>
     <dependency>
@@ -26,18 +26,4 @@
     </dependency>
   </dependencies>
 
-  <build>
-    <plugins>
-      <!-- the test fixtures (Fixtures) are shared with the adapter module's tests -->
-      <plugin>
-        <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-jar-plugin</artifactId>
-        <executions>
-          <execution>
-            <goals><goal>test-jar</goal></goals>
-          </execution>
-        </executions>
-      </plugin>
-    </plugins>
-  </build>
 </project>

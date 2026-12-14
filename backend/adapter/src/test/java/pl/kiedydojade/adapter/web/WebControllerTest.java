@@ -18,18 +18,18 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 import pl.kiedydojade.adapter.cityapi.RecordingPositionSource;
 import pl.kiedydojade.adapter.gtfs.GtfsTimetableSource;
-import pl.kiedydojade.core.KiedyProperties;
-import pl.kiedydojade.core.AgreementService;
-import pl.kiedydojade.core.FleetService;
-import pl.kiedydojade.core.MapService;
-import pl.kiedydojade.domain.model.AgreementStats;
-import pl.kiedydojade.domain.model.FilterSettings;
-import pl.kiedydojade.domain.model.Observation;
-import pl.kiedydojade.domain.model.TrackerSettings;
-import pl.kiedydojade.domain.model.FleetBus;
-import pl.kiedydojade.domain.port.FleetHistory;
-import pl.kiedydojade.domain.port.ObservationStore;
-import pl.kiedydojade.domain.tracking.LiveTracking;
+import pl.kiedydojade.core.config.KiedyProperties;
+import pl.kiedydojade.core.service.AgreementService;
+import pl.kiedydojade.core.service.FleetService;
+import pl.kiedydojade.core.service.MapService;
+import pl.kiedydojade.domain.AgreementStats;
+import pl.kiedydojade.domain.FilterSettings;
+import pl.kiedydojade.domain.Observation;
+import pl.kiedydojade.domain.TrackerSettings;
+import pl.kiedydojade.domain.FleetBus;
+import pl.kiedydojade.core.port.FleetHistory;
+import pl.kiedydojade.core.port.ObservationStore;
+import pl.kiedydojade.core.tracking.LiveTracking;
 import pl.kiedydojade.support.TestData;
 
 /** Endpoints and static files, on a LiveTracking that replayed the first polls of a recording. */
@@ -65,18 +65,18 @@ class WebControllerTest {
 
         /** A model that predicts 5 minutes after the timetable for any stop, so the JSON shape can be checked. */
         @Bean
-        pl.kiedydojade.domain.port.Forecaster forecaster() {
-            return new pl.kiedydojade.domain.port.Forecaster() {
+        pl.kiedydojade.core.port.Forecaster forecaster() {
+            return new pl.kiedydojade.core.port.Forecaster() {
                 @Override
                 public String version() {
                     return "test-model";
                 }
 
                 @Override
-                public java.util.Optional<pl.kiedydojade.domain.model.Forecast> forecast(
-                        pl.kiedydojade.domain.model.TripSchedule trip, int stopSeq, Instant asOf) {
+                public java.util.Optional<pl.kiedydojade.domain.Forecast> forecast(
+                        pl.kiedydojade.domain.TripSchedule trip, int stopSeq, Instant asOf) {
                     var stop = trip.stops().stream().filter(s -> s.seq() == stopSeq).findFirst().orElseThrow();
-                    return java.util.Optional.of(new pl.kiedydojade.domain.model.Forecast(
+                    return java.util.Optional.of(new pl.kiedydojade.domain.Forecast(
                             stop.scheduled().plusSeconds(300), stop.scheduled().plusSeconds(120),
                             stop.scheduled().plusSeconds(900), version()));
                 }
@@ -98,15 +98,15 @@ class WebControllerTest {
                 }
 
                 @Override
-                public java.util.Optional<pl.kiedydojade.domain.model.TripSchedule> tripAt(String tripId, Instant at) {
+                public java.util.Optional<pl.kiedydojade.domain.TripSchedule> tripAt(String tripId, Instant at) {
                     if (!tripId.equals("t1")) {
                         return java.util.Optional.empty();
                     }
-                    var stop = new pl.kiedydojade.domain.model.TripSchedule.Stop(1, "Żerań FSO 03", false, 52.3, 21.0,
+                    var stop = new pl.kiedydojade.domain.TripSchedule.Stop(1, "Żerań FSO 03", false, 52.3, 21.0,
                             at, at.plusSeconds(90), "dwell", 1.5);
-                    var later = new pl.kiedydojade.domain.model.TripSchedule.Stop(2, "Metro", true, 52.31, 21.01,
+                    var later = new pl.kiedydojade.domain.TripSchedule.Stop(2, "Metro", true, 52.31, 21.01,
                             at.plusSeconds(600), null, null, null);
-                    return java.util.Optional.of(new pl.kiedydojade.domain.model.TripSchedule("t1", "134", "Olesin", "0",
+                    return java.util.Optional.of(new pl.kiedydojade.domain.TripSchedule("t1", "134", "Olesin", "0",
                             "004", List.of(stop, later)));
                 }
 

@@ -19,15 +19,15 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
-import pl.kiedydojade.core.KiedyProperties;
-import pl.kiedydojade.core.ScheduleService;
-import pl.kiedydojade.domain.model.FleetBus;
-import pl.kiedydojade.domain.model.Forecast;
-import pl.kiedydojade.domain.model.ScheduleView;
-import pl.kiedydojade.domain.model.TripSchedule;
-import pl.kiedydojade.domain.port.FleetHistory;
-import pl.kiedydojade.domain.port.Forecaster;
-import pl.kiedydojade.domain.port.TimetableView;
+import pl.kiedydojade.core.config.KiedyProperties;
+import pl.kiedydojade.core.service.ScheduleService;
+import pl.kiedydojade.domain.FleetBus;
+import pl.kiedydojade.domain.Forecast;
+import pl.kiedydojade.domain.ScheduleView;
+import pl.kiedydojade.domain.TripSchedule;
+import pl.kiedydojade.core.port.FleetHistory;
+import pl.kiedydojade.core.port.Forecaster;
+import pl.kiedydojade.core.port.TimetableView;
 
 /** The timetable page's endpoints on a stubbed timetable: three trips, one of them measured. */
 @WebMvcTest(ScheduleController.class)
@@ -137,6 +137,6 @@ class ScheduleControllerTest {
 
     @Test
     void thePageIsServed() throws Exception {
-        mvc.perform(get("/rozklad")).andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("Rozkład jazdy")));
+        mvc.perform(get("/rozklad")).andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("rozkład jazdy</title>")));
     }
 }

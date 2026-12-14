@@ -10,7 +10,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import org.slf4j.LoggerFactory;
-import pl.kiedydojade.domain.port.LogBook;
+import pl.kiedydojade.core.port.LogBook;
 
 /** A Logback appender that keeps the last lines of the application's log in memory. */
 public final class MemoryLogBook extends AppenderBase<ILoggingEvent> implements LogBook {

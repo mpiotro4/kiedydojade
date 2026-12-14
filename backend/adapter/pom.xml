@@ -51,7 +51,7 @@
     </dependency>
     <dependency>
       <groupId>pl.kiedydojade</groupId>
-      <artifactId>kiedy-domain</artifactId>
+      <artifactId>kiedy-core</artifactId>
       <type>test-jar</type>
       <scope>test</scope>
     </dependency>

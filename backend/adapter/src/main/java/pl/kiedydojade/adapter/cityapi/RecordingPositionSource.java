@@ -13,10 +13,10 @@ import java.util.Set;
 import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import pl.kiedydojade.domain.model.Poll;
-import pl.kiedydojade.domain.model.Reading;
-import pl.kiedydojade.domain.model.RtVehicle;
-import pl.kiedydojade.domain.port.PositionSource;
+import pl.kiedydojade.domain.Poll;
+import pl.kiedydojade.domain.Reading;
+import pl.kiedydojade.domain.RtVehicle;
+import pl.kiedydojade.core.port.PositionSource;
 import tools.jackson.databind.JsonNode;
 
 /**

@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
-import pl.kiedydojade.domain.model.ParkingSpot;
+import pl.kiedydojade.domain.ParkingSpot;
 import tools.jackson.databind.JsonNode;
 
 /**

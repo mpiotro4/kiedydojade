@@ -20,16 +20,16 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 import pl.kiedydojade.adapter.cityapi.RecordingPositionSource;
 import pl.kiedydojade.adapter.gtfs.GtfsTimetableSource;
-import pl.kiedydojade.core.KiedyProperties;
-import pl.kiedydojade.core.DiagService;
-import pl.kiedydojade.domain.model.AgreementStats;
-import pl.kiedydojade.domain.model.FilterSettings;
-import pl.kiedydojade.domain.model.Observation;
-import pl.kiedydojade.domain.model.TrackerSettings;
-import pl.kiedydojade.domain.port.LogBook;
-import pl.kiedydojade.domain.port.ObservationStore;
-import pl.kiedydojade.domain.port.StoreStats;
-import pl.kiedydojade.domain.tracking.LiveTracking;
+import pl.kiedydojade.core.config.KiedyProperties;
+import pl.kiedydojade.core.service.DiagService;
+import pl.kiedydojade.domain.AgreementStats;
+import pl.kiedydojade.domain.FilterSettings;
+import pl.kiedydojade.domain.Observation;
+import pl.kiedydojade.domain.TrackerSettings;
+import pl.kiedydojade.core.port.LogBook;
+import pl.kiedydojade.core.port.ObservationStore;
+import pl.kiedydojade.core.port.StoreStats;
+import pl.kiedydojade.core.tracking.LiveTracking;
 import pl.kiedydojade.support.TestData;
 
 /** The diagnostics endpoints on a LiveTracking that replayed the first polls of a recording. */
@@ -115,6 +115,6 @@ class DiagControllerTest {
     @Test
     void thePageIsServed() throws Exception {
         mvc.perform(get("/diagnostyka")).andExpect(status().isOk())
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("Diagnostyka")));
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("diagnostyka</title>")));
     }
 }

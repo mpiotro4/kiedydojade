@@ -6,8 +6,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import pl.kiedydojade.domain.port.ParkingSource;
-import pl.kiedydojade.domain.port.ParkingStore;
+import pl.kiedydojade.core.port.ParkingSource;
+import pl.kiedydojade.core.port.ParkingStore;
 
 /** Saves the free parking spaces on a fixed rate. A failure is logged; the job never stops. */
 @Component

@@ -4,10 +4,10 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
 import org.springframework.jdbc.core.JdbcTemplate;
-import pl.kiedydojade.domain.model.ParkingProfilePoint;
-import pl.kiedydojade.domain.model.ParkingSample;
-import pl.kiedydojade.domain.model.ParkingSpot;
-import pl.kiedydojade.domain.port.ParkingStore;
+import pl.kiedydojade.domain.ParkingProfilePoint;
+import pl.kiedydojade.domain.ParkingSample;
+import pl.kiedydojade.domain.ParkingSpot;
+import pl.kiedydojade.core.port.ParkingStore;
 
 public final class JdbcParkingStore implements ParkingStore {
     private final JdbcTemplate jdbc;

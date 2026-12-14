@@ -3,9 +3,9 @@ package pl.kiedydojade.config;
 import java.time.LocalDate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import pl.kiedydojade.domain.model.Timetable;
-import pl.kiedydojade.domain.port.TimetableArchive;
-import pl.kiedydojade.domain.port.TimetableSource;
+import pl.kiedydojade.domain.Timetable;
+import pl.kiedydojade.core.port.TimetableArchive;
+import pl.kiedydojade.core.port.TimetableSource;
 
 /**
  * Every time a day's timetable is loaded, its trips are also saved, so history can be read against the

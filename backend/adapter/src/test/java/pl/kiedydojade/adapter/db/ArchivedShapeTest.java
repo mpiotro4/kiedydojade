@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import pl.kiedydojade.domain.model.StopTime;
+import pl.kiedydojade.domain.StopTime;
 
 class ArchivedShapeTest {
     private static StopTime stop(int seq, double lon, double along) {

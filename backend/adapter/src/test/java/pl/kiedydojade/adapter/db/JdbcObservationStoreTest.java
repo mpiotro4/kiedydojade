@@ -17,11 +17,11 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 import pl.kiedydojade.adapter.cityapi.RecordingPositionSource;
 import pl.kiedydojade.adapter.gtfs.GtfsTimetableSource;
-import pl.kiedydojade.domain.model.FilterSettings;
-import pl.kiedydojade.domain.model.Observation;
-import pl.kiedydojade.domain.model.TrackerSettings;
-import pl.kiedydojade.domain.tracking.Processor;
-import pl.kiedydojade.domain.tracking.ReadingFilter;
+import pl.kiedydojade.domain.FilterSettings;
+import pl.kiedydojade.domain.Observation;
+import pl.kiedydojade.domain.TrackerSettings;
+import pl.kiedydojade.core.tracking.Processor;
+import pl.kiedydojade.core.tracking.ReadingFilter;
 import pl.kiedydojade.support.TestData;
 
 /** The real PostgreSQL/PostGIS: Flyway migrations, inserting observations, the agreement query. Needs Docker. */

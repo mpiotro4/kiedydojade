@@ -14,13 +14,13 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
-import pl.kiedydojade.domain.model.FilterVerdict;
-import pl.kiedydojade.domain.model.MatchStatus;
-import pl.kiedydojade.domain.model.Observation;
-import pl.kiedydojade.domain.model.Reading;
-import pl.kiedydojade.domain.model.Status;
-import pl.kiedydojade.domain.model.StopTime;
-import pl.kiedydojade.domain.model.Trip;
+import pl.kiedydojade.domain.FilterVerdict;
+import pl.kiedydojade.domain.MatchStatus;
+import pl.kiedydojade.domain.Observation;
+import pl.kiedydojade.domain.Reading;
+import pl.kiedydojade.domain.Status;
+import pl.kiedydojade.domain.StopTime;
+import pl.kiedydojade.domain.Trip;
 
 /** Reading stored positions and writing better matches back, on the real PostgreSQL/PostGIS. Needs Docker. */
 @Testcontainers(disabledWithoutDocker = true)

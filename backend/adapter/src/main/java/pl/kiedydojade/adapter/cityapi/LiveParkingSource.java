@@ -4,8 +4,8 @@ import java.time.Duration;
 import java.util.List;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
-import pl.kiedydojade.domain.model.ParkingSpot;
-import pl.kiedydojade.domain.port.ParkingSource;
+import pl.kiedydojade.domain.ParkingSpot;
+import pl.kiedydojade.core.port.ParkingSource;
 
 /** Free parking spaces from the city's open-data API (get_m_parkingi_wolne_miejsca: POST, key in the Authorization header). */
 public final class LiveParkingSource implements ParkingSource {

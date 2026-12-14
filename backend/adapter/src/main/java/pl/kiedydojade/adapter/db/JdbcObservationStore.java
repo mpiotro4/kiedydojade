@@ -7,16 +7,16 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
-import pl.kiedydojade.domain.model.AgreementStats;
-import pl.kiedydojade.domain.model.AgreementStats.Counts;
-import pl.kiedydojade.domain.model.AgreementStats.FilterCount;
-import pl.kiedydojade.domain.model.AgreementStats.Mismatch;
-import pl.kiedydojade.domain.model.AgreementStats.ReasonCount;
-import pl.kiedydojade.domain.model.AgreementStats.StatusAgreement;
-import pl.kiedydojade.domain.model.Observation;
-import pl.kiedydojade.domain.model.Passage;
-import pl.kiedydojade.domain.model.Trip;
-import pl.kiedydojade.domain.port.ObservationStore;
+import pl.kiedydojade.domain.AgreementStats;
+import pl.kiedydojade.domain.AgreementStats.Counts;
+import pl.kiedydojade.domain.AgreementStats.FilterCount;
+import pl.kiedydojade.domain.AgreementStats.Mismatch;
+import pl.kiedydojade.domain.AgreementStats.ReasonCount;
+import pl.kiedydojade.domain.AgreementStats.StatusAgreement;
+import pl.kiedydojade.domain.Observation;
+import pl.kiedydojade.domain.Passage;
+import pl.kiedydojade.domain.Trip;
+import pl.kiedydojade.core.port.ObservationStore;
 
 /** Observations in PostgreSQL/PostGIS: the {@code positions} table, plain JDBC. */
 public final class JdbcObservationStore implements ObservationStore {

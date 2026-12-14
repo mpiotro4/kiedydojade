@@ -7,7 +7,7 @@ import java.time.OffsetDateTime;
 import java.time.format.DateTimeParseException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
-import pl.kiedydojade.domain.model.Times;
+import pl.kiedydojade.domain.Times;
 
 /** Parsing of request parameters shared by the controllers; a bad value is a 400. */
 final class Params {

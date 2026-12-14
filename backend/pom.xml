@@ -17,8 +17,8 @@
   <name>kiedy-dojade</name>
 
   <!--
-    domain:  the tracking logic and its ports, plain Java (no Spring)
-    core:    what the pages show: the *Service classes and their JSON models; depends on domain
+    domain:  pl.kiedydojade.domain, the pure domain model: records, enums, values (no Spring)
+    core:    pl.kiedydojade.core, the rest of the hexagon: ports, tracking, services, configuration; depends on domain
     adapter: the Spring Boot app: controllers, database, city API, GTFS, scheduler, wiring; depends on core
   -->
   <modules>
@@ -43,14 +43,14 @@
       </dependency>
       <dependency>
         <groupId>pl.kiedydojade</groupId>
-        <artifactId>kiedy-domain</artifactId>
+        <artifactId>kiedy-core</artifactId>
         <version>${project.version}</version>
-        <type>test-jar</type>
       </dependency>
       <dependency>
         <groupId>pl.kiedydojade</groupId>
         <artifactId>kiedy-core</artifactId>
         <version>${project.version}</version>
+        <type>test-jar</type>
       </dependency>
     </dependencies>
   </dependencyManagement>

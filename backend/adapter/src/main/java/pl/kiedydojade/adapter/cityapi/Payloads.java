@@ -11,9 +11,9 @@ import java.util.Map;
 import java.util.Set;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
-import pl.kiedydojade.domain.model.Reading;
-import pl.kiedydojade.domain.model.RtVehicle;
-import pl.kiedydojade.domain.model.Times;
+import pl.kiedydojade.domain.Reading;
+import pl.kiedydojade.domain.RtVehicle;
+import pl.kiedydojade.domain.Times;
 
 /** Parsing of the two JSON payloads we read: ZTM vehicle positions and the mkuran.pl GTFS-RT vehicles. */
 final class Payloads {

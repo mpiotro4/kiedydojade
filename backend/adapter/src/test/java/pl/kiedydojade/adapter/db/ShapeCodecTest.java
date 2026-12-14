@@ -6,7 +6,7 @@ import static org.assertj.core.api.Assertions.within;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import pl.kiedydojade.domain.model.Polyline;
+import pl.kiedydojade.domain.Polyline;
 
 class ShapeCodecTest {
     @Test

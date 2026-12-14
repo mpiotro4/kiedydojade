@@ -12,11 +12,11 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
-import pl.kiedydojade.core.AgreementService;
-import pl.kiedydojade.core.FleetService;
-import pl.kiedydojade.core.MapService;
-import pl.kiedydojade.core.WebJson;
-import pl.kiedydojade.domain.model.AgreementStats;
+import pl.kiedydojade.core.service.AgreementService;
+import pl.kiedydojade.core.service.FleetService;
+import pl.kiedydojade.core.service.MapService;
+import pl.kiedydojade.core.service.WebJson;
+import pl.kiedydojade.domain.AgreementStats;
 
 /** The two pages and their JSON endpoints; the content comes from the services. */
 @RestController

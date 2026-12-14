@@ -9,10 +9,10 @@ import java.util.List;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
-import pl.kiedydojade.domain.model.StopTime;
-import pl.kiedydojade.domain.model.Polyline;
-import pl.kiedydojade.domain.model.Trip;
-import pl.kiedydojade.domain.port.TimetableArchive;
+import pl.kiedydojade.domain.StopTime;
+import pl.kiedydojade.domain.Polyline;
+import pl.kiedydojade.domain.Trip;
+import pl.kiedydojade.core.port.TimetableArchive;
 
 /** The day's timetable in PostgreSQL: {@code timetable_trips} and {@code timetable_stop_times}. */
 public final class JdbcTimetableArchive implements TimetableArchive {

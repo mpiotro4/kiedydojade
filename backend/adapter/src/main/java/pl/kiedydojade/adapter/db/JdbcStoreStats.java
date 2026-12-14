@@ -4,7 +4,7 @@ import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.util.List;
 import org.springframework.jdbc.core.JdbcTemplate;
-import pl.kiedydojade.domain.port.StoreStats;
+import pl.kiedydojade.core.port.StoreStats;
 
 /** Counts over {@code positions}, {@code stop_passages} and {@code timetable_trips}. */
 public final class JdbcStoreStats implements StoreStats {

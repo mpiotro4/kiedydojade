@@ -7,10 +7,10 @@ import java.util.List;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
-import pl.kiedydojade.domain.model.Observation;
-import pl.kiedydojade.domain.model.Reading;
-import pl.kiedydojade.domain.model.StoredPosition;
-import pl.kiedydojade.domain.port.BackfillStore;
+import pl.kiedydojade.domain.Observation;
+import pl.kiedydojade.domain.Reading;
+import pl.kiedydojade.domain.StoredPosition;
+import pl.kiedydojade.core.port.BackfillStore;
 
 /** Reads stored positions and writes better matches back to the {@code positions} and {@code stop_passages} tables. */
 public final class JdbcBackfillStore implements BackfillStore {

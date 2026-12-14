@@ -3,7 +3,7 @@ package pl.kiedydojade.adapter.db;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import pl.kiedydojade.domain.model.Polyline;
+import pl.kiedydojade.domain.Polyline;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 

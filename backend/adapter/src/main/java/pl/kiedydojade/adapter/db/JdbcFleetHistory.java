@@ -10,11 +10,11 @@ import java.util.List;
 import java.util.Optional;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import pl.kiedydojade.domain.model.FleetBus;
-import pl.kiedydojade.domain.model.Polyline;
-import pl.kiedydojade.domain.model.Times;
-import pl.kiedydojade.domain.model.TripSchedule;
-import pl.kiedydojade.domain.port.FleetHistory;
+import pl.kiedydojade.domain.FleetBus;
+import pl.kiedydojade.domain.Polyline;
+import pl.kiedydojade.domain.Times;
+import pl.kiedydojade.domain.TripSchedule;
+import pl.kiedydojade.core.port.FleetHistory;
 
 /** The time selector's data: {@code positions}/{@code stop_passages} for the past, {@code timetable_*} for the plan. */
 public final class JdbcFleetHistory implements FleetHistory {

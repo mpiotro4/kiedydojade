@@ -5,7 +5,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import pl.kiedydojade.domain.tracking.LiveTracking;
+import pl.kiedydojade.core.tracking.LiveTracking;
 
 /** Polls the city API on a fixed rate. A failed poll is logged and shown on the page; the job never stops. */
 @Component

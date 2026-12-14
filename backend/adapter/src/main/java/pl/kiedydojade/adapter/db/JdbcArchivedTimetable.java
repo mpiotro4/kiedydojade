@@ -9,11 +9,11 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
-import pl.kiedydojade.domain.model.Polyline;
-import pl.kiedydojade.domain.model.StopTime;
-import pl.kiedydojade.domain.model.Timetable;
-import pl.kiedydojade.domain.model.Trip;
-import pl.kiedydojade.domain.port.TimetableSource;
+import pl.kiedydojade.domain.Polyline;
+import pl.kiedydojade.domain.StopTime;
+import pl.kiedydojade.domain.Timetable;
+import pl.kiedydojade.domain.Trip;
+import pl.kiedydojade.core.port.TimetableSource;
 
 /**
  * The timetable of a past day as the app saved it ({@code timetable_trips}, {@code timetable_stop_times},

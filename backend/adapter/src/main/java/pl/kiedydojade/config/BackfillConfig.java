@@ -13,10 +13,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import pl.kiedydojade.adapter.db.JdbcArchivedTimetable;
 import pl.kiedydojade.adapter.db.JdbcBackfillStore;
 import pl.kiedydojade.adapter.gtfs.GtfsTimetableSource;
-import pl.kiedydojade.core.KiedyProperties;
-import pl.kiedydojade.domain.port.BackfillStore;
-import pl.kiedydojade.domain.port.TimetableSource;
-import pl.kiedydojade.domain.tracking.Backfill;
+import pl.kiedydojade.core.config.KiedyProperties;
+import pl.kiedydojade.core.port.BackfillStore;
+import pl.kiedydojade.core.port.TimetableSource;
+import pl.kiedydojade.core.tracking.Backfill;
 
 /**
  * The one-off "match stored positions again" run: {@code java -jar app.jar --kiedy.backfill.day=2026-12-11}.

@@ -109,29 +109,34 @@ Każdy pojazd z danego dnia (czas lokalny, doba 00:00–24:00) przechodzi od now
 
 ## Struktura kodu
 
-Heksagonalnie, lekko, w trzech modułach Mavena (`backend/<moduł>`), z zależnościami tylko do środka:
+Heksagonalnie, w trzech modułach Mavena (`backend/<moduł>`), z zależnościami tylko do środka:
 
-| Moduł | Zależy od | Co zawiera |
+| Moduł | Zależy od | Pakiety |
 |---|---|---|
-| `domain` | – | czysta Java: modele, dopasowanie, opóźnienia, porty (bez Springa) |
-| `core` | `domain` | logika stron (klasy `*Service`), modele odpowiedzi, `KiedyProperties` |
+| `domain` | – | `domain`: tylko czysty model domenowy (rekordy, enumy, wartości), bez Springa |
+| `core` | `domain` | `core`: porty, śledzenie, usługi `*Service`, konfiguracja |
 | `adapter` | `core`, `domain` | aplikacja Spring Boot: kontrolery, baza, API miasta, GTFS, harmonogram, `config` (składanie obiektów) |
 
-Granice modułów pilnuje Maven, a reguły w pakietach
-[ArchitectureTest](backend/adapter/src/test/java/pl/kiedydojade/ArchitectureTest.java).
+Granice modułów pilnuje Maven, a reguły w pakietach ArchUnit
+([backend/adapter/src/test/java/pl/kiedydojade/architecture](backend/adapter/src/test/java/pl/kiedydojade/architecture)):
+`DomainArchitectureRules` (`domain` nie zależy od `core`, adapterów, Springa, REST ani JPA; klasy z sufiksem
+`Domain` leżą w `domain`), `CoreArchitectureRules` (`core` nie zależy od adapterów, REST, JPA ani Feign; porty i
+śledzenie to czysta Java; `@Service` kończy się na `Service`), `AdapterArchitectureRules`.
 
 | Pakiet | Co zawiera |
 |---|---|
-| `domain.model` | rekordy i enumy: odczyt, rozkład, geometria trasy, wynik dopasowania, parametry logiki |
-| `domain.tracking` | filtr odczytów, śledzenie pojazdu (kroki: kandydaci, wybór kursu, przejazdy, status), `Processor`, `LiveTracking` (stan dnia, jeden poll) |
-| `domain.port` | `PositionSource`, `TimetableSource`, `ObservationStore` |
+| `domain` | rekordy i enumy: odczyt, rozkład, geometria trasy, wynik dopasowania, parametry logiki |
+| `core.tracking` | filtr odczytów, śledzenie pojazdu (kroki: kandydaci, wybór kursu, przejazdy, status), `Processor`, `LiveTracking` (stan dnia, jeden poll) |
+| `core.port` | `PositionSource`, `TimetableSource`, `ObservationStore`, `Forecaster`, … |
+| `core.forecast` | `NoForecaster` |
+| `core.service` | logika stron: klasy `*Service` (np. `FleetService`, `ScheduleService`), modele odpowiedzi (`WebJson` = dokładnie to, co czyta frontend) |
+| `core.config` | `KiedyProperties` (`application.yml` → właściwości) |
 | `adapter.cityapi` | API ZTM + GTFS-RT (na żywo) oraz nagrania |
 | `adapter.gtfs` | rozkład z plików GTFS |
 | `adapter.db` | PostgreSQL/PostGIS (JDBC) |
 | `adapter.scheduler` | cykliczny poll |
-| `core` | logika stron: klasy `*Service` (np. `FleetService`, `ScheduleService`), modele odpowiedzi (`WebJson` = dokładnie to, co czyta frontend), `KiedyProperties` (`application.yml` → właściwości) |
-| `adapter.web` | cienkie kontrolery: mapowanie HTTP, parametry, delegowanie do `core` |
-| `config` | składanie obiektów domeny i adapterów (`Wiring`) |
+| `adapter.web` | cienkie kontrolery: mapowanie HTTP, parametry, delegowanie do `core.service` |
+| `config` | składanie obiektów `core` i adapterów (`Wiring`) |
 
 Zgodność z implementacją w Pythonie sprawdza [ReferenceParityTest](backend/adapter/src/test/java/pl/kiedydojade/ReferenceParityTest.java):
 te same nagrania i ten sam GTFS dają te same kursy, filtry, dopasowania, opóźnienia i przystanki co wzorzec

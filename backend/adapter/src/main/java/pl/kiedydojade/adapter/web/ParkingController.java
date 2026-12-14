@@ -11,8 +11,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
-import pl.kiedydojade.core.ParkingJson;
-import pl.kiedydojade.core.ParkingService;
+import pl.kiedydojade.core.service.ParkingJson;
+import pl.kiedydojade.core.service.ParkingService;
 
 /** The parking page and its JSON; the content comes from {@link ParkingService}. */
 @RestController

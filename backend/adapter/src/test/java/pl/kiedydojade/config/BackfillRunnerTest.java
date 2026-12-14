@@ -10,17 +10,17 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import pl.kiedydojade.domain.model.Geo;
-import pl.kiedydojade.domain.model.Observation;
-import pl.kiedydojade.domain.model.Polyline;
-import pl.kiedydojade.domain.model.Reading;
-import pl.kiedydojade.domain.model.StopTime;
-import pl.kiedydojade.domain.model.StoredPosition;
-import pl.kiedydojade.domain.model.Timetable;
-import pl.kiedydojade.domain.model.TrackerSettings;
-import pl.kiedydojade.domain.model.Trip;
-import pl.kiedydojade.domain.port.BackfillStore;
-import pl.kiedydojade.domain.tracking.Backfill;
+import pl.kiedydojade.domain.Geo;
+import pl.kiedydojade.domain.Observation;
+import pl.kiedydojade.domain.Polyline;
+import pl.kiedydojade.domain.Reading;
+import pl.kiedydojade.domain.StopTime;
+import pl.kiedydojade.domain.StoredPosition;
+import pl.kiedydojade.domain.Timetable;
+import pl.kiedydojade.domain.TrackerSettings;
+import pl.kiedydojade.domain.Trip;
+import pl.kiedydojade.core.port.BackfillStore;
+import pl.kiedydojade.core.tracking.Backfill;
 
 class BackfillRunnerTest {
     private static final LocalDate DAY = LocalDate.of(2026, 12, 6);
