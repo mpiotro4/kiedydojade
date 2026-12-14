@@ -115,6 +115,6 @@ class DiagControllerTest {
     @Test
     void thePageIsServed() throws Exception {
         mvc.perform(get("/diagnostyka")).andExpect(status().isOk())
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("Diagnostyka")));
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("diagnostyka</title>")));
     }
 }
