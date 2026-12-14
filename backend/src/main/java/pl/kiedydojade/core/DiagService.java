@@ -1,4 +1,4 @@
-package pl.kiedydojade.adapter.web;
+package pl.kiedydojade.core;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -21,7 +21,7 @@ import pl.kiedydojade.domain.tracking.Processor;
 
 /** What the diagnostics page shows: which buses the API returns, how polling is going, what the database holds, the log. */
 @Service
-class DiagService {
+public class DiagService {
     /** A GPS fix older than this is "stale" even if the API returned it in the latest poll. */
     private static final long STALE_GPS_S = 120;
 
@@ -32,7 +32,7 @@ class DiagService {
     private final Clock clock;
     private final Instant startedAt;
 
-    DiagService(LiveTracking tracking, LogBook logs, StoreStats stats, KiedyProperties props, Clock clock) {
+    public DiagService(LiveTracking tracking, LogBook logs, StoreStats stats, KiedyProperties props, Clock clock) {
         this.tracking = tracking;
         this.logs = logs;
         this.stats = stats;
@@ -41,7 +41,7 @@ class DiagService {
         this.startedAt = clock.instant();
     }
 
-    DiagJson.Diag diag() {
+    public DiagJson.Diag diag() {
         Instant now = clock.instant();
         var state = tracking.state();
         var health = tracking.health();
@@ -88,7 +88,7 @@ class DiagService {
                 cfg, poll, vehicles, silent, tt, db, dbError);
     }
 
-    List<DiagJson.LogLine> logs(String level, int limit) {
+    public List<DiagJson.LogLine> logs(String level, int limit) {
         return logs.recent(level, limit).stream()
                 .map(e -> new DiagJson.LogLine(e.at().toString(), e.level(), e.logger(), e.message())).toList();
     }

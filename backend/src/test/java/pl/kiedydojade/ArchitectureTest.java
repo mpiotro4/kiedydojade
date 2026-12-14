@@ -36,9 +36,16 @@ class ArchitectureTest {
             .because("controllers are thin: they map HTTP and delegate to a *Service, which holds the logic");
 
     @ArchTest
-    static final ArchRule servicesAreNamedServices = classes()
+    static final ArchRule servicesAreNamedServicesAndLiveInCore = classes()
             .that().areAnnotatedWith(org.springframework.stereotype.Service.class)
-            .should().haveSimpleNameEndingWith("Service");
+            .should().haveSimpleNameEndingWith("Service").andShould().resideInAPackage("..core..")
+            .because("the logic behind the controllers lives in *Service classes of the core package");
+
+    @ArchTest
+    static final ArchRule coreDoesNotDependOnAdapters = noClasses().that().resideInAPackage("..core..")
+            .should().dependOnClassesThat().resideInAnyPackage("..adapter..", "org.springframework.web..",
+                    "org.springframework.http..")
+            .because("core knows nothing about HTTP; controllers map its results to responses");
 
     @ArchTest
     static final ArchRule adaptersDoNotDependOnEachOther = slices().matching("..adapter.(*)..")

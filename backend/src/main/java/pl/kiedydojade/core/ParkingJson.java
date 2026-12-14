@@ -1,9 +1,9 @@
-package pl.kiedydojade.adapter.web;
+package pl.kiedydojade.core;
 
 import java.util.List;
 
 /** The JSON of the parking page. */
-final class ParkingJson {
+public final class ParkingJson {
     private ParkingJson() {}
 
     public record Lot(String id, String name, Integer capacity, Double lat, Double lon, int free, String at,

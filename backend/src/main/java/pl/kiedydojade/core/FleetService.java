@@ -1,4 +1,4 @@
-package pl.kiedydojade.adapter.web;
+package pl.kiedydojade.core;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -13,15 +13,15 @@ import pl.kiedydojade.domain.tracking.LiveTracking;
 
 /** What the map page shows: the fleet now or at a chosen moment, the routes, one vehicle or one stored trip. */
 @Service
-class FleetService {
+public class FleetService {
     private final LiveTracking tracking;
     private final FleetHistory history;
     private final Forecaster forecaster;
     private final KiedyProperties props;
     private final Clock clock;
 
-    FleetService(LiveTracking tracking, FleetHistory history, Forecaster forecaster, KiedyProperties props,
-                 Clock clock) {
+    public FleetService(LiveTracking tracking, FleetHistory history, Forecaster forecaster, KiedyProperties props,
+                        Clock clock) {
         this.tracking = tracking;
         this.history = history;
         this.forecaster = forecaster;
@@ -29,12 +29,12 @@ class FleetService {
         this.clock = clock;
     }
 
-    WebJson.LiveSnapshot live() {
+    public WebJson.LiveSnapshot live() {
         return Presenter.live(tracking.state(), props.lines(), clock.instant(), props.filters().maxAgeS() * 2, props.pollInterval());
     }
 
     /** {@code source}: "recorded" or "schedule"; {@code null}: the past is recorded and the future is the schedule. */
-    WebJson.AtSnapshot at(Instant at, String source) {
+    public WebJson.AtSnapshot at(Instant at, String source) {
         boolean schedule = "schedule".equals(source) || (source == null && at.isAfter(clock.instant()));
         var buses = schedule ? history.scheduledAt(at) : history.recordedAt(at);
         String note = buses.isEmpty()
@@ -45,7 +45,7 @@ class FleetService {
     }
 
     /** {@code count} moments {@code step} seconds apart from {@code from}, each recorded until "now", then the schedule. */
-    WebJson.Frames frames(Instant from, int step, int count, String source) {
+    public WebJson.Frames frames(Instant from, int step, int count, String source) {
         Instant now = clock.instant();
         List<WebJson.Frame> frames = new ArrayList<>();
         for (int i = 0; i < count; i++) {
@@ -59,18 +59,18 @@ class FleetService {
                 frames);
     }
 
-    WebJson.Routes routes() {
+    public WebJson.Routes routes() {
         var tt = tracking.state().timetable();
         return tt == null ? new WebJson.Routes(List.of()) : Presenter.routes(tt);
     }
 
     /** Empty when the vehicle is not matched to a trip. */
-    Optional<WebJson.VehicleDetail> vehicle(String vehicle) {
+    public Optional<WebJson.VehicleDetail> vehicle(String vehicle) {
         return tracking.progress(vehicle).map(Presenter::detail);
     }
 
     /** A stored trip's stops with the passages measured up to {@code at}; empty when the trip is not stored. */
-    Optional<WebJson.VehicleDetail> trip(String tripId, Instant at) {
+    public Optional<WebJson.VehicleDetail> trip(String tripId, Instant at) {
         return history.tripAt(tripId, at).map(trip -> Presenter.tripDetail(trip, seq -> {
             // only stops the bus has not passed yet (by that moment) get a forecast
             boolean passed = trip.stops().stream().anyMatch(s -> s.seq() == seq && s.actual() != null);

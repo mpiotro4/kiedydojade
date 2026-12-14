@@ -20,6 +20,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 import pl.kiedydojade.config.KiedyProperties;
+import pl.kiedydojade.core.ScheduleService;
 import pl.kiedydojade.domain.model.FleetBus;
 import pl.kiedydojade.domain.model.Forecast;
 import pl.kiedydojade.domain.model.ScheduleView;

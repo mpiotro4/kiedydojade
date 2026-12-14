@@ -1,4 +1,4 @@
-package pl.kiedydojade.adapter.web;
+package pl.kiedydojade.core;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -22,7 +22,7 @@ import pl.kiedydojade.domain.port.TimetableView;
 
 /** What the timetable page ("Rozkład jazdy") shows: a board of one line, direction and stop for a chosen day and time. */
 @Service
-class ScheduleService {
+public class ScheduleService {
     /** Forecasts are asked only for trips about to arrive: from a few minutes ago to this far ahead. */
     private static final long FORECAST_AHEAD_S = 3 * 3600;
     private static final long FORECAST_BEHIND_S = 5 * 60;
@@ -33,8 +33,8 @@ class ScheduleService {
     private final KiedyProperties props;
     private final Clock clock;
 
-    ScheduleService(TimetableView view, FleetHistory history, Forecaster forecaster, KiedyProperties props,
-                    Clock clock) {
+    public ScheduleService(TimetableView view, FleetHistory history, Forecaster forecaster, KiedyProperties props,
+                           Clock clock) {
         this.view = view;
         this.history = history;
         this.forecaster = forecaster;
@@ -43,16 +43,16 @@ class ScheduleService {
     }
 
     /** The line asked for, or the first collected one when none is given. */
-    String lineOrDefault(String line) {
+    public String lineOrDefault(String line) {
         return line == null || line.isBlank() ? props.lines().getFirst() : line;
     }
 
-    boolean collects(String line) {
+    public boolean collects(String line) {
         return props.lines().contains(line);
     }
 
     /** {@code day}: {@code null} for today. */
-    ScheduleJson.Options options(String line, LocalDate day) {
+    public ScheduleJson.Options options(String line, LocalDate day) {
         LocalDate d = day == null ? today() : day;
         var directions = view.directions(line, d).stream().map(dir -> new ScheduleJson.DirectionOption(dir.id(),
                 dir.headsign(), dir.stops().stream().map(s -> new ScheduleJson.StopOption(s.stopId(), s.name())).toList()))
@@ -61,7 +61,7 @@ class ScheduleService {
     }
 
     /** {@code at}: the chosen moment, {@code null} for now. Its date picks the day. */
-    ScheduleJson.Schedule schedule(String line, String direction, String stop, Instant at) {
+    public ScheduleJson.Schedule schedule(String line, String direction, String stop, Instant at) {
         Instant moment = at == null ? clock.instant() : at;
         LocalDate day = Times.local(moment).toLocalDate();
         List<ScheduleView.Arrival> arrivals = view.arrivals(line, direction, stop, day);

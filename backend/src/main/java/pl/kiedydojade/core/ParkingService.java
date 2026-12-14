@@ -1,4 +1,4 @@
-package pl.kiedydojade.adapter.web;
+package pl.kiedydojade.core;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -8,27 +8,27 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
-import pl.kiedydojade.adapter.web.ParkingJson.Chart;
-import pl.kiedydojade.adapter.web.ParkingJson.Lot;
-import pl.kiedydojade.adapter.web.ParkingJson.Point;
-import pl.kiedydojade.adapter.web.ParkingJson.ProfilePoint;
+import pl.kiedydojade.core.ParkingJson.Chart;
+import pl.kiedydojade.core.ParkingJson.Lot;
+import pl.kiedydojade.core.ParkingJson.Point;
+import pl.kiedydojade.core.ParkingJson.ProfilePoint;
 import pl.kiedydojade.domain.model.Times;
 import pl.kiedydojade.domain.port.ParkingStore;
 
 /** What the parking page shows: free spaces now, today's course, and the typical course on a chosen weekday. */
 @Service
-class ParkingService {
+public class ParkingService {
     private static final int BUCKET_MIN = 15;
 
     private final ParkingStore store;
     private final Clock clock;
 
-    ParkingService(ParkingStore store, Clock clock) {
+    public ParkingService(ParkingStore store, Clock clock) {
         this.store = store;
         this.clock = clock;
     }
 
-    List<Lot> lots() {
+    public List<Lot> lots() {
         Instant now = clock.instant();
         return store.latest().stream().map(l -> new Lot(l.spot().id(), l.spot().name(), l.spot().capacity(),
                 l.spot().lat(), l.spot().lon(), l.spot().free(), Times.hms(l.at()),
@@ -39,7 +39,7 @@ class ParkingService {
      * {@code date}: the day whose real course is overlaid, {@code null} for today. {@code weekday}: 1 = Monday..7,
      * {@code null} for the weekday of {@code date}. Empty when the car park is unknown.
      */
-    Optional<Chart> chart(String lot, Integer weekday, LocalDate date) {
+    public Optional<Chart> chart(String lot, Integer weekday, LocalDate date) {
         var info = store.latest().stream().filter(l -> l.spot().id().equals(lot)).findFirst();
         if (info.isEmpty()) {
             return Optional.empty();

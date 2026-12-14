@@ -21,6 +21,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import pl.kiedydojade.adapter.cityapi.RecordingPositionSource;
 import pl.kiedydojade.adapter.gtfs.GtfsTimetableSource;
 import pl.kiedydojade.config.KiedyProperties;
+import pl.kiedydojade.core.DiagService;
 import pl.kiedydojade.domain.model.AgreementStats;
 import pl.kiedydojade.domain.model.FilterSettings;
 import pl.kiedydojade.domain.model.Observation;
