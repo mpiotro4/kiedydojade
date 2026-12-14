@@ -2,10 +2,8 @@ package pl.kiedydojade.adapter.web;
 
 import java.time.Instant;
 import java.time.OffsetDateTime;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -33,16 +31,12 @@ class WebController {
 
     @GetMapping("/")
     ResponseEntity<Resource> index() {
-        return page("static/index.html");
+        return Pages.html("index.html");
     }
 
     @GetMapping("/agreement")
     ResponseEntity<Resource> agreementPage() {
-        return page("static/agreement.html");
-    }
-
-    private static ResponseEntity<Resource> page(String path) {
-        return ResponseEntity.ok().contentType(MediaType.TEXT_HTML).body(new ClassPathResource(path));
+        return Pages.html("agreement.html");
     }
 
     @GetMapping("/api/live")

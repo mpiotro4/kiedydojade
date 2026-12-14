@@ -2,10 +2,8 @@ package pl.kiedydojade.adapter.web;
 
 import java.time.LocalDate;
 import java.util.List;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -25,8 +23,7 @@ class ParkingController {
 
     @GetMapping("/parkingi")
     ResponseEntity<Resource> page() {
-        return ResponseEntity.ok().contentType(new MediaType("text", "html", java.nio.charset.StandardCharsets.UTF_8))
-                .body(new ClassPathResource("static/parking.html"));
+        return Pages.html("parking.html");
     }
 
     @GetMapping("/api/parking")

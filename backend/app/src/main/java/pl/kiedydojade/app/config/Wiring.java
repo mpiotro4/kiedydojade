@@ -31,6 +31,7 @@ import pl.kiedydojade.core.port.TimetableSource;
 import pl.kiedydojade.core.port.TimetableView;
 import pl.kiedydojade.core.tracking.LiveTracking;
 import pl.kiedydojade.core.tracking.TimetableAhead;
+import pl.kiedydojade.domain.GtfsFile;
 
 /** Builds the framework-free domain objects and their adapters. */
 @Configuration
@@ -71,8 +72,8 @@ class Wiring {
         var path = java.nio.file.Path.of(configured);
         for (var candidate : new java.nio.file.Path[] {path, java.nio.file.Path.of("..").resolve(path),
                 java.nio.file.Path.of("../..").resolve(path)}) {
-            if (java.nio.file.Files.isRegularFile(candidate.resolve("calendar_dates.txt"))
-                    || java.nio.file.Files.isRegularFile(candidate.resolve("calendar.txt"))) {
+            if (java.nio.file.Files.isRegularFile(candidate.resolve(GtfsFile.CALENDAR_DATES.fileName()))
+                    || java.nio.file.Files.isRegularFile(candidate.resolve(GtfsFile.CALENDAR.fileName()))) {
                 return java.util.Optional.of(candidate.toAbsolutePath().normalize());
             }
         }

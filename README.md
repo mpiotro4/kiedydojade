@@ -126,7 +126,7 @@ Granice modułów pilnuje Maven, a reguły w pakietach ArchUnit
 
 | Pakiet | Co zawiera |
 |---|---|
-| `domain` | rekordy i enumy: odczyt, rozkład, geometria trasy, wynik dopasowania, parametry logiki |
+| `domain` | rekordy i enumy: odczyt, rozkład, geometria trasy, wynik dopasowania, parametry logiki; powtarzające się wartości jako enumy (`FleetSource`, `Presence`, `PassageMethod`, `MatchStatus`, `GtfsFile`, `TimeFormat`, `Precision`) |
 | `core.tracking` | filtr odczytów, śledzenie pojazdu (kroki: kandydaci, wybór kursu, przejazdy, status), `Processor`, `LiveTracking` (stan dnia, jeden poll) |
 | `core.port` | `PositionSource`, `TimetableSource`, `ObservationStore`, `Forecaster`, … |
 | `core.forecast` | `NoForecaster` |

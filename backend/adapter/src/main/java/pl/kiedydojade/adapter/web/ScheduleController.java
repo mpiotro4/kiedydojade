@@ -2,10 +2,8 @@ package pl.kiedydojade.adapter.web;
 
 import java.time.Instant;
 import java.time.LocalDate;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -25,7 +23,7 @@ class ScheduleController {
 
     @GetMapping("/rozklad")
     ResponseEntity<Resource> page() {
-        return ResponseEntity.ok().contentType(new MediaType("text", "html", java.nio.charset.StandardCharsets.UTF_8)).body(new ClassPathResource("static/schedule.html"));
+        return Pages.html("schedule.html");
     }
 
     @GetMapping("/api/schedule/options")

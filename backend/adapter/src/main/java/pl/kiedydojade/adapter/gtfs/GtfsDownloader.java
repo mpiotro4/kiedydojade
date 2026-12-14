@@ -13,11 +13,13 @@ import java.time.Duration;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import pl.kiedydojade.domain.GtfsFile;
 
 /**
  * Downloads the GTFS zip and replaces the unpacked directory with it. Only the files the loader reads are
@@ -28,10 +30,10 @@ public final class GtfsDownloader {
     private static final Logger log = LoggerFactory.getLogger(GtfsDownloader.class);
 
     /** Without these the feed is useless; an archive missing one is rejected. */
-    static final List<String> REQUIRED = List.of("trips.txt", "stop_times.txt", "stops.txt", "shapes.txt",
-            "calendar_dates.txt");
-    private static final Set<String> UNPACKED = Set.of("trips.txt", "stop_times.txt", "stops.txt", "shapes.txt",
-            "calendar_dates.txt", "calendar.txt", "routes.txt");
+    static final List<String> REQUIRED = Stream.of(GtfsFile.TRIPS, GtfsFile.STOP_TIMES, GtfsFile.STOPS,
+            GtfsFile.SHAPES, GtfsFile.CALENDAR_DATES).map(GtfsFile::fileName).toList();
+    private static final Set<String> UNPACKED = Stream.of(GtfsFile.values()).map(GtfsFile::fileName)
+            .collect(Collectors.toUnmodifiableSet());
 
     private final String url;
     private final Path target;

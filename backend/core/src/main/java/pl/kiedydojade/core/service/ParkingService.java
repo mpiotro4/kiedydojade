@@ -12,6 +12,7 @@ import pl.kiedydojade.core.service.ParkingJson.Chart;
 import pl.kiedydojade.core.service.ParkingJson.Lot;
 import pl.kiedydojade.core.service.ParkingJson.Point;
 import pl.kiedydojade.core.service.ParkingJson.ProfilePoint;
+import pl.kiedydojade.domain.Precision;
 import pl.kiedydojade.domain.Times;
 import pl.kiedydojade.core.port.ParkingStore;
 
@@ -47,7 +48,7 @@ public class ParkingService {
         LocalDate day = date == null ? Times.local(clock.instant()).toLocalDate() : date;
         int dow = weekday != null ? weekday : day.getDayOfWeek().getValue();
         var profile = store.profile(lot, dow, BUCKET_MIN).stream()
-                .map(p -> new ProfilePoint(p.minuteOfDay(), round1(p.avgFree()), round1(p.p10()), round1(p.p90()),
+                .map(p -> new ProfilePoint(p.minuteOfDay(), Precision.TENTH.round(p.avgFree()), Precision.TENTH.round(p.p10()), Precision.TENTH.round(p.p90()),
                         p.samples())).toList();
         List<Point> real = List.of();
         if (day.getDayOfWeek().getValue() == dow) {
@@ -64,7 +65,4 @@ public class ParkingService {
                 store.daysOf(lot, dow), BUCKET_MIN, profile, real));
     }
 
-    private static double round1(double v) {
-        return Math.round(v * 10) / 10.0;
-    }
 }

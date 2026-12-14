@@ -12,8 +12,8 @@ public final class Times {
     /** Local time of the city: shown on the page and used to decide which service day it is. */
     public static final ZoneId LOCAL = ZoneId.of("Europe/Warsaw");
 
-    private static final DateTimeFormatter HM = DateTimeFormatter.ofPattern("HH:mm");
-    private static final DateTimeFormatter HMS = DateTimeFormatter.ofPattern("HH:mm:ss");
+    private static final DateTimeFormatter HM = TimeFormat.HOURS_MINUTES.formatter();
+    private static final DateTimeFormatter HMS = TimeFormat.HOURS_MINUTES_SECONDS.formatter();
 
     private Times() {}
 

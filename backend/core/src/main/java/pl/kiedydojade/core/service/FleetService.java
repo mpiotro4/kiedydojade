@@ -10,6 +10,7 @@ import pl.kiedydojade.core.config.KiedyProperties;
 import pl.kiedydojade.core.port.FleetHistory;
 import pl.kiedydojade.core.port.Forecaster;
 import pl.kiedydojade.core.tracking.LiveTracking;
+import pl.kiedydojade.domain.FleetSource;
 
 /** What the map page shows: the fleet now or at a chosen moment, the routes, one vehicle or one stored trip. */
 @Service
@@ -33,15 +34,16 @@ public class FleetService {
         return Presenter.live(tracking.state(), props.lines(), clock.instant(), props.filters().maxAgeS() * 2, props.pollInterval());
     }
 
-    /** {@code source}: "recorded" or "schedule"; {@code null}: the past is recorded and the future is the schedule. */
+    /** {@code source}: a {@link FleetSource} code; {@code null}: the past is recorded and the future is the schedule. */
     public WebJson.AtSnapshot at(Instant at, String source) {
-        boolean schedule = "schedule".equals(source) || (source == null && at.isAfter(clock.instant()));
+        FleetSource from = FleetSource.choose(source, at.isAfter(clock.instant()));
+        boolean schedule = from == FleetSource.SCHEDULE;
         var buses = schedule ? history.scheduledAt(at) : history.recordedAt(at);
         String note = buses.isEmpty()
                 ? (schedule ? "Brak rozkładu zapisanego dla tej chwili." : "Brak zapisanych pozycji w tej chwili.")
                 : schedule ? "Rozkład (nie prognoza): pozycje wyliczone z godzin odjazdów, po prostej między przystankami."
                 : "Zapisane pozycje; opóźnienie z ostatniego przystanku przed tą chwilą.";
-        return Presenter.at(at, schedule ? "schedule" : "recorded", note, buses);
+        return Presenter.at(at, from.code(), note, buses);
     }
 
     /** {@code count} moments {@code step} seconds apart from {@code from}, each recorded until "now", then the schedule. */
@@ -50,9 +52,9 @@ public class FleetService {
         List<WebJson.Frame> frames = new ArrayList<>();
         for (int i = 0; i < count; i++) {
             Instant t = from.plusSeconds((long) i * step);
-            boolean schedule = "schedule".equals(source) || (source == null && t.isAfter(now));
-            var buses = schedule ? history.scheduledAt(t) : history.recordedAt(t);
-            frames.add(new WebJson.Frame(t.getEpochSecond(), schedule ? "schedule" : "recorded",
+            FleetSource from = FleetSource.choose(source, t.isAfter(now));
+            var buses = from == FleetSource.SCHEDULE ? history.scheduledAt(t) : history.recordedAt(t);
+            frames.add(new WebJson.Frame(t.getEpochSecond(), from.code(),
                     buses.stream().map(Presenter::atBus).toList()));
         }
         return new WebJson.Frames(step, "Odtwarzanie: pozycje zapisane do chwili obecnej, dalej rozkład (nie prognoza).",

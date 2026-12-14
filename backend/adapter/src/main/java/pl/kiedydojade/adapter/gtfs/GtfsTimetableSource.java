@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import pl.kiedydojade.domain.GtfsFile;
 import pl.kiedydojade.domain.Polyline;
 import pl.kiedydojade.domain.StopTime;
 import pl.kiedydojade.domain.Timetable;
@@ -59,7 +60,7 @@ public final class GtfsTimetableSource implements TimetableSource {
         record TripRow(String line, String serviceId, String brigade, String directionId, String headsign, String variant,
                        String shapeId) {}
         Map<String, TripRow> trips = new LinkedHashMap<>();
-        Csv.read(dir.resolve("trips.txt"), r -> {
+        Csv.read(dir.resolve(GtfsFile.TRIPS.fileName()), r -> {
             if (lines.contains(r.get("route_id")) && services.contains(r.get("service_id"))) {
                 trips.put(r.get("trip_id"), new TripRow(r.get("route_id"), r.get("service_id"), r.get("block_short_name"),
                         r.get("direction_id"), r.get("trip_headsign"), r.get("variant_code"), r.get("shape_id")));
@@ -71,7 +72,7 @@ public final class GtfsTimetableSource implements TimetableSource {
 
         // per trip: {seq, stop_id, arrival, departure, along_m, pickup_type}
         Map<String, List<Object[]>> stopTimes = new HashMap<>();
-        Csv.read(dir.resolve("stop_times.txt"), trips::containsKey, r -> {
+        Csv.read(dir.resolve(GtfsFile.STOP_TIMES.fileName()), trips::containsKey, r -> {
             String along = r.get("shape_dist_traveled");
             stopTimes.computeIfAbsent(r.get("trip_id"), k -> new ArrayList<>()).add(new Object[] {
                     Integer.parseInt(r.get("stop_sequence")), r.get("stop_id"), r.get("arrival_time"),
@@ -83,7 +84,7 @@ public final class GtfsTimetableSource implements TimetableSource {
         stopTimes.values().forEach(l -> l.forEach(o -> stopIds.add((String) o[1])));
         record StopRow(String name, double lat, double lon) {}
         Map<String, StopRow> stops = new HashMap<>();
-        Csv.read(dir.resolve("stops.txt"), r -> {
+        Csv.read(dir.resolve(GtfsFile.STOPS.fileName()), r -> {
             if (stopIds.contains(r.get("stop_id"))) {
                 stops.put(r.get("stop_id"), new StopRow((r.get("stop_name") + " " + r.get("stop_code")).strip(),
                         Double.parseDouble(r.get("stop_lat")), Double.parseDouble(r.get("stop_lon"))));
@@ -93,7 +94,7 @@ public final class GtfsTimetableSource implements TimetableSource {
         Set<String> shapeIds = new HashSet<>();
         trips.values().forEach(t -> shapeIds.add(t.shapeId()));
         Map<String, List<double[]>> shapePts = new HashMap<>();   // {seq, lat, lon, along_m}
-        Csv.read(dir.resolve("shapes.txt"), shapeIds::contains, r ->
+        Csv.read(dir.resolve(GtfsFile.SHAPES.fileName()), shapeIds::contains, r ->
                 shapePts.computeIfAbsent(r.get("shape_id"), k -> new ArrayList<>()).add(new double[] {
                         Integer.parseInt(r.get("shape_pt_sequence")), Double.parseDouble(r.get("shape_pt_lat")),
                         Double.parseDouble(r.get("shape_pt_lon")), Double.parseDouble(r.get("shape_dist_traveled")) * 1000}));
@@ -143,7 +144,7 @@ public final class GtfsTimetableSource implements TimetableSource {
     private Set<String> activeServices(LocalDate day) {
         String ymd = YMD.format(day);
         Set<String> active = new HashSet<>();
-        Path calendar = dir.resolve("calendar.txt");
+        Path calendar = dir.resolve(GtfsFile.CALENDAR.fileName());
         if (Files.exists(calendar)) {
             String weekday = day.getDayOfWeek().name().toLowerCase();   // monday ... sunday
             Csv.read(calendar, r -> {
@@ -153,7 +154,7 @@ public final class GtfsTimetableSource implements TimetableSource {
                 }
             });
         }
-        Csv.read(dir.resolve("calendar_dates.txt"), r -> {
+        Csv.read(dir.resolve(GtfsFile.CALENDAR_DATES.fileName()), r -> {
             if (r.get("date").equals(ymd)) {
                 if (r.get("exception_type").equals("1")) {
                     active.add(r.get("service_id"));

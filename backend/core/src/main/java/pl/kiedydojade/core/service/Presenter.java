@@ -11,10 +11,13 @@ import pl.kiedydojade.domain.FleetBus;
 import pl.kiedydojade.domain.Forecast;
 import pl.kiedydojade.domain.MatchStatus;
 import pl.kiedydojade.domain.Passage;
+import pl.kiedydojade.domain.PassageMethod;
 import pl.kiedydojade.domain.Polyline;
+import pl.kiedydojade.domain.Precision;
 import pl.kiedydojade.domain.Reading;
 import pl.kiedydojade.domain.Status;
 import pl.kiedydojade.domain.StopTime;
+import pl.kiedydojade.domain.TimeFormat;
 import pl.kiedydojade.domain.Timetable;
 import pl.kiedydojade.domain.Times;
 import pl.kiedydojade.domain.Trip;
@@ -30,9 +33,9 @@ final class Presenter {
     static WebJson.LiveSnapshot live(LiveTracking.State state, List<String> lines, Instant now, double maxAgeS,
                                      java.time.Duration pollInterval) {
         var snap = new WebJson.LiveSnapshot(Times.local(now).format(
-                java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")), lines, new ArrayList<>(),
+                TimeFormat.DATE_TIME.formatter()), lines, new ArrayList<>(),
                 new ArrayList<>(), state.lastPoll() != null ? Times.hms(state.lastPoll()) : null, state.lastError(),
-                state.lastPoll() == null ? null : round1(pollInterval.toMillis() / 1000.0 - Times.seconds(state.lastPoll(), now)));
+                state.lastPoll() == null ? null : Precision.TENTH.round(pollInterval.toMillis() / 1000.0 - Times.seconds(state.lastPoll(), now)));
         List<VehicleView> views = state.views().values().stream()
                 .sorted(Comparator.comparing((VehicleView v) -> v.reading().line())
                         .thenComparing(v -> zfill(v.reading().brigade(), 4)))
@@ -60,7 +63,7 @@ final class Presenter {
                     lp != null ? Times.hm(lp.scheduled()) : null,
                     lp != null ? Times.hms(lp.actual()) : null,
                     lp != null ? lp.method().code() : null,
-                    st.delayMin() != null ? round1(st.delayMin()) : null, st.delayNote(),
+                    st.delayMin() != null ? Precision.TENTH.round(st.delayMin()) : null, st.delayNote(),
                     v.rt() != null ? v.rt().tripId().equals(trip.tripId()) : null,
                     Math.round(st.distM()), trip.directionId(),
                     shape != null && st.alongM() != null ? Math.round(shape.bearingAt(st.alongM())) : null));
@@ -69,14 +72,13 @@ final class Presenter {
     }
 
     static WebJson.AtSnapshot at(Instant at, String mode, String note, List<FleetBus> buses) {
-        return new WebJson.AtSnapshot(Times.local(at).format(java.time.format.DateTimeFormatter.ofPattern(
-                "yyyy-MM-dd HH:mm:ss")), mode, note, buses.stream().map(Presenter::atBus).toList());
+        return new WebJson.AtSnapshot(Times.local(at).format(TimeFormat.DATE_TIME.formatter()), mode, note, buses.stream().map(Presenter::atBus).toList());
     }
 
     static WebJson.AtBus atBus(FleetBus b) {
         return new WebJson.AtBus(b.line(), b.brigade(), b.vehicle(), b.lat(), b.lon(), Times.hms(b.time()),
                 b.tripId(), b.headsign(), b.directionId(), b.status(),
-                b.delayMin() == null ? null : round1(b.delayMin()), b.lastStop(),
+                b.delayMin() == null ? null : Precision.TENTH.round(b.delayMin()), b.lastStop(),
                 b.lastStopScheduled() == null ? null : Times.hm(b.lastStopScheduled()),
                 b.lastStopActual() == null ? null : Times.hms(b.lastStopActual()), b.bearing());
     }
@@ -85,24 +87,13 @@ final class Presenter {
     static WebJson.VehicleDetail tripDetail(TripSchedule t, java.util.function.IntFunction<Forecast> forecasts) {
         List<WebJson.StopDetail> stops = t.stops().stream().map(s -> new WebJson.StopDetail(s.seq(), s.name(),
                 s.requestStop(), s.lat(), s.lon(), Times.hm(s.scheduled()),
-                s.actual() == null ? null : Times.hms(s.actual()), methodCode(s.method()),
-                s.delayMin() == null ? null : round1(s.delayMin()), forecast(forecasts.apply(s.seq())))).toList();
+                s.actual() == null ? null : Times.hms(s.actual()), PassageMethod.display(s.method()),
+                s.delayMin() == null ? null : Precision.TENTH.round(s.delayMin()), forecast(forecasts.apply(s.seq())))).toList();
         return new WebJson.VehicleDetail(t.tripId(), t.line(), t.headsign(), t.directionId(), t.brigade(),
-                t.shape().isEmpty() ? t.stops().stream().map(s -> new double[] {round6(s.lat()), round6(s.lon())}).toList()
-                        : t.shape().stream().map(p -> new double[] {round6(p[0]), round6(p[1])}).toList(), stops);
+                t.shape().isEmpty() ? t.stops().stream().map(s -> new double[] {Precision.COORDINATE.round(s.lat()), Precision.COORDINATE.round(s.lon())}).toList()
+                        : t.shape().stream().map(p -> new double[] {Precision.COORDINATE.round(p[0]), Precision.COORDINATE.round(p[1])}).toList(), stops);
     }
 
-    /** The stored code ("dwell") as the pages show it ("postój"). */
-    private static String methodCode(String stored) {
-        if (stored == null) {
-            return null;
-        }
-        try {
-            return pl.kiedydojade.domain.PassageMethod.valueOf(stored.toUpperCase(java.util.Locale.ROOT)).code();
-        } catch (IllegalArgumentException e) {
-            return stored;
-        }
-    }
 
     private static WebJson.ForecastJson forecast(Forecast f) {
         return f == null ? null : new WebJson.ForecastJson(Times.hm(f.at()), f.p10() == null ? null : Times.hm(f.p10()),
@@ -119,7 +110,7 @@ final class Presenter {
             Passage x = passed.get(i);
             stops.add(new WebJson.StopDetail(s.seq(), s.name(), s.requestStop(), s.lat(), s.lon(), Times.hm(s.dep()),
                     x != null ? Times.hms(x.actual()) : null, x != null ? x.method().code() : null,
-                    x != null ? round1(x.delayMin()) : null, null));   // live trips: no forecast yet
+                    x != null ? Precision.TENTH.round(x.delayMin()) : null, null));   // live trips: no forecast yet
         }
         return new WebJson.VehicleDetail(t.tripId(), t.line(), t.headsign(), t.directionId(), t.brigade(),
                 latLons(p.shapes().get(t.shapeId())), stops);
@@ -168,16 +159,10 @@ final class Presenter {
         if (shape == null) {
             return List.of();
         }
-        return shape.latLons().stream().map(p -> new double[] {round6(p[0]), round6(p[1])}).toList();
+        return shape.latLons().stream().map(p -> new double[] {Precision.COORDINATE.round(p[0]), Precision.COORDINATE.round(p[1])}).toList();
     }
 
-    private static double round1(double v) {
-        return Math.round(v * 10) / 10.0;
-    }
 
-    private static double round6(double v) {
-        return Math.round(v * 1e6) / 1e6;
-    }
 
     private static String zfill(String s, int width) {
         return s.length() >= width ? s : "0".repeat(width - s.length()) + s;

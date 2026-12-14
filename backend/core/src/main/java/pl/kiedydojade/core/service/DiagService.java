@@ -11,6 +11,8 @@ import java.util.Map;
 import org.springframework.stereotype.Service;
 import pl.kiedydojade.core.config.KiedyProperties;
 import pl.kiedydojade.domain.MatchStatus;
+import pl.kiedydojade.domain.Precision;
+import pl.kiedydojade.domain.Presence;
 import pl.kiedydojade.domain.Times;
 import pl.kiedydojade.domain.Trip;
 import pl.kiedydojade.domain.VehicleView;
@@ -54,7 +56,7 @@ public class DiagService {
                     (a, b) -> a.seenAt().isAfter(b.seenAt()) ? a : b);
             vehicles.add(vehicle(v, lastPoll, now));
         }
-        vehicles.sort(Comparator.comparing((DiagJson.Vehicle v) -> presenceRank(v.presence()))
+        vehicles.sort(Comparator.comparing((DiagJson.Vehicle v) -> Presence.fromCode(v.presence()))
                 .thenComparing(DiagJson.Vehicle::line).thenComparing(DiagJson.Vehicle::brigade));
 
         var silent = silent(state.timetable() == null ? List.<Trip>of() : List.copyOf(state.timetable().trips()), state,
@@ -101,7 +103,7 @@ public class DiagService {
         Long growth = span == null || span < 1 ? null : Math.round(positionsBytes / span);
         return new DiagJson.Storage(s.databaseBytes(), s.tables().stream().map(t -> new DiagJson.Table(t.name(), t.rows(),
                 t.totalBytes(), t.dataBytes())).toList(), iso(s.oldestPosition()), iso(s.newestPosition()),
-                span == null ? null : Math.round(span * 10) / 10.0, growth,
+                span == null ? null : Precision.TENTH.round(span), growth,
                 s.positionsPerDay().stream().map(d -> new DiagJson.DayCount(d.day().toString(), d.positions())).toList());
     }
 
@@ -109,7 +111,7 @@ public class DiagService {
         var r = v.reading();
         boolean inLatest = lastPoll != null && !v.seenAt().isBefore(lastPoll);
         long gpsAge = Duration.between(r.time(), now).toSeconds();
-        String presence = !inLatest ? "missing" : gpsAge > STALE_GPS_S ? "stale_gps" : "online";
+        String presence = Presence.of(inLatest, gpsAge > STALE_GPS_S).code();
         var st = v.status();
         Boolean rtAgrees = v.rt() == null || st == null || st.trip() == null ? null
                 : v.rt().tripId().equals(st.trip().tripId());
@@ -117,17 +119,10 @@ public class DiagService {
                 v.seenAt().toString(), Duration.between(v.seenAt(), now).toSeconds(),
                 st == null ? null : st.status().code(), st == null ? null : st.reason(),
                 st == null || st.trip() == null ? null : st.trip().headsign(),
-                st == null || st.delayMin() == null ? null : Math.round(st.delayMin() * 10) / 10.0, rtAgrees, r.lat(),
+                st == null || st.delayMin() == null ? null : Precision.TENTH.round(st.delayMin()), rtAgrees, r.lat(),
                 r.lon());
     }
 
-    private static int presenceRank(String p) {
-        return switch (p) {
-            case "online" -> 0;
-            case "stale_gps" -> 1;
-            default -> 2;
-        };
-    }
 
     private List<DiagJson.Silent> silent(List<Trip> trips, LiveTracking.State state, Map<String, VehicleView> latest,
                                          Instant lastPoll, Instant now) {

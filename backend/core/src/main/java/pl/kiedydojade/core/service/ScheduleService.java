@@ -13,7 +13,9 @@ import org.springframework.stereotype.Service;
 import pl.kiedydojade.core.config.KiedyProperties;
 import pl.kiedydojade.domain.Forecast;
 import pl.kiedydojade.domain.PassageMethod;
+import pl.kiedydojade.domain.Precision;
 import pl.kiedydojade.domain.ScheduleView;
+import pl.kiedydojade.domain.TimeFormat;
 import pl.kiedydojade.domain.Times;
 import pl.kiedydojade.domain.TripSchedule;
 import pl.kiedydojade.core.port.FleetHistory;
@@ -93,13 +95,12 @@ public class ScheduleService {
             long offset = java.time.temporal.ChronoUnit.DAYS.between(day, Times.local(a.scheduled()).toLocalDate());
             rows.add(new ScheduleJson.Row(a.tripId(), a.brigade(), a.headsign(), a.variant(), Times.hm(a.scheduled()),
                     (int) offset, a.scheduled().getEpochSecond(), a.actual() == null ? null : Times.hms(a.actual()),
-                    a.delayMin() == null ? null : round1(a.delayMin()), a.method() == null ? null : method(a.method()),
+                    a.delayMin() == null ? null : Precision.TENTH.round(a.delayMin()), PassageMethod.display(a.method()),
                     forecast(f)));
         }
-        var summary = new ScheduleJson.Summary(rows.size(), measured, measured == 0 ? null : round1(sum / measured),
-                measured == 0 ? null : round1(max));
-        return new ScheduleJson.Schedule(Times.local(moment).format(java.time.format.DateTimeFormatter
-                .ofPattern("yyyy-MM-dd'T'HH:mm")), day.toString(),
+        var summary = new ScheduleJson.Summary(rows.size(), measured, measured == 0 ? null : Precision.TENTH.round(sum / measured),
+                measured == 0 ? null : Precision.TENTH.round(max));
+        return new ScheduleJson.Schedule(Times.local(moment).format(TimeFormat.DATE_TIME_INPUT.formatter()), day.toString(),
                 day.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.forLanguageTag("pl")), line, direction, headsign,
                 stop, stopName, next < 0 ? rows.size() : next, summary, rows);
     }
@@ -108,21 +109,10 @@ public class ScheduleService {
         return Times.local(clock.instant()).toLocalDate();
     }
 
-    /** The stored code ("dwell") as the page shows it ("postój"). */
-    private static String method(String stored) {
-        try {
-            return PassageMethod.valueOf(stored.toUpperCase(Locale.ROOT)).code();
-        } catch (IllegalArgumentException e) {
-            return stored;
-        }
-    }
 
     private static WebJson.ForecastJson forecast(Forecast f) {
         return f == null ? null : new WebJson.ForecastJson(Times.hm(f.at()), f.p10() == null ? null : Times.hm(f.p10()),
                 f.p90() == null ? null : Times.hm(f.p90()), f.model());
     }
 
-    private static double round1(double v) {
-        return Math.round(v * 10) / 10.0;
-    }
 }

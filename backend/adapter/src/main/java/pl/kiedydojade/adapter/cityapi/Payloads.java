@@ -9,6 +9,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import pl.kiedydojade.domain.TimeFormat;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import pl.kiedydojade.domain.Reading;
@@ -18,7 +19,7 @@ import pl.kiedydojade.domain.Times;
 /** Parsing of the two JSON payloads we read: ZTM vehicle positions and the mkuran.pl GTFS-RT vehicles. */
 final class Payloads {
     static final JsonMapper JSON = JsonMapper.builder().build();
-    private static final DateTimeFormatter API_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    private static final DateTimeFormatter API_TIME = TimeFormat.DATE_TIME.formatter();
 
     private Payloads() {}
 
