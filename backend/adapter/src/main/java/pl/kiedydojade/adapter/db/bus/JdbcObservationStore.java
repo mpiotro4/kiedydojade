@@ -17,6 +17,7 @@ import pl.kiedydojade.domain.bus.Observation;
 import pl.kiedydojade.domain.bus.Passage;
 import pl.kiedydojade.domain.timetable.Trip;
 import pl.kiedydojade.core.bus.port.ObservationStore;
+import pl.kiedydojade.domain.enums.Language;
 
 /** Observations in PostgreSQL/PostGIS: the {@code positions} table, plain JDBC. */
 public final class JdbcObservationStore implements ObservationStore {
@@ -97,7 +98,7 @@ public final class JdbcObservationStore implements ObservationStore {
             ps.setString(i++, o.filter().code());
             ps.setString(i++, o.ourTripId());
             ps.setString(i++, st != null ? st.status().code() : null);
-            ps.setString(i++, st != null && !st.reason().isEmpty() ? st.reason() : null);
+            ps.setString(i++, st != null && !st.reason().isEmpty() ? st.reason().text(Language.DEFAULT) : null);
             ps.setInt(i++, o.matcherVersion());
             ps.setString(i++, o.rtTripId());
             ps.setTimestamp(i, o.rt() != null ? ts(o.rt().time()) : null);

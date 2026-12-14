@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { delayVar } from '../../shared/delay';
 import { DelayPill, Dot, LiveToggle, StatusItem } from '../../shared/components';
 import { DataTable, type Col } from '../../shared/table';
-import { plural, shortTrip } from '../../shared/format';
+import { shortTrip } from '../../shared/format';
+import { t } from '../../shared/i18n';
 import type { StopDetail } from '../../shared/types';
 import { dirVar } from '../../map/busLayer';
 import * as ctl from './controller';
@@ -19,7 +20,7 @@ export function MapView() {
   const el = useRef<HTMLDivElement>(null);
   useEffect(() => ctl.init(el.current!), []);
   return (
-    <section class="map-wrap" aria-label="mapa">
+    <section class="map-wrap" aria-label={t.live.map}>
       <div class="map live-map" ref={el} />
       <MapLegend />
       <TimeBar />
@@ -33,27 +34,27 @@ let legendOpen = !!localStorage.getItem(LEGEND_KEY);
 /** routes, delay colours and the symbols, folded into a corner of the map (open or not is remembered) */
 function MapLegend() {
   const shown = routes.value.filter(r => lineOn(r.line));
-  const delays: [number | null, string][] = [[-1, 'przed czasem ≥1'], [0, 'na czas <1'], [1, '1–3'], [3, '3–6'], [6, '>6 min']];
+  const delays: [number | null, string][] = [-1, 0, 1, 3, 6].map((d, i) => [d, t.live.legendDelays[i]] as [number, string]);
   return (
     <details class="map-overlay legend-box" open={legendOpen}
              onToggle={e => { legendOpen = e.currentTarget.open; localStorage.setItem(LEGEND_KEY, legendOpen ? '1' : ''); }}>
-      <summary>Legenda</summary>
+      <summary>{t.live.legend}</summary>
       <div class="legend-section">
         {shown.map(r => (
           <div key={r.line + r.direction_id}><span class="swatch" style={{ background: dirVar(r.direction_id) }} />{r.line} → {r.headsign}</div>
         ))}
-        {routes.value.length > 0 && !shown.length && <div class="muted">nie wybrano żadnej linii</div>}
+        {routes.value.length > 0 && !shown.length && <div class="muted">{t.live.noLineChosen}</div>}
       </div>
       <div class="legend-section legend-delays">
         {delays.map(([d, label]) => <span key={label}><Dot color={delayVar(d)} />{label}</span>)}
       </div>
       <div class="legend-section legend-symbols">
-        <div><Sym kind="delay" /> liczba = opóźnienie w min, strzałka = kierunek jazdy</div>
-        <div><Sym kind="tentative" /> kierunek niepotwierdzony</div>
-        <div><Sym kind="planned" /> pozycja z rozkładu (numer linii)</div>
-        <div><Sym kind="unmatched" /> niedopasowany do kursu</div>
+        <div><Sym kind="delay" /> {t.live.symDelay}</div>
+        <div><Sym kind="tentative" /> {t.live.symTentative}</div>
+        <div><Sym kind="planned" /> {t.live.symPlanned}</div>
+        <div><Sym kind="unmatched" /> {t.live.symUnmatched}</div>
       </div>
-      <div class="muted legend-hint">kliknij autobus, aby pokazać trasę kursu z przystankami</div>
+      <div class="muted legend-hint">{t.live.legendHint}</div>
     </details>
   );
 }
@@ -67,7 +68,7 @@ const Sym = ({ kind }: { kind: 'delay' | 'tentative' | 'planned' | 'unmatched' }
   </svg>
 );
 
-const speedLabel = (v: number) => (v === 1 ? 'czas rzeczywisty' : `1 s = ${v < 60 ? v + ' s' : v / 60 + ' min'}`);
+const speedLabel = (v: number) => (v === 1 ? t.live.realTime : `1 s = ${v < 60 ? v + ' s' : v / 60 + ' min'}`);
 const minutesOf = (t: string) => +t.slice(11, 13) * 60 + +t.slice(14, 16);
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 
@@ -83,10 +84,10 @@ function TimeBar() {
   if (!at) {
     return (
       <div class="map-overlay timebar compact">
-        <label class="muted" title="czas Warszawy">chwila:{' '}
+        <label class="muted" title={t.common.warsawTime}>{t.live.moment}{' '}
           <input type="datetime-local" step={60} value="" onChange={e => pick(e.currentTarget.value)} />
         </label>
-        <button onClick={() => playback.start()} title="odtwórz ostatnią godzinę">▶ odtwórz ostatnią godzinę</button>
+        <button onClick={() => playback.start()} title={t.live.replayHour}>▶ {t.live.replayHour}</button>
       </div>
     );
   }
@@ -95,25 +96,25 @@ function TimeBar() {
   return (
     <div class="map-overlay timebar">
       <div class="tb-row">
-        <button title="5 minut wcześniej" onClick={() => ctl.shiftTime(-5)}>◀ 5</button>
-        <button class={'play' + (playing.value ? ' on' : '')} title="płynne odtwarzanie od wybranej chwili"
+        <button title={t.live.minutesEarlier} onClick={() => ctl.shiftTime(-5)}>◀ 5</button>
+        <button class={'play' + (playing.value ? ' on' : '')} title={t.live.playTitle}
                 onClick={() => (playing.value ? playback.stop() : playback.start())}>{playing.value ? '⏸' : '▶'}</button>
-        <button title="5 minut później" onClick={() => ctl.shiftTime(5)}>5 ▶</button>
+        <button title={t.live.minutesLater} onClick={() => ctl.shiftTime(5)}>5 ▶</button>
         <span class="tb-time">{hhmm(minute)}</span>
-        <input class="scrub" type="range" min={0} max={1439} step={1} value={minute} aria-label="godzina wybranego dnia"
+        <input class="scrub" type="range" min={0} max={1439} step={1} value={minute} aria-label={t.live.hourOfDay}
                onInput={e => setDrag(+e.currentTarget.value)}
                onChange={e => { setDrag(null); pick(at.slice(0, 11) + hhmm(+e.currentTarget.value)); }} />
-        <input type="datetime-local" step={60} title="czas Warszawy" value={at} onChange={e => pick(e.currentTarget.value)} />
+        <input type="datetime-local" step={60} title={t.common.warsawTime} value={at} onChange={e => pick(e.currentTarget.value)} />
       </div>
       <div class="tb-row tb-sub">
-        <label title="tempo odtwarzania">tempo{' '}
+        <label title={t.live.speedTitle}>{t.live.speed}{' '}
           <input type="range" min={0} max={SPEEDS.length - 1} step={1} value={speedIndex.value}
                  onInput={e => { speedIndex.value = +e.currentTarget.value; }} />{' '}
           <span class="muted">{speedLabel(speed.value)}</span>
         </label>
-        <select title="źródło pozycji" value={source.value} onChange={e => ctl.setSource(e.currentTarget.value as '' | 'schedule')}>
-          <option value="">nagrane (przeszłość) / rozkład (przyszłość)</option>
-          <option value="schedule">tylko rozkład</option>
+        <select title={t.live.sourceTitle} value={source.value} onChange={e => ctl.setSource(e.currentTarget.value as '' | 'schedule')}>
+          <option value="">{t.live.sourceDefault}</option>
+          <option value="schedule">{t.live.sourceSchedule}</option>
         </select>
         {modeLabel.value && <span class="mode">{modeLabel.value}</span>}
       </div>
@@ -129,12 +130,12 @@ export function LiveControls() {
   return (
     <span class="status-item live-controls">
       <LiveToggle on={live} dotOn={live && !sched} onToggle={ctl.toggleLive}
-                  dotTitle="czerwona: dane na żywo, szara: wybrana chwila albo rozkład" />
+                  dotTitle={t.live.liveDotTitle} />
       {live && (
-        <span class="seg" title="co pokazać dla chwili obecnej">
-          <button class={sched ? '' : 'on'} aria-pressed={!sched} onClick={() => ctl.setSchedNow(false)}>rzeczywiste</button>
+        <span class="seg" title={t.live.nowWhat}>
+          <button class={sched ? '' : 'on'} aria-pressed={!sched} onClick={() => ctl.setSchedNow(false)}>{t.live.real}</button>
           <button class={sched ? 'on' : ''} aria-pressed={sched} onClick={() => ctl.setSchedNow(true)}
-                  title="gdzie autobusy powinny być teraz według rozkładu">wg rozkładu</button>
+                  title={t.live.byScheduleTitle}>{t.live.bySchedule}</button>
         </span>
       )}
     </span>
@@ -143,14 +144,14 @@ export function LiveControls() {
 
 /** everything the strip says about the data: last poll, next poll, counts, errors and notes */
 export function Status() {
-  const t = tables.value, n = t.buses.length, u = t.unmatched.length;
+  const tb = tables.value, n = tb.buses.length, u = tb.unmatched.length;
   return (
     <>
       <LiveControls />
       {!atTime.value && meta.value && <StatusItem>{meta.value}</StatusItem>}
       <NextPoll />
-      <StatusItem>{n} {plural(n, 'pojazd', 'pojazdy', 'pojazdów')}</StatusItem>
-      <StatusItem level={u ? 'warn' : undefined}>{u} {plural(u, 'niedopasowany', 'niedopasowane', 'niedopasowanych')}</StatusItem>
+      <StatusItem>{t.live.vehicles(n)}</StatusItem>
+      <StatusItem level={u ? 'warn' : undefined}>{t.live.unmatchedCount(u)}</StatusItem>
       {error.value && <StatusItem level="bad">{error.value}</StatusItem>}
       {note.value && <StatusItem><span class="note">{note.value}</span></StatusItem>}
     </>
@@ -164,9 +165,9 @@ function NextPoll() {
   const at = nextPollAt.value;
   if (atTime.value || schedNow.value || at == null) return null;
   const left = Math.ceil((at - Date.now()) / 1000);
-  return left > 0 ? <StatusItem level="ok">następne za {left} s</StatusItem>
-    : left > -30 ? <StatusItem>odpytuję…</StatusItem>
-    : <StatusItem level="warn" title="serwer nie odpytał API od ponad 30 s">brak odpytań (poza godzinami zbierania?)</StatusItem>;
+  return left > 0 ? <StatusItem level="ok">{t.live.nextPoll(left)}</StatusItem>
+    : left > -30 ? <StatusItem>{t.live.polling}</StatusItem>
+    : <StatusItem level="warn" title={t.live.noPollsTitle}>{t.live.noPolls}</StatusItem>;
 }
 
 /** one toggle per collected line, plus all / only the first */
@@ -180,10 +181,10 @@ export function LinePicker() {
     ctl.showLines(next);
   };
   return (
-    <span class="linepick" title="które linie pokazać na mapie i w tabelach (zapamiętywane w tej przeglądarce)">
+    <span class="linepick" title={t.live.linesTitle}>
       {lines.map(l => <button key={l} class={shown.has(l) ? 'on' : ''} aria-pressed={shown.has(l)} onClick={() => toggle(l)}>{l}</button>)}
       {lines.length > 1 && (
-        <button class="all" onClick={() => ctl.showLines(new Set(all ? [lines[0]] : lines))}>{all ? 'tylko ' + lines[0] : 'wszystkie'}</button>
+        <button class="all" onClick={() => ctl.showLines(new Set(all ? [lines[0]] : lines))}>{all ? t.live.onlyLine(lines[0]) : t.live.allLines}</button>
       )}
     </span>
   );
@@ -213,18 +214,18 @@ export function SidePanel() {
     handle.addEventListener('pointerup', up);
   };
 
-  const t = tables.value, tab = panelTab.value;
+  const tb = tables.value, tab = panelTab.value;
   const tabs: [PanelTab, string, number | null][] = [
-    ['buses', 'Pojazdy', t.buses.length], ['unmatched', 'Niedopasowane', t.unmatched.length], ['detail', 'Szczegóły kursu', null],
+    ['buses', t.live.tabBuses, tb.buses.length], ['unmatched', t.live.tabUnmatched, tb.unmatched.length], ['detail', t.live.tabDetail, null],
   ];
   return (
     <aside class="side-panel" ref={ref}>
-      <div class="resize-handle" title="przeciągnij, aby zmienić szerokość" onPointerDown={startResize} />
+      <div class="resize-handle" title={t.live.resize} onPointerDown={startResize} />
       <nav class="tabs" role="tablist">
         {tabs.map(([id, label, count]) => (
           <button key={id} role="tab" aria-selected={tab === id} class={tab === id ? 'on' : ''} onClick={() => { panelTab.value = id; }}>
             {label}{count != null && <span class="count">{count}</span>}
-            {id === 'detail' && selection.value && <span class="sel-dot" title="wybrany kurs" />}
+            {id === 'detail' && selection.value && <span class="sel-dot" title={t.live.selectedTrip} />}
           </button>
         ))}
       </nav>
@@ -243,27 +244,27 @@ const isSelectedRow = (b: BusRow) => {
 const age = (s: number | undefined) => s != null && <span class={s > 120 ? 'stale' : ''}>{s} s</span>;
 
 const BUS_COLS: Col<BusRow>[] = [
-  { id: 'line', label: 'Linia', value: b => b.line, cls: 'strong' },
-  { id: 'dir', label: 'Kierunek', value: b => b.direction, cls: 'ellip' },
-  { id: 'brig', label: 'Bryg.', title: 'brygada', value: b => b.brigade },
-  { id: 'veh', label: 'Pojazd', value: b => b.vehicle, cell: b => b.vehicle ?? '–' },
-  { id: 'delay', label: 'Opóźnienie', num: true, value: b => b.delay,
+  { id: 'line', label: t.common.line, value: b => b.line, cls: 'strong' },
+  { id: 'dir', label: t.common.direction, value: b => b.direction, cls: 'ellip' },
+  { id: 'brig', label: t.common.brigadeShort, title: t.common.brigade, value: b => b.brigade },
+  { id: 'veh', label: t.common.vehicle, value: b => b.vehicle, cell: b => b.vehicle ?? '–' },
+  { id: 'delay', label: t.common.delay, num: true, value: b => b.delay,
     cell: b => <><DelayPill d={b.delay} />{!b.lastStop && b.delay != null && b.delayNote && <div class="muted sub">{b.delayNote}</div>}</> },
-  { id: 'stop', label: 'Ostatni miniony przystanek', value: b => b.lastStop, cls: 'ellip',
+  { id: 'stop', label: t.live.colLastStop, value: b => b.lastStop, cls: 'ellip',
     cell: b => b.lastStop || <span class="muted">{b.lastStopNote}</span> },
-  { id: 'sched', label: 'Rozkład', value: b => b.scheduled, cell: b => b.scheduled ?? '' },
-  { id: 'act', label: 'Rzecz.', value: b => b.actual, cell: b => <>{b.actual ?? ''} {b.method && <span class="muted">{b.method}</span>}</> },
-  { id: 'age', label: 'Wiek', title: 'wiek danych GPS', num: true, value: b => b.ageS, cell: b => age(b.ageS) },
-  { id: 'trip', label: 'Kurs', value: b => b.tripId, cell: b => shortTrip(b.tripId) },
-  { id: 'rt', label: 'GTFS-RT', title: 'czy kurs z GTFS-RT zgadza się z naszym dopasowaniem',
+  { id: 'sched', label: t.common.scheduled, value: b => b.scheduled, cell: b => b.scheduled ?? '' },
+  { id: 'act', label: t.live.colActual, value: b => b.actual, cell: b => <>{b.actual ?? ''} {b.method && <span class="muted">{b.method}</span>}</> },
+  { id: 'age', label: t.live.colAge, title: t.live.colAgeTitle, num: true, value: b => b.ageS, cell: b => age(b.ageS) },
+  { id: 'trip', label: t.common.trip, value: b => b.tripId, cell: b => shortTrip(b.tripId) },
+  { id: 'rt', label: 'GTFS-RT', title: t.live.colRtTitle,
     value: b => (b.rt ? (b.rt.agrees == null ? 2 : b.rt.agrees ? 0 : 1) : null),
-    cell: b => b.rt && (b.rt.agrees == null ? <span class="muted">brak</span>
+    cell: b => b.rt && (b.rt.agrees == null ? <span class="muted">{t.common.none}</span>
       : b.rt.agrees ? <span class="good">✓</span> : <span class="bad">✗ {shortTrip(b.rt.tripId)}</span>) },
 ];
 
 function BusTable() {
   return (
-    <DataTable cols={BUS_COLS} rows={tables.value.buses} rowKey={b => b.key} empty="brak pojazdów"
+    <DataTable cols={BUS_COLS} rows={tables.value.buses} rowKey={b => b.key} empty={t.live.noVehicles}
                rowTitle={b => b.title} rowClass={b => (b.tentative ? 'tent' : '') + (isSelectedRow(b) ? ' sel' : '')}
                onRow={b => ctl.selectRow(b.select)}
                onHover={b => { hovered.value = b?.mapKey ?? null; }} isHovered={b => hovered.value === b.mapKey} />
@@ -271,12 +272,12 @@ function BusTable() {
 }
 
 const UNMATCHED_COLS: Col<UnmatchedRow>[] = [
-  { id: 'line', label: 'Linia', value: v => v.line, cls: 'strong' },
-  { id: 'brig', label: 'Bryg.', value: v => v.brigade },
-  { id: 'veh', label: 'Pojazd', value: v => v.vehicle },
-  { id: 'reason', label: 'Powód', value: v => v.reason },
-  { id: 'age', label: 'Wiek', num: true, value: v => v.ageS, cell: v => age(v.ageS) },
-  { id: 'rt', label: 'GTFS-RT kurs', value: v => v.rtTripId, cell: v => v.rtTripId !== undefined && shortTrip(v.rtTripId) },
+  { id: 'line', label: t.common.line, value: v => v.line, cls: 'strong' },
+  { id: 'brig', label: t.common.brigadeShort, value: v => v.brigade },
+  { id: 'veh', label: t.common.vehicle, value: v => v.vehicle },
+  { id: 'reason', label: t.common.reason, value: v => v.reason },
+  { id: 'age', label: t.live.colAge, num: true, value: v => v.ageS, cell: v => age(v.ageS) },
+  { id: 'rt', label: t.live.colRtTrip, value: v => v.rtTripId, cell: v => v.rtTripId !== undefined && shortTrip(v.rtTripId) },
 ];
 
 function UnmatchedTable() {
@@ -288,35 +289,34 @@ function UnmatchedTable() {
 
 const STOP_COLS: Col<StopDetail>[] = [
   { id: 'seq', label: '#', num: true, value: s => s.seq },
-  { id: 'name', label: 'Przystanek', value: s => s.name, cell: s => <>{s.name}{s.request_stop && <span class="muted"> (n/ż)</span>}</> },
-  { id: 'sched', label: 'Rozkład', value: s => s.scheduled },
-  { id: 'fc', label: 'Prognoza', title: 'przewidywana godzina; modelu prognozy jeszcze nie ma',
+  { id: 'name', label: t.live.colStop, value: s => s.name, cell: s => <>{s.name}{s.request_stop && <span class="muted">{t.live.requestStopShort}</span>}</> },
+  { id: 'sched', label: t.common.scheduled, value: s => s.scheduled },
+  { id: 'fc', label: t.common.forecast, title: t.common.forecastTitle,
     cell: s => (s.forecast ? <>{s.forecast.at} <span class="muted">({s.forecast.p10 ?? '?'}–{s.forecast.p90 ?? '?'})</span></> : <span class="muted">–</span>) },
-  { id: 'act', label: 'Rzecz.', value: s => s.actual, cell: s => s.actual ?? '' },
-  { id: 'method', label: 'Metoda', value: s => s.method, cls: 'muted', cell: s => s.method ?? '' },
-  { id: 'delay', label: 'Opóźnienie', num: true, value: s => s.delay_min, cell: s => <DelayPill d={s.delay_min} empty="" /> },
+  { id: 'act', label: t.live.colActual, value: s => s.actual, cell: s => s.actual ?? '' },
+  { id: 'method', label: t.live.colMethod, value: s => s.method, cls: 'muted', cell: s => s.method ?? '' },
+  { id: 'delay', label: t.common.delay, num: true, value: s => s.delay_min, cell: s => <DelayPill d={s.delay_min} empty="" /> },
 ];
 
 /** the selected trip's stops: timetable, forecast and what was measured */
 function TripDetailView() {
   const d = detail.value;
   if (!d) {
-    return <p class="panel-hint muted">{selection.value ? 'wczytywanie…'
-      : 'Kliknij autobus na mapie albo wiersz w tabeli pojazdów, aby zobaczyć jego kurs: przystanki, rozkład, pomiary i opóźnienia.'}</p>;
+    return <p class="panel-hint muted">{selection.value ? t.common.loading : t.live.detailHint}</p>;
   }
   if ('message' in d) return <p class="panel-hint muted">{d.message}</p>;
-  const t = d.trip;
-  const lastMeasured = t.stops.reduce((m, s) => (s.actual ? s.seq : m), -1);
+  const trip = d.trip;
+  const lastMeasured = trip.stops.reduce((m, s) => (s.actual ? s.seq : m), -1);
   return (
     <>
       <div class="detail-head">
         <div>
-          <div class="detail-title"><span class="line-badge">{t.line}</span> → {t.direction}</div>
-          <div class="muted detail-sub">{d.title} · bryg. {t.brigade} · <span title={t.trip_id}>{shortTrip(t.trip_id)}</span></div>
+          <div class="detail-title"><span class="line-badge">{trip.line}</span> → {trip.direction}</div>
+          <div class="muted detail-sub">{d.title} · {t.live.brigadeTip(trip.brigade)} · <span title={trip.trip_id}>{shortTrip(trip.trip_id)}</span></div>
         </div>
-        <button class="close" title="zamknij" onClick={ctl.clearSelection}>✕</button>
+        <button class="close" title={t.live.close} onClick={ctl.clearSelection}>✕</button>
       </div>
-      <DataTable cols={STOP_COLS} rows={t.stops} rowKey={s => String(s.seq)}
+      <DataTable cols={STOP_COLS} rows={trip.stops} rowKey={s => String(s.seq)}
                  rowClass={s => (s.seq === lastMeasured ? 'cur' : s.actual ? '' : 'future')} />
     </>
   );

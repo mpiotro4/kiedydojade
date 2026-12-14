@@ -31,9 +31,25 @@ class EnumsTest {
     }
 
     @Test
-    void passageMethodsAreShownInPolish() {
-        assertThat(PassageMethod.display("dwell")).isEqualTo("postój");
-        assertThat(PassageMethod.display("other")).isEqualTo("other");
-        assertThat(PassageMethod.display(null)).isNull();
+    void passageMethodsAreShownInTheChosenLanguage() {
+        assertThat(PassageMethod.display("dwell", Language.PL)).isEqualTo("postój");
+        assertThat(PassageMethod.display("dwell", Language.EN)).isEqualTo("dwell");
+        assertThat(PassageMethod.display("other", Language.PL)).isEqualTo("other");
+        assertThat(PassageMethod.display(null, Language.PL)).isNull();
+    }
+
+    @Test
+    void languageComesFromTheAcceptLanguageHeader() {
+        assertThat(Language.fromHeader("en")).isEqualTo(Language.EN);
+        assertThat(Language.fromHeader("en-GB,en;q=0.9,pl;q=0.8")).isEqualTo(Language.EN);
+        assertThat(Language.fromHeader("de, pl;q=0.5")).isEqualTo(Language.PL);
+        assertThat(Language.fromHeader("de")).isEqualTo(Language.DEFAULT);
+        assertThat(Language.fromHeader(null)).isEqualTo(Language.DEFAULT);
+    }
+
+    @Test
+    void messagesFillTheirArgumentsInEveryLanguage() {
+        assertThat(Message.AT_TERMINUS_AFTER_LATE_TRIP.text(Language.PL, "12:10", 2.5)).isEqualTo("na pętli, odjazd 12:10 (poprzedni kurs: +2.5 min)");
+        assertThat(Message.AT_TERMINUS_AFTER_LATE_TRIP.text(Language.EN, "12:10", 2.5)).isEqualTo("at the terminus, departure 12:10 (previous trip: +2.5 min)");
     }
 }

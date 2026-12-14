@@ -25,6 +25,7 @@ import pl.kiedydojade.domain.timetable.Timetable;
 import pl.kiedydojade.domain.bus.TrackerSettings;
 import pl.kiedydojade.domain.timetable.Trip;
 import pl.kiedydojade.support.TestData;
+import pl.kiedydojade.domain.enums.Language;
 
 /** Stop passage detection, trip matching and delay, on a synthetic route and the real line 134 timetable. */
 class VehicleTrackerTest {
@@ -139,7 +140,7 @@ class VehicleTrackerTest {
         assertThat(last.index()).isEqualTo(4);
         assertThat(last.method()).isEqualTo(PassageMethod.ARRIVAL);
         assertThat(st.trip()).isEqualTo(route.trip());
-        assertThat(st.delayNote()).isEqualTo("dojechał do pętli końcowej");   // stays until a next trip exists
+        assertThat(st.delayNote().text(Language.PL)).isEqualTo("dojechał do pętli końcowej");   // stays until a next trip exists
     }
 
     @Test
@@ -157,7 +158,7 @@ class VehicleTrackerTest {
         double[] ll = Geo.toLatLon(xy[0], xy[1]);
         Status st = new VehicleTracker(CFG).update(new Reading("V1", "134", "1", T0, ll[0] + 0.01, ll[1]), route.tt());
         assertThat(st.status()).isEqualTo(MatchStatus.UNMATCHED);
-        assertThat(st.reason()).contains("poza trasą");   // ~1.1 km north
+        assertThat(st.reason().text(Language.PL)).contains("poza trasą");   // ~1.1 km north
     }
 
     @Test
@@ -165,12 +166,12 @@ class VehicleTrackerTest {
         var route = Fixtures.straightRoute();
         double[] xy = route.shape().pointAt(500);
         double[] ll = Geo.toLatLon(xy[0], xy[1]);
-        assertThat(new VehicleTracker(CFG).update(new Reading("V", "134", "9", T0, ll[0], ll[1]), route.tt()).reason())
+        assertThat(new VehicleTracker(CFG).update(new Reading("V", "134", "9", T0, ll[0], ll[1]), route.tt()).reason().text(Language.PL))
                 .contains("nie ma kursów");
         var late = new Reading("V", "134", "1", T0.plus(Duration.ofHours(3)), ll[0], ll[1]);
         assertThat(new VehicleTracker(CFG).update(late, route.tt()).status()).isEqualTo(MatchStatus.UNMATCHED);
         // the reason shows which hours the loaded timetable has for the brigade, so a stale or wrong day is obvious
-        assertThat(new VehicleTracker(CFG).update(late, route.tt()).reason()).contains("rozkład tej brygady").contains("kursów");
+        assertThat(new VehicleTracker(CFG).update(late, route.tt()).reason().text(Language.PL)).contains("rozkład tej brygady").contains("kursów");
     }
 
     @Test
@@ -179,7 +180,7 @@ class VehicleTrackerTest {
         Status st = run(new VehicleTracker(CFG), route, new double[][] {{0, 0}, {3, 60}, {1, 180}})[0];   // still there 3 min after departure time
         assertThat(st.status()).isEqualTo(MatchStatus.TENTATIVE);
         assertThat(st.delayMin()).isCloseTo(3.0, within(1e-9));
-        assertThat(st.delayNote()).contains("nie odjechał");
+        assertThat(st.delayNote().text(Language.PL)).contains("nie odjechał");
     }
 
     // ------------------------------------------------------------ real line 134 timetable
@@ -248,7 +249,7 @@ class VehicleTrackerTest {
         var r = new Reading("1918", "134", "1", Instant.parse("2026-12-06T11:44:11Z"), 52.27187, 20.968279);
         Status st = new VehicleTracker(CFG).update(r, tt134);
         assertThat(st.trip().tripId()).isEqualTo("2026-12-06:134:NdS:1:1311");
-        assertThat(st.delayNote()).contains("odjazd 13:11");
+        assertThat(st.delayNote().text(Language.PL)).contains("odjazd 13:11");
     }
 
     @Test

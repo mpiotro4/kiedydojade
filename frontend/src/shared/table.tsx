@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
 import { EmptyRow } from './components';
+import { t } from './i18n';
 
 /**
  * One column of a DataTable. `value` makes it sortable (null/undefined sort last); `num` right-aligns it.
@@ -31,7 +32,7 @@ function compare(a: string | number | null | undefined, b: string | number | nul
  * The header sticks to the top of the nearest scrolling container: do not wrap it in .scroll when that container
  * should scroll vertically (.scroll makes its own scroll box).
  */
-export function DataTable<R>({ cols, rows, rowKey, empty = 'brak', onRow, rowClass, rowTitle, onHover, isHovered, sort: initial = null }: {
+export function DataTable<R>({ cols, rows, rowKey, empty = t.common.none, onRow, rowClass, rowTitle, onHover, isHovered, sort: initial = null }: {
   cols: Col<R>[];
   rows: R[];
   rowKey: (r: R) => string;

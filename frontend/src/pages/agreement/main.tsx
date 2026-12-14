@@ -1,7 +1,8 @@
 import { useState } from 'preact/hooks';
 import { getJson } from '../../shared/api';
 import { Header, mount, Section, Share, Stat, Stats, StatusItem, StatusStrip, TableBox } from '../../shared/components';
-import { pct, plDateTime } from '../../shared/format';
+import { dateTime, pct } from '../../shared/format';
+import { t } from '../../shared/i18n';
 import { useInterval, useMount } from '../../shared/hooks';
 import { DataTable, type Col } from '../../shared/table';
 import type { Agreement } from '../../shared/types';
@@ -11,21 +12,21 @@ function App() {
   const [d, setD] = useState<Agreement | null>(null);
   const [err, setErr] = useState('');
   const load = () => getJson<Agreement>('/api/agreement').then(x => { setD(x); setErr(''); })
-    .catch(e => setErr('nie można pobrać danych: ' + e));
+    .catch(e => setErr(t.common.loadError(e)));
   useMount(load);
   useInterval(load, 30000);
 
   return (
     <>
-      <Header page="agreement" title="Zgodność z GTFS-RT" />
+      <Header page="agreement" title={t.agreement.title} />
       <StatusStrip>
-        <StatusItem>pozycje, które przeszły filtry; GTFS-RT (mkuran.pl) służy tylko do porównania</StatusItem>
-        {d && <StatusItem>{plDateTime(d.counts.first)} – {plDateTime(d.counts.last)}</StatusItem>}
-        <StatusItem>odświeżane co 30 s</StatusItem>
+        <StatusItem>{t.agreement.about}</StatusItem>
+        {d && <StatusItem>{dateTime(d.counts.first)} – {dateTime(d.counts.last)}</StatusItem>}
+        <StatusItem>{t.common.refreshedEvery(30)}</StatusItem>
         {err && <StatusItem level="bad">{err}</StatusItem>}
       </StatusStrip>
       <main class="page-main">
-        {!d ? <p class="muted">ładowanie…</p> : <Report d={d} />}
+        {!d ? <p class="muted">{t.common.loading}</p> : <Report d={d} />}
       </main>
     </>
   );
@@ -39,73 +40,73 @@ const agreeLevel = (a: number | null, of: number | null) => {
 };
 
 /** a two-column count table (what, how many) with each row's share of the total as a bar */
-function CountTable<R>({ rows, label, name, n, empty = 'brak' }:
+function CountTable<R>({ rows, label, name, n, empty = t.common.none }:
   { rows: R[]; label: string; name: (r: R) => string; n: (r: R) => number; empty?: string }) {
   const total = Math.max(1, rows.reduce((s, r) => s + n(r), 0));
   const cols: Col<R>[] = [
     { id: 'name', label, value: name },
-    { id: 'n', label: 'pozycji', num: true, value: n },
-    { id: 'share', label: 'udział', num: true, value: n, cell: r => <>{pct(n(r), total)} <Share share={n(r) / total} /></> },
+    { id: 'n', label: t.agreement.positions, num: true, value: n },
+    { id: 'share', label: t.agreement.share, num: true, value: n, cell: r => <>{pct(n(r), total)} <Share share={n(r) / total} /></> },
   ];
   return <TableBox><DataTable cols={cols} rows={rows} rowKey={name} empty={empty} sort={{ id: 'n', dir: -1 }} /></TableBox>;
 }
 
 type StatusRow = Agreement['by_status'][number];
 const STATUS_COLS: Col<StatusRow>[] = [
-  { id: 'status', label: 'status', value: r => r.match_status },
-  { id: 'n', label: 'pozycji', num: true, value: r => r.n },
-  { id: 'rt', label: 'z GTFS-RT', num: true, value: r => r.with_rt },
-  { id: 'agree', label: 'zgodnych', num: true, value: r => r.agree ?? 0 },
-  { id: 'pct', label: 'zgodność', num: true, value: r => (r.with_rt ? (r.agree ?? 0) / r.with_rt : null),
+  { id: 'status', label: t.agreement.status, value: r => r.match_status },
+  { id: 'n', label: t.agreement.positions, num: true, value: r => r.n },
+  { id: 'rt', label: t.agreement.withRt, num: true, value: r => r.with_rt },
+  { id: 'agree', label: t.agreement.agreeing, num: true, value: r => r.agree ?? 0 },
+  { id: 'pct', label: t.agreement.agreement, num: true, value: r => (r.with_rt ? (r.agree ?? 0) / r.with_rt : null),
     cell: r => <span class={agreeLevel(r.agree, r.with_rt) === 'ok' ? 'good' : agreeLevel(r.agree, r.with_rt) === 'bad' ? 'bad' : ''}>{pct(r.agree, r.with_rt)}</span> },
 ];
 
 type Mismatch = Agreement['mismatches'][number];
 const MISMATCH_COLS: Col<Mismatch>[] = [
-  { id: 'veh', label: 'pojazd', value: m => m.vehicle },
-  { id: 'brig', label: 'bryg.', value: m => m.brigade },
-  { id: 'from', label: 'od', value: m => m.from_time, cell: m => plDateTime(m.from_time) },
-  { id: 'to', label: 'do', value: m => m.to_time, cell: m => plDateTime(m.to_time) },
-  { id: 'n', label: 'pozycji', num: true, value: m => m.n },
-  { id: 'ours', label: 'nasz kurs', value: m => m.our_trip_id, cls: 'mono' },
-  { id: 'rt', label: 'GTFS-RT kurs', value: m => m.rt_trip_id, cls: 'mono' },
-  { id: 'status', label: 'nasz status', value: m => m.match_status },
+  { id: 'veh', label: t.agreement.vehicle, value: m => m.vehicle },
+  { id: 'brig', label: t.agreement.brigade, value: m => m.brigade },
+  { id: 'from', label: t.agreement.from, value: m => m.from_time, cell: m => dateTime(m.from_time) },
+  { id: 'to', label: t.agreement.to, value: m => m.to_time, cell: m => dateTime(m.to_time) },
+  { id: 'n', label: t.agreement.positions, num: true, value: m => m.n },
+  { id: 'ours', label: t.agreement.ourTrip, value: m => m.our_trip_id, cls: 'mono' },
+  { id: 'rt', label: t.agreement.rtTrip, value: m => m.rt_trip_id, cls: 'mono' },
+  { id: 'status', label: t.agreement.ourStatus, value: m => m.match_status },
 ];
 
 function Report({ d }: { d: Agreement }) {
   const c = d.counts;
   const coverage = [
-    { k: 'oba dopasowane', n: c.both ?? 0 }, { k: 'tylko my', n: c.only_ours ?? 0 },
-    { k: 'tylko GTFS-RT', n: c.only_rt ?? 0 }, { k: 'żadne', n: c.neither ?? 0 },
+    { k: t.agreement.both, n: c.both ?? 0 }, { k: t.agreement.onlyOurs, n: c.only_ours ?? 0 },
+    { k: t.agreement.onlyRt, n: c.only_rt ?? 0 }, { k: t.agreement.neither, n: c.neither ?? 0 },
   ];
   return (
     <>
-      <Section title="Podsumowanie">
+      <Section title={t.agreement.summary}>
         <Stats>
-          <Stat label={`zgodność (${c.agree ?? 0} / ${c.both ?? 0} pozycji z oboma dopasowaniami)`} value={pct(c.agree, c.both)}
+          <Stat label={t.agreement.agreementOf(c.agree ?? 0, c.both ?? 0)} value={pct(c.agree, c.both)}
                 level={agreeLevel(c.agree, c.both)} />
-          <Stat label="niezgodnych pozycji" value={c.disagree ?? 0} level={c.disagree ? 'warn' : undefined} />
-          <Stat label="pozycji razem" value={c.total} />
-          <Stat label="tylko my / tylko GTFS-RT" value={`${c.only_ours ?? 0} / ${c.only_rt ?? 0}`} />
+          <Stat label={t.agreement.disagreeing} value={c.disagree ?? 0} level={c.disagree ? 'warn' : undefined} />
+          <Stat label={t.agreement.total} value={c.total} />
+          <Stat label={t.agreement.onlyOursOnlyRt} value={`${c.only_ours ?? 0} / ${c.only_rt ?? 0}`} />
         </Stats>
       </Section>
 
       <div class="grid-2">
-        <Section title="Pokrycie" sub="kto dopasował pozycję do kursu">
-          <CountTable rows={coverage} label="dopasowanie" name={r => r.k} n={r => r.n} />
+        <Section title={t.agreement.coverage} sub={t.agreement.coverageSub}>
+          <CountTable rows={coverage} label={t.agreement.matching} name={r => r.k} n={r => r.n} />
         </Section>
-        <Section title="Według statusu naszego dopasowania">
+        <Section title={t.agreement.byStatus}>
           <TableBox><DataTable cols={STATUS_COLS} rows={d.by_status} rowKey={r => r.match_status} /></TableBox>
         </Section>
-        <Section title="Powody braku naszego dopasowania">
-          <CountTable rows={d.unmatched_reasons} label="powód" name={r => r.match_reason} n={r => r.n} />
+        <Section title={t.agreement.reasons}>
+          <CountTable rows={d.unmatched_reasons} label={t.agreement.reason} name={r => r.match_reason} n={r => r.n} />
         </Section>
-        <Section title="Filtry odczytów">
-          <CountTable rows={d.filter_counts} label="filtr" name={r => r.filter_status} n={r => r.n} />
+        <Section title={t.agreement.filters}>
+          <CountTable rows={d.filter_counts} label={t.agreement.filter} name={r => r.filter_status} n={r => r.n} />
         </Section>
       </div>
 
-      <Section title="Przykłady niezgodności" sub={`${d.mismatches.length} ${d.mismatches.length === 1 ? 'odcinek' : 'odcinków'}`}>
+      <Section title={t.agreement.mismatches} sub={t.agreement.segments(d.mismatches.length)}>
         <TableBox tall><DataTable cols={MISMATCH_COLS} rows={d.mismatches} rowKey={m => m.vehicle + m.from_time} /></TableBox>
       </Section>
     </>

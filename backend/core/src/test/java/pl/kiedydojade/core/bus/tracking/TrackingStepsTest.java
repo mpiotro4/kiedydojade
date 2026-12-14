@@ -22,6 +22,7 @@ import pl.kiedydojade.domain.bus.TrackerSettings;
 import pl.kiedydojade.domain.timetable.Trip;
 import pl.kiedydojade.core.bus.tracking.TripChoice.OnRoute;
 import pl.kiedydojade.core.bus.tracking.TripChoice.Verdict;
+import pl.kiedydojade.domain.enums.Language;
 
 /** The tracking steps on their own: candidates, trip choice, passages, status. */
 class TrackingStepsTest {
@@ -181,6 +182,6 @@ class TrackingStepsTest {
         Status st = StatusBuilder.build(a, new Projection(3, 0), pts(0, 0), 0, List.of(), false, 2.5, T0, CFG);
         assertThat(st.status()).isEqualTo(MatchStatus.TENTATIVE);
         assertThat(st.delayMin()).isNull();
-        assertThat(st.delayNote()).isEqualTo("na pętli, odjazd 12:10 (poprzedni kurs: +2.5 min)");
+        assertThat(st.delayNote().text(Language.PL)).isEqualTo("na pętli, odjazd 12:10 (poprzedni kurs: +2.5 min)");
     }
 }

@@ -171,6 +171,12 @@ class WebControllerTest {
     }
 
     @Test
+    void theNoteFollowsTheAcceptLanguageHeader() throws Exception {
+        mvc.perform(get("/api/at").param("time", "2026-12-07T08:00:00+01:00").header("Accept-Language", "en-GB,en;q=0.9"))
+                .andExpect(jsonPath("$.note").value(org.hamcrest.Matchers.containsString("not a forecast")));
+    }
+
+    @Test
     void thePastCanAlsoBeShownAsTheSchedule() throws Exception {
         mvc.perform(get("/api/at").param("time", "2026-12-06T12:00").param("source", "schedule"))
                 .andExpect(jsonPath("$.mode").value("schedule"));

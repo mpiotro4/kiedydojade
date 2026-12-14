@@ -2,6 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { render } from 'preact';
 import { delayVar, textOnDelay } from './delay';
 import { fmtDelay } from './format';
+import { lang, LANGS, setLang, t } from './i18n';
 import './theme.css';
 import './base.css';
 
@@ -10,12 +11,12 @@ const logo = import.meta.env.BASE_URL + 'logo.png';
 export type PageId = 'live' | 'schedule' | 'parking' | 'diagnostics' | 'agreement';
 
 /** dev: pages about the collector itself rather than for passengers */
-const NAV: { id: PageId; href: string; label: string; dev?: boolean }[] = [
-  { id: 'live', href: '/', label: 'mapa na żywo' },
-  { id: 'schedule', href: '/rozklad', label: 'rozkład jazdy' },
-  { id: 'parking', href: '/parkingi', label: 'parkingi' },
-  { id: 'diagnostics', href: '/diagnostyka', label: 'diagnostyka', dev: true },
-  { id: 'agreement', href: '/agreement', label: 'zgodność z GTFS-RT', dev: true },
+const NAV: { id: PageId; href: string; dev?: boolean }[] = [
+  { id: 'live', href: '/' },
+  { id: 'schedule', href: '/rozklad' },
+  { id: 'parking', href: '/parkingi' },
+  { id: 'diagnostics', href: '/diagnostyka', dev: true },
+  { id: 'agreement', href: '/agreement', dev: true },
 ];
 
 /** Mounts a page's root component into <div id="app">. */
@@ -23,8 +24,12 @@ export function mount(page: ComponentChildren) {
   render(page, document.getElementById('app')!);
 }
 
-/** The bar on top of every page: logo, title, the page's own controls, and links to the other pages. */
+/**
+ * The bar on top of every page: logo, title, the page's own controls, links to the other pages and the language.
+ * It also sets the document's title (the HTML files carry the Polish one).
+ */
 export function Header({ page, title, children }: { page: PageId; title: string; children?: ComponentChildren }) {
+  document.title = 'Kiedy dojadę – ' + t.header.titles[page];
   return (
     <header class="page-header">
       <a href="/" class="logo-link"><img class="logo" src={logo} alt="Kiedy dojadę?" width={35} height={36} /></a>
@@ -32,25 +37,35 @@ export function Header({ page, title, children }: { page: PageId; title: string;
       {children}
       <nav class="page-nav">
         {NAV.filter(n => !n.dev).map(n => <NavLink key={n.id} n={n} page={page} />)}
-        <span class="nav-dev" title="strony o samym kolektorze danych">
+        <span class="nav-dev" title={t.header.devTitle}>
           <span class="nav-group">dev</span>
           {NAV.filter(n => n.dev).map(n => <NavLink key={n.id} n={n} page={page} />)}
         </span>
+        <LangSwitch />
       </nav>
     </header>
   );
 }
 
 const NavLink = ({ n, page }: { n: (typeof NAV)[number]; page: PageId }) =>
-  <a href={n.href} class={n.id === page ? 'on' : undefined} aria-current={n.id === page ? 'page' : undefined}>{n.label}</a>;
+  <a href={n.href} class={n.id === page ? 'on' : undefined} aria-current={n.id === page ? 'page' : undefined}>{t.header.nav[n.id]}</a>;
+
+/** PL | EN; a switch reloads the page in the other language */
+const LangSwitch = () => (
+  <span class="lang-switch" role="group" aria-label={t.header.language}>
+    {LANGS.map(l => (
+      <button key={l} class={l === lang ? 'on' : ''} aria-pressed={l === lang} lang={l} onClick={() => setLang(l)}>{l.toUpperCase()}</button>
+    ))}
+  </span>
+);
 
 /** "Na żywo": on = live data; the dot pulses red while real data is shown, grey and still otherwise. */
 export function LiveToggle({ on, dotOn = on, onToggle, dotTitle }:
   { on: boolean; dotOn?: boolean; onToggle: () => void; dotTitle: string }) {
   return (
     <span class="livebox">
-      <button class={'livebtn' + (on ? ' on' : '')} aria-pressed={on} title="wyłącz, aby wybrać datę i godzinę" onClick={onToggle}>
-        Na żywo
+      <button class={'livebtn' + (on ? ' on' : '')} aria-pressed={on} title={t.liveToggle.title} onClick={onToggle}>
+        {t.liveToggle.label}
       </button>
       <span class={'livedot' + (dotOn ? '' : ' off')} title={dotTitle} />
     </span>
@@ -62,7 +77,7 @@ export const Dot = ({ color }: { color: string }) => <span class="dot" style={{ 
 /** The delay colour scale, with the page's own notes after it. */
 export function DelayLegend({ children }: { children?: ComponentChildren }) {
   const items: [number | null, string][] = [
-    [-1, 'przed czasem (≥1 min)'], [0, 'na czas (<1 min)'], [1, '1–3 min'], [3, '3–6 min'], [6, '>6 min'],
+    [-1, t.legend.early], [0, t.legend.onTime], [1, '1–3 min'], [3, '3–6 min'], [6, '>6 min'],
   ];
   return (
     <div class="legend">

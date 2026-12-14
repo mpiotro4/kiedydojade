@@ -3,10 +3,12 @@ package pl.kiedydojade.adapter.web.bus;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
@@ -17,6 +19,7 @@ import pl.kiedydojade.core.bus.service.FleetService;
 import pl.kiedydojade.core.map.service.MapService;
 import pl.kiedydojade.core.bus.service.WebJson;
 import pl.kiedydojade.domain.bus.AgreementStats;
+import pl.kiedydojade.domain.enums.Language;
 
 /** The two pages and their JSON endpoints; the content comes from the services. */
 @RestController
@@ -42,8 +45,8 @@ class WebController {
     }
 
     @GetMapping("/api/live")
-    WebJson.LiveSnapshot live() {
-        return fleet.live();
+    WebJson.LiveSnapshot live(@RequestHeader(name = HttpHeaders.ACCEPT_LANGUAGE, required = false) String acceptLanguage) {
+        return fleet.live(Language.fromHeader(acceptLanguage));
     }
 
     /**
@@ -51,8 +54,9 @@ class WebController {
      * {@code source}: "recorded" or "schedule"; by default the past is recorded and the future is the schedule.
      */
     @GetMapping("/api/at")
-    WebJson.AtSnapshot at(@RequestParam String time, @RequestParam(required = false) String source) {
-        return fleet.at(Params.time(time), source);
+    WebJson.AtSnapshot at(@RequestParam String time, @RequestParam(required = false) String source,
+                          @RequestHeader(name = HttpHeaders.ACCEPT_LANGUAGE, required = false) String acceptLanguage) {
+        return fleet.at(Params.time(time), source, Language.fromHeader(acceptLanguage));
     }
 
     /**
@@ -61,11 +65,12 @@ class WebController {
      */
     @GetMapping("/api/frames")
     WebJson.Frames frames(@RequestParam String time, @RequestParam(defaultValue = "30") int step,
-                          @RequestParam(defaultValue = "40") int count, @RequestParam(required = false) String source) {
+                          @RequestParam(defaultValue = "40") int count, @RequestParam(required = false) String source,
+                          @RequestHeader(name = HttpHeaders.ACCEPT_LANGUAGE, required = false) String acceptLanguage) {
         if (step < 5 || step > 600 || count < 1 || count > 120) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "step must be 5-600 s and count 1-120");
         }
-        return fleet.frames(Params.time(time), step, count, source);
+        return fleet.frames(Params.time(time), step, count, source, Language.fromHeader(acceptLanguage));
     }
 
     @GetMapping("/api/map")
@@ -79,15 +84,16 @@ class WebController {
     }
 
     @GetMapping("/api/vehicle/{vehicle}")
-    WebJson.VehicleDetail vehicle(@PathVariable String vehicle) {
-        return fleet.vehicle(vehicle)
+    WebJson.VehicleDetail vehicle(@PathVariable String vehicle, @RequestHeader(name = HttpHeaders.ACCEPT_LANGUAGE, required = false) String acceptLanguage) {
+        return fleet.vehicle(vehicle, Language.fromHeader(acceptLanguage))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "vehicle not matched to a trip"));
     }
 
     /** A stored trip's stops with the passages measured up to {@code time}, for the time selector. */
     @GetMapping("/api/trip")
-    WebJson.VehicleDetail trip(@RequestParam("trip_id") String tripId, @RequestParam String time) {
-        return fleet.trip(tripId, Params.time(time))
+    WebJson.VehicleDetail trip(@RequestParam("trip_id") String tripId, @RequestParam String time,
+                               @RequestHeader(name = HttpHeaders.ACCEPT_LANGUAGE, required = false) String acceptLanguage) {
+        return fleet.trip(tripId, Params.time(time), Language.fromHeader(acceptLanguage))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "trip not stored"));
     }
 

@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import pl.kiedydojade.domain.bus.FleetBus;
 import pl.kiedydojade.domain.forecast.Forecast;
+import pl.kiedydojade.domain.enums.Language;
 import pl.kiedydojade.domain.enums.MatchStatus;
 import pl.kiedydojade.domain.bus.Passage;
 import pl.kiedydojade.domain.enums.PassageMethod;
@@ -31,7 +32,7 @@ final class Presenter {
     private Presenter() {}
 
     static WebJson.LiveSnapshot live(LiveTracking.State state, List<String> lines, Instant now, double maxAgeS,
-                                     java.time.Duration pollInterval) {
+                                     java.time.Duration pollInterval, Language lang) {
         var snap = new WebJson.LiveSnapshot(Times.local(now).format(
                 TimeFormat.DATE_TIME.formatter()), lines, new ArrayList<>(),
                 new ArrayList<>(), state.lastPoll() != null ? Times.hms(state.lastPoll()) : null, state.lastError(),
@@ -50,20 +51,20 @@ final class Presenter {
             String rtTrip = v.rt() != null ? v.rt().tripId() : null;
             if (st.status() == MatchStatus.UNMATCHED) {
                 snap.unmatched().add(new WebJson.UnmatchedVehicle(r.line(), r.brigade(), r.vehicle(), r.lat(), r.lon(),
-                        Math.round(age), Times.hms(r.time()), rtTrip, st.reason()));
+                        Math.round(age), Times.hms(r.time()), rtTrip, st.reason().text(lang)));
                 continue;
             }
             Trip trip = st.trip();
             Passage lp = st.lastPassage();
             Polyline shape = state.shapes().get(trip.shapeId());
             snap.vehicles().add(new WebJson.MatchedVehicle(r.line(), r.brigade(), r.vehicle(), r.lat(), r.lon(),
-                    Math.round(age), Times.hms(r.time()), rtTrip, st.status().code(), st.reason(), trip.tripId(),
+                    Math.round(age), Times.hms(r.time()), rtTrip, st.status().code(), st.reason().text(lang), trip.tripId(),
                     trip.headsign(), trip.variant(), Times.hm(trip.start()),
                     lp != null ? lp.stop().name() : null,
                     lp != null ? Times.hm(lp.scheduled()) : null,
                     lp != null ? Times.hms(lp.actual()) : null,
-                    lp != null ? lp.method().code() : null,
-                    st.delayMin() != null ? Precision.TENTH.round(st.delayMin()) : null, st.delayNote(),
+                    lp != null ? lp.method().label(lang) : null,
+                    st.delayMin() != null ? Precision.TENTH.round(st.delayMin()) : null, st.delayNote().text(lang),
                     v.rt() != null ? v.rt().tripId().equals(trip.tripId()) : null,
                     Math.round(st.distM()), trip.directionId(),
                     shape != null && st.alongM() != null ? Math.round(shape.bearingAt(st.alongM())) : null));
@@ -84,10 +85,10 @@ final class Presenter {
     }
 
     /** A stored trip as the page's trip table; the route line follows the stored shape, or runs straight between the stops without one. */
-    static WebJson.VehicleDetail tripDetail(TripSchedule t, java.util.function.IntFunction<Forecast> forecasts) {
+    static WebJson.VehicleDetail tripDetail(TripSchedule t, java.util.function.IntFunction<Forecast> forecasts, Language lang) {
         List<WebJson.StopDetail> stops = t.stops().stream().map(s -> new WebJson.StopDetail(s.seq(), s.name(),
                 s.requestStop(), s.lat(), s.lon(), Times.hm(s.scheduled()),
-                s.actual() == null ? null : Times.hms(s.actual()), PassageMethod.display(s.method()),
+                s.actual() == null ? null : Times.hms(s.actual()), PassageMethod.display(s.method(), lang),
                 s.delayMin() == null ? null : Precision.TENTH.round(s.delayMin()), forecast(forecasts.apply(s.seq())))).toList();
         return new WebJson.VehicleDetail(t.tripId(), t.line(), t.headsign(), t.directionId(), t.brigade(),
                 t.shape().isEmpty() ? t.stops().stream().map(s -> new double[] {Precision.COORDINATE.round(s.lat()), Precision.COORDINATE.round(s.lon())}).toList()
@@ -100,7 +101,7 @@ final class Presenter {
                 f.p90() == null ? null : Times.hm(f.p90()), f.model());
     }
 
-    static WebJson.VehicleDetail detail(TripProgress p) {
+    static WebJson.VehicleDetail detail(TripProgress p, Language lang) {
         Trip t = p.trip();
         Map<Integer, Passage> passed = new LinkedHashMap<>();
         p.passages().forEach(x -> passed.put(x.index(), x));
@@ -109,7 +110,7 @@ final class Presenter {
             StopTime s = t.stops().get(i);
             Passage x = passed.get(i);
             stops.add(new WebJson.StopDetail(s.seq(), s.name(), s.requestStop(), s.lat(), s.lon(), Times.hm(s.dep()),
-                    x != null ? Times.hms(x.actual()) : null, x != null ? x.method().code() : null,
+                    x != null ? Times.hms(x.actual()) : null, x != null ? x.method().label(lang) : null,
                     x != null ? Precision.TENTH.round(x.delayMin()) : null, null));   // live trips: no forecast yet
         }
         return new WebJson.VehicleDetail(t.tripId(), t.line(), t.headsign(), t.directionId(), t.brigade(),

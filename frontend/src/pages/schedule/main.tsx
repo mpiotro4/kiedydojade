@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { getJson, query } from '../../shared/api';
 import { DelayLegend, DelayPill, Header, LiveToggle, mount, Stat, Stats, StatusItem, StatusStrip, TableBox } from '../../shared/components';
-import { fmtDelay, plural, shortTrip, warsaw } from '../../shared/format';
+import { fmtDelay, shortTrip, warsaw } from '../../shared/format';
+import { t } from '../../shared/i18n';
 import { useInterval } from '../../shared/hooks';
 import type { Schedule, ScheduleOptions, ScheduleRow } from '../../shared/types';
 import './schedule.css';
@@ -38,7 +39,7 @@ function App() {
         const stops = o.directions.find(d => d.id === direction)?.stops ?? [];
         return { line, direction, stop: keep(p.stop, stops.map(s => s.stop_id)) };
       });
-    }).catch(e => setErr('nie można pobrać danych: ' + e));
+    }).catch(e => setErr(t.common.loadError(e)));
   }, [lineReq, day]);
 
   useEffect(() => {
@@ -50,7 +51,7 @@ function App() {
       setErr('');
       if (!live && s.next_index !== board?.next_index) scrollNext.current = true;
       setBoard(s);
-    }).catch(e => setErr('nie można pobrać danych: ' + e));
+    }).catch(e => setErr(t.common.loadError(e)));
   }, [options, pick.line, pick.direction, pick.stop, at]);
 
   useInterval(() => { if (live) setNow(warsaw(new Date())); }, 15000, true);
@@ -64,7 +65,7 @@ function App() {
   const stopsOf = (direction: string) => options?.directions.find(d => d.id === direction)?.stops ?? [];
 
   const lineSelect = (
-    <label>Linia <select value={pick.line} onChange={e => { scrollNext.current = true; setLineReq(e.currentTarget.value); }}>
+    <label>{t.common.line} <select value={pick.line} onChange={e => { scrollNext.current = true; setLineReq(e.currentTarget.value); }}>
       {options?.lines.map(l => <option key={l} value={l}>{l}</option>)}
     </select></label>
   );
@@ -72,12 +73,12 @@ function App() {
 
   return (
     <div class="sched-page">
-      <Header page="schedule" title="Rozkład jazdy" />
+      <Header page="schedule" title={t.schedule.title} />
       <StatusStrip>
-        <span class="status-item"><LiveToggle on={live} onToggle={toggleLive} dotTitle="czerwona: bieżący czas, szara: wybrana chwila" /></span>
+        <span class="status-item"><LiveToggle on={live} onToggle={toggleLive} dotTitle={t.schedule.liveDotTitle} /></span>
         {shown && <StatusItem>{shown.date} ({shown.weekday})</StatusItem>}
-        {shown && <StatusItem>wybrana chwila {shown.at.slice(11)}{live ? ', odświeżana co 15 s' : ''}</StatusItem>}
-        {shown && <StatusItem>{shown.rows.length} {plural(shown.rows.length, 'kurs', 'kursy', 'kursów')} na przystanku</StatusItem>}
+        {shown && <StatusItem>{t.schedule.moment(shown.at.slice(11), live)}</StatusItem>}
+        {shown && <StatusItem>{t.schedule.tripsAtStop(shown.rows.length)}</StatusItem>}
         {err && <StatusItem level="bad">{err}</StatusItem>}
       </StatusStrip>
 
@@ -85,41 +86,36 @@ function App() {
         <aside class="sched-side">
           <div class="controls stacked">
             {lineSelect}
-            <label>Kierunek <select value={pick.direction} onChange={e => {
+            <label>{t.common.direction} <select value={pick.direction} onChange={e => {
               const direction = e.currentTarget.value;
               choose({ direction, stop: keep(pick.stop, stopsOf(direction).map(s => s.stop_id)) });
             }}>
               {options?.directions.map(d => <option key={d.id} value={d.id}>→ {d.headsign}</option>)}
             </select></label>
-            <label>Przystanek <select value={pick.stop} onChange={e => choose({ stop: e.currentTarget.value })}>
+            <label>{t.schedule.stop} <select value={pick.stop} onChange={e => choose({ stop: e.currentTarget.value })}>
               {stopsOf(pick.direction).map(s => <option key={s.stop_id} value={s.stop_id}>{s.name}</option>)}
             </select></label>
             <div class="when">
-              <label>Data <input type="date" value={live ? now.slice(0, 10) : date} disabled={live}
+              <label>{t.schedule.date} <input type="date" value={live ? now.slice(0, 10) : date} disabled={live}
                                  onChange={e => { scrollNext.current = true; setDate(e.currentTarget.value); }} /></label>
-              <label>Godzina <input type="time" value={live ? now.slice(11, 16) : time} disabled={live}
+              <label>{t.schedule.time} <input type="time" value={live ? now.slice(11, 16) : time} disabled={live}
                                     onChange={e => { scrollNext.current = true; setTime(e.currentTarget.value); }} /></label>
             </div>
-            {live && <div class="muted hint">Wyłącz „Na żywo”, aby wybrać inną datę i godzinę.</div>}
+            {live && <div class="muted hint">{t.schedule.liveHint}</div>}
           </div>
           {shown && <Summary s={shown} />}
-          <DelayLegend><span>▶ najbliższy kurs · szare wiersze: już po wybranej chwili</span></DelayLegend>
-          <div class="help">
-            <b>Jak czytać.</b> „Rozkład” to godzina odjazdu z wybranego przystanku według rozkładu (na ostatnim przystanku: przyjazdu).
-            „Rzeczywiście” to godzina, o której autobus faktycznie odjechał, ustalona z jego pozycji GPS; puste oznacza, że nic nie zmierzono
-            (kurs jeszcze się nie odbył albo kolektor go nie zarejestrował). „Prognoza” pokaże przewidywaną godzinę z zakresem, gdy powstanie model.
-            Godziny po północy mają przy sobie „+1 dzień”. Rozkład pochodzi z zapisanych kopii dnia: dla dat spoza zapisanego okresu nie ma danych.
-          </div>
+          <DelayLegend><span>{t.schedule.legendNote}</span></DelayLegend>
+          <div class="help"><b>{t.schedule.helpTitle}</b> {t.schedule.help}</div>
         </aside>
 
         <main class="sched-main">
           <div class="board-head">
             <div class="board-title">
               {shown ? <><span class="line-badge">{shown.line}</span> → {shown.headsign || ''} <span class="muted">· {shown.stop_name}</span></>
-                : <span class="muted">{options ? 'Wybierz linię, kierunek i przystanek' : 'ładowanie…'}</span>}
+                : <span class="muted">{options ? t.schedule.choose : t.common.loading}</span>}
             </div>
             {shown && shown.rows.length > 0 && (
-              <button class="jump" onClick={() => { scrollNext.current = true; setBoard({ ...shown }); }}>▶ najbliższy kurs</button>
+              <button class="jump" onClick={() => { scrollNext.current = true; setBoard({ ...shown }); }}>{t.schedule.nearest}</button>
             )}
           </div>
           <Board s={pick.stop ? board : null} loaded={!!options} scrollNext={scrollNext} />
@@ -132,10 +128,10 @@ function App() {
 function Summary({ s }: { s: Schedule }) {
   const m = s.summary;
   const tiles: [string, string | number][] = [
-    ['kursów w rozkładzie', m.trips],
-    ['zarejestrowano', `${m.measured}${m.trips ? ` (${Math.round(100 * m.measured / m.trips)}%)` : ''}`],
-    ['średnie opóźnienie', m.mean_delay_min == null ? '–' : fmtDelay(m.mean_delay_min)],
-    ['największe', m.max_delay_min == null ? '–' : fmtDelay(m.max_delay_min)],
+    [t.schedule.tripsInSchedule, m.trips],
+    [t.schedule.measured, `${m.measured}${m.trips ? ` (${Math.round(100 * m.measured / m.trips)}%)` : ''}`],
+    [t.schedule.meanDelay, m.mean_delay_min == null ? '–' : fmtDelay(m.mean_delay_min)],
+    [t.schedule.maxDelay, m.max_delay_min == null ? '–' : fmtDelay(m.max_delay_min)],
   ];
   return <Stats>{tiles.map(([k, v]) => <Stat key={k} label={k} value={v} />)}</Stats>;
 }
@@ -153,21 +149,21 @@ function Board({ s, loaded, scrollNext }: { s: Schedule | null; loaded: boolean;
   }, [s]);
 
   let rows;
-  if (!s) rows = loaded ? <Empty>Brak rozkładu zapisanego dla tej daty.</Empty> : null;
-  else if (!s.rows.length) rows = <Empty>Brak kursów na tym przystanku w wybranym dniu.</Empty>;
+  if (!s) rows = loaded ? <Empty>{t.schedule.noSchedule}</Empty> : null;
+  else if (!s.rows.length) rows = <Empty>{t.schedule.noTrips}</Empty>;
   else {
     rows = [];
     let hour: string | null = null;
     s.rows.forEach((r, i) => {
-      const h = r.scheduled.slice(0, 2) + (r.day_offset ? ' (+1 dzień)' : '');
+      const h = r.scheduled.slice(0, 2) + (r.day_offset ? ` (${t.schedule.nextDay})` : '');
       if (h !== hour) { hour = h; rows.push(<tr key={'h' + i} class="hour"><th colSpan={COLS}>{h}:00</th></tr>); }
       rows.push(<BoardRow key={r.trip_id + i} r={r} past={i < s.next_index} next={i === s.next_index} />);
     });
   }
   return (
     <TableBox tall><table class="data board">
-      <thead><tr><th>Rozkład</th><th>Rzeczywiście</th><th>Opóźnienie</th><th title="przewidywana godzina; modelu prognozy jeszcze nie ma">Prognoza</th>
-        <th>Brygada</th><th>Kierunek</th><th>Kurs</th></tr></thead>
+      <thead><tr><th>{t.common.scheduled}</th><th>{t.schedule.actual}</th><th>{t.common.delay}</th><th title={t.common.forecastTitle}>{t.common.forecast}</th>
+        <th>{t.common.brigade}</th><th>{t.common.direction}</th><th>{t.common.trip}</th></tr></thead>
       <tbody ref={body}>{rows}</tbody>
     </table></TableBox>
   );
@@ -178,8 +174,8 @@ const Empty = ({ children }: { children: string }) => <tr><td colSpan={COLS} cla
 function BoardRow({ r, past, next }: { r: ScheduleRow; past: boolean; next: boolean }) {
   return (
     <tr class={next ? 'next' : past ? 'past' : ''}>
-      <td class="t">{r.scheduled}{r.day_offset ? <> <small>+1 dzień</small></> : null}</td>
-      <td>{r.actual ? <>{r.actual} <span class="muted">{r.method ?? ''}</span></> : past ? <span class="nodata">brak danych</span> : null}</td>
+      <td class="t">{r.scheduled}{r.day_offset ? <> <small>{t.schedule.nextDay}</small></> : null}</td>
+      <td>{r.actual ? <>{r.actual} <span class="muted">{r.method ?? ''}</span></> : past ? <span class="nodata">{t.schedule.noData}</span> : null}</td>
       <td><DelayPill d={r.delay_min} empty="" /></td>
       <td>{r.forecast ? <>{r.forecast.at} <span class="muted">({r.forecast.p10 ?? '?'}–{r.forecast.p90 ?? '?'})</span></> : <span class="muted">–</span>}</td>
       <td>{r.brigade}</td><td>{r.headsign}</td><td class="muted">{shortTrip(r.trip_id)}</td>

@@ -1,5 +1,6 @@
 import { getJson, query } from '../../shared/api';
 import { warsaw } from '../../shared/format';
+import { t } from '../../shared/i18n';
 import type { AtBus, Frame, Frames } from '../../shared/types';
 import { atBus, clearBuses, loadAt, setTime, showAtTables, showBuses, showTripDetail } from './controller';
 import { atTime, error, lineOn, modeLabel, note, playing, source, speed } from './state';
@@ -26,7 +27,7 @@ async function fetchFrames(time: string, token: number) {
     if (frames.length) bufferEnd = frames[frames.length - 1].t;
     note.value = j.note;
   } catch (e) {
-    error.value = 'nie można pobrać danych: ' + e;
+    error.value = t.common.loadError(e);
   } finally { fetching = false; }
 }
 
@@ -69,7 +70,7 @@ function tick(ts: number) {
       showTripDetail(false);
       frames = frames.slice(Math.max(0, i - 1));         // forget what is behind us
       atTime.value = warsaw(new Date(simT * 1000));
-      modeLabel.value = (a.mode === 'schedule' ? 'rozkład · ' : 'nagrane · ') + atTime.value.replace('T', ' ');
+      modeLabel.value = (a.mode === 'schedule' ? t.live.modeSchedule : t.live.modeRecorded) + atTime.value.replace('T', ' ');
     }
   }
   raf = requestAnimationFrame(tick);
