@@ -1,4 +1,4 @@
-package pl.kiedydojade.domain;
+package pl.kiedydojade.domain.enums;
 
 /** How a passage time was obtained. The codes are shown on the page as they are. */
 public enum PassageMethod {

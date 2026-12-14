@@ -9,7 +9,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import pl.kiedydojade.domain.TimeFormat;
+import pl.kiedydojade.domain.enums.TimeFormat;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import pl.kiedydojade.domain.Reading;

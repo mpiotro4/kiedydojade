@@ -4,7 +4,7 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 import pl.kiedydojade.domain.FilterSettings;
-import pl.kiedydojade.domain.FilterVerdict;
+import pl.kiedydojade.domain.enums.FilterVerdict;
 import pl.kiedydojade.domain.Geo;
 import pl.kiedydojade.domain.Reading;
 import pl.kiedydojade.domain.Times;

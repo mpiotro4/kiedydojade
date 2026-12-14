@@ -1,5 +1,7 @@
 package pl.kiedydojade.domain;
 
+import pl.kiedydojade.domain.enums.MatchStatus;
+
 /** Where we think a vehicle is: which trip, how sure, how late. Numbers are null when unknown. */
 public record Status(MatchStatus status, String reason, Trip trip, Double alongM, Double distM,
                      Passage lastPassage, Double delayMin, String delayNote) {

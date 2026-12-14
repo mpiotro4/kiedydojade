@@ -10,7 +10,7 @@ import pl.kiedydojade.core.config.KiedyProperties;
 import pl.kiedydojade.core.port.FleetHistory;
 import pl.kiedydojade.core.port.Forecaster;
 import pl.kiedydojade.core.tracking.LiveTracking;
-import pl.kiedydojade.domain.FleetSource;
+import pl.kiedydojade.domain.enums.FleetSource;
 
 /** What the map page shows: the fleet now or at a chosen moment, the routes, one vehicle or one stored trip. */
 @Service

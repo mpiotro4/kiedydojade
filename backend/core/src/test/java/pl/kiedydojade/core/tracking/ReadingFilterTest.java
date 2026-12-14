@@ -5,7 +5,7 @@ import static pl.kiedydojade.core.tracking.Fixtures.at;
 
 import org.junit.jupiter.api.Test;
 import pl.kiedydojade.domain.FilterSettings;
-import pl.kiedydojade.domain.FilterVerdict;
+import pl.kiedydojade.domain.enums.FilterVerdict;
 import pl.kiedydojade.domain.Reading;
 
 class ReadingFilterTest {

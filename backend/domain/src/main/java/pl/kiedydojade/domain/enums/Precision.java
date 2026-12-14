@@ -1,4 +1,4 @@
-package pl.kiedydojade.domain;
+package pl.kiedydojade.domain.enums;
 
 /** How many decimal places a number keeps when it is shown or sent to the pages. */
 public enum Precision {

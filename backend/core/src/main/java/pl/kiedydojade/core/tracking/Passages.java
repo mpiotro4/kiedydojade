@@ -4,7 +4,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import pl.kiedydojade.domain.Passage;
-import pl.kiedydojade.domain.PassageMethod;
+import pl.kiedydojade.domain.enums.PassageMethod;
 import pl.kiedydojade.domain.StopTime;
 import pl.kiedydojade.domain.Times;
 import pl.kiedydojade.domain.TrackPoint;

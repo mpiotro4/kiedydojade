@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import pl.kiedydojade.domain.FilterVerdict;
+import pl.kiedydojade.domain.enums.FilterVerdict;
 import pl.kiedydojade.domain.Observation;
 import pl.kiedydojade.domain.Passage;
 import pl.kiedydojade.domain.Poll;

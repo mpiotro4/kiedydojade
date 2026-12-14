@@ -3,7 +3,7 @@ package pl.kiedydojade.core.tracking;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
-import pl.kiedydojade.domain.MatchStatus;
+import pl.kiedydojade.domain.enums.MatchStatus;
 import pl.kiedydojade.domain.Passage;
 import pl.kiedydojade.domain.Projection;
 import pl.kiedydojade.domain.Status;

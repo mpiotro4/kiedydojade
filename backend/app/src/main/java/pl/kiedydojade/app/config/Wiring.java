@@ -31,7 +31,7 @@ import pl.kiedydojade.core.port.TimetableSource;
 import pl.kiedydojade.core.port.TimetableView;
 import pl.kiedydojade.core.tracking.LiveTracking;
 import pl.kiedydojade.core.tracking.TimetableAhead;
-import pl.kiedydojade.domain.GtfsFile;
+import pl.kiedydojade.domain.enums.GtfsFile;
 
 /** Builds the framework-free domain objects and their adapters. */
 @Configuration

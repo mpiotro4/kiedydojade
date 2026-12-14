@@ -6,6 +6,7 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
+import pl.kiedydojade.domain.enums.TimeFormat;
 
 /** Time arithmetic at microsecond precision, as the Python reference does it. */
 public final class Times {

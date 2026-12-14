@@ -12,7 +12,7 @@ import pl.kiedydojade.core.service.ParkingJson.Chart;
 import pl.kiedydojade.core.service.ParkingJson.Lot;
 import pl.kiedydojade.core.service.ParkingJson.Point;
 import pl.kiedydojade.core.service.ParkingJson.ProfilePoint;
-import pl.kiedydojade.domain.Precision;
+import pl.kiedydojade.domain.enums.Precision;
 import pl.kiedydojade.domain.Times;
 import pl.kiedydojade.core.port.ParkingStore;
 

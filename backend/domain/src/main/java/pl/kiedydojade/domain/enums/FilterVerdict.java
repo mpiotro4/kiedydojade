@@ -1,4 +1,4 @@
-package pl.kiedydojade.domain;
+package pl.kiedydojade.domain.enums;
 
 public enum FilterVerdict {
     OK("ok"), STALE("stale"), DUPLICATE("duplicate"), GPS_JUMP("gps_jump");

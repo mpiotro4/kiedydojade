@@ -1,6 +1,7 @@
 package pl.kiedydojade.domain;
 
 import java.time.Instant;
+import pl.kiedydojade.domain.enums.PassageMethod;
 
 /** The bus passed {@code stop} (the {@code index}-th of its trip) at {@code actual}. */
 public record Passage(StopTime stop, int index, Instant actual, PassageMethod method) {

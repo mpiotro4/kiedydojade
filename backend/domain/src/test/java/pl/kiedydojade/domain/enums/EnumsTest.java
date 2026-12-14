@@ -1,4 +1,4 @@
-package pl.kiedydojade.domain;
+package pl.kiedydojade.domain.enums;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

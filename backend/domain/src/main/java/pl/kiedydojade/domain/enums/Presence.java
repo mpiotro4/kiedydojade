@@ -1,4 +1,4 @@
-package pl.kiedydojade.domain;
+package pl.kiedydojade.domain.enums;
 
 /** Whether a vehicle is reporting now, in display order: the healthiest first. */
 public enum Presence {

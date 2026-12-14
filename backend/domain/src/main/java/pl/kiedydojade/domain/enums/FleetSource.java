@@ -1,4 +1,4 @@
-package pl.kiedydojade.domain;
+package pl.kiedydojade.domain.enums;
 
 /** Where the fleet at a moment comes from: positions stored as they were, or the timetable's plan. */
 public enum FleetSource {

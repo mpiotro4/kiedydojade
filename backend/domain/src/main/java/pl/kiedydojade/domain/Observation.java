@@ -1,5 +1,7 @@
 package pl.kiedydojade.domain;
 
+import pl.kiedydojade.domain.enums.FilterVerdict;
+
 /**
  * One non-duplicate reading after processing: what gets stored. {@code status} is null when the filter
  * rejected the reading. {@code matcherVersion} says which version of the matching logic produced it.

@@ -1,4 +1,4 @@
-package pl.kiedydojade.domain;
+package pl.kiedydojade.domain.enums;
 
 public enum MatchStatus {
     CONFIRMED("confirmed"), TENTATIVE("tentative"), UNMATCHED("unmatched");

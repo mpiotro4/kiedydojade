@@ -1,4 +1,4 @@
-package pl.kiedydojade.domain;
+package pl.kiedydojade.domain.enums;
 
 /** The files of a GTFS feed that the timetable is read from. */
 public enum GtfsFile {

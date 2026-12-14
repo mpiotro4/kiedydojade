@@ -16,7 +16,7 @@ import java.util.Map;
 import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import pl.kiedydojade.domain.GtfsFile;
+import pl.kiedydojade.domain.enums.GtfsFile;
 import pl.kiedydojade.domain.Polyline;
 import pl.kiedydojade.domain.StopTime;
 import pl.kiedydojade.domain.Timetable;

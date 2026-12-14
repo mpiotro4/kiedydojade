@@ -19,7 +19,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import pl.kiedydojade.domain.GtfsFile;
+import pl.kiedydojade.domain.enums.GtfsFile;
 
 /**
  * Downloads the GTFS zip and replaces the unpacked directory with it. Only the files the loader reads are
