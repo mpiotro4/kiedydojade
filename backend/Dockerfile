@@ -25,7 +25,9 @@ COPY backend/app/src backend/app/src
 COPY frontend frontend
 COPY --from=web /web/dist frontend/dist
 COPY db db
-RUN mvn -B -q -f backend/pom.xml -Dmaven.test.skip=true -Dskip.installnodenpm -Dskip.npm package
+# -DskipTests, not -Dmaven.test.skip: the adapter tests depend on kiedy-core's test-jar, which is only built when
+# test sources are compiled (the tests themselves still do not run)
+RUN mvn -B -q -f backend/pom.xml -DskipTests -Dskip.installnodenpm -Dskip.npm package
 
 FROM eclipse-temurin:25-jre
 WORKDIR /app
