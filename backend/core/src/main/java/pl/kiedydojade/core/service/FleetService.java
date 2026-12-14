@@ -36,14 +36,14 @@ public class FleetService {
 
     /** {@code source}: a {@link FleetSource} code; {@code null}: the past is recorded and the future is the schedule. */
     public WebJson.AtSnapshot at(Instant at, String source) {
-        FleetSource from = FleetSource.choose(source, at.isAfter(clock.instant()));
-        boolean schedule = from == FleetSource.SCHEDULE;
+        FleetSource mode = FleetSource.choose(source, at.isAfter(clock.instant()));
+        boolean schedule = mode == FleetSource.SCHEDULE;
         var buses = schedule ? history.scheduledAt(at) : history.recordedAt(at);
         String note = buses.isEmpty()
                 ? (schedule ? "Brak rozkładu zapisanego dla tej chwili." : "Brak zapisanych pozycji w tej chwili.")
                 : schedule ? "Rozkład (nie prognoza): pozycje wyliczone z godzin odjazdów, po prostej między przystankami."
                 : "Zapisane pozycje; opóźnienie z ostatniego przystanku przed tą chwilą.";
-        return Presenter.at(at, from.code(), note, buses);
+        return Presenter.at(at, mode.code(), note, buses);
     }
 
     /** {@code count} moments {@code step} seconds apart from {@code from}, each recorded until "now", then the schedule. */
@@ -52,9 +52,9 @@ public class FleetService {
         List<WebJson.Frame> frames = new ArrayList<>();
         for (int i = 0; i < count; i++) {
             Instant t = from.plusSeconds((long) i * step);
-            FleetSource from = FleetSource.choose(source, t.isAfter(now));
-            var buses = from == FleetSource.SCHEDULE ? history.scheduledAt(t) : history.recordedAt(t);
-            frames.add(new WebJson.Frame(t.getEpochSecond(), from.code(),
+            FleetSource mode = FleetSource.choose(source, t.isAfter(now));
+            var buses = mode == FleetSource.SCHEDULE ? history.scheduledAt(t) : history.recordedAt(t);
+            frames.add(new WebJson.Frame(t.getEpochSecond(), mode.code(),
                     buses.stream().map(Presenter::atBus).toList()));
         }
         return new WebJson.Frames(step, "Odtwarzanie: pozycje zapisane do chwili obecnej, dalej rozkład (nie prognoza).",
