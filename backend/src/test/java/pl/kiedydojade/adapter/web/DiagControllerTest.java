@@ -21,6 +21,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import pl.kiedydojade.adapter.cityapi.RecordingPositionSource;
 import pl.kiedydojade.adapter.gtfs.GtfsTimetableSource;
 import pl.kiedydojade.config.KiedyProperties;
+import pl.kiedydojade.core.DiagService;
 import pl.kiedydojade.domain.model.AgreementStats;
 import pl.kiedydojade.domain.model.FilterSettings;
 import pl.kiedydojade.domain.model.Observation;
@@ -34,7 +35,7 @@ import pl.kiedydojade.support.TestData;
 /** The diagnostics endpoints on a LiveTracking that replayed the first polls of a recording. */
 @WebMvcTest(DiagController.class)
 @EnableConfigurationProperties(KiedyProperties.class)
-@Import(DiagControllerTest.Beans.class)
+@Import({DiagControllerTest.Beans.class, DiagService.class})
 class DiagControllerTest {
     @TestConfiguration
     static class Beans {
@@ -114,6 +115,6 @@ class DiagControllerTest {
     @Test
     void thePageIsServed() throws Exception {
         mvc.perform(get("/diagnostyka")).andExpect(status().isOk())
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("Diagnostyka")));
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("diagnostyka</title>")));
     }
 }

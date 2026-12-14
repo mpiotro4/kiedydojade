@@ -19,6 +19,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import pl.kiedydojade.adapter.cityapi.RecordingPositionSource;
 import pl.kiedydojade.adapter.gtfs.GtfsTimetableSource;
 import pl.kiedydojade.config.KiedyProperties;
+import pl.kiedydojade.core.AgreementService;
+import pl.kiedydojade.core.FleetService;
+import pl.kiedydojade.core.MapService;
 import pl.kiedydojade.domain.model.AgreementStats;
 import pl.kiedydojade.domain.model.FilterSettings;
 import pl.kiedydojade.domain.model.Observation;
@@ -32,7 +35,7 @@ import pl.kiedydojade.support.TestData;
 /** Endpoints and static files, on a LiveTracking that replayed the first polls of a recording. */
 @WebMvcTest(WebController.class)
 @EnableConfigurationProperties(KiedyProperties.class)
-@Import(WebControllerTest.Beans.class)
+@Import({WebControllerTest.Beans.class, FleetService.class, MapService.class, AgreementService.class})
 class WebControllerTest {
     @TestConfiguration
     static class Beans {

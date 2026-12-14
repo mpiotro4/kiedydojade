@@ -121,7 +121,8 @@ Heksagonalnie, lekko. Domena (`pl.kiedydojade.domain`) nie zależy od Springa an
 | `adapter.gtfs` | rozkład z plików GTFS |
 | `adapter.db` | PostgreSQL/PostGIS (JDBC) |
 | `adapter.scheduler` | cykliczny poll |
-| `adapter.web` | strony i endpointy JSON (`WebJson` = dokładnie to, co czyta frontend) |
+| `core` | logika stron: klasy `*Service` (np. `FleetService`, `ScheduleService`) i modele odpowiedzi (`WebJson` = dokładnie to, co czyta frontend) |
+| `adapter.web` | cienkie kontrolery: mapowanie HTTP, parametry, delegowanie do `core` |
 | `config` | `application.yml` → właściwości, składanie obiektów domeny |
 
 Zgodność z implementacją w Pythonie sprawdza [ReferenceParityTest](backend/src/test/java/pl/kiedydojade/ReferenceParityTest.java):

@@ -1,4 +1,4 @@
-package pl.kiedydojade.adapter.web;
+package pl.kiedydojade.core;
 
 import java.time.Instant;
 import java.util.ArrayList;

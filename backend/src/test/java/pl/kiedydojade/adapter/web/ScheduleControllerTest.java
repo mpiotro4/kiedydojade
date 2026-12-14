@@ -20,6 +20,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 import pl.kiedydojade.config.KiedyProperties;
+import pl.kiedydojade.core.ScheduleService;
 import pl.kiedydojade.domain.model.FleetBus;
 import pl.kiedydojade.domain.model.Forecast;
 import pl.kiedydojade.domain.model.ScheduleView;
@@ -31,7 +32,7 @@ import pl.kiedydojade.domain.port.TimetableView;
 /** The timetable page's endpoints on a stubbed timetable: three trips, one of them measured. */
 @WebMvcTest(ScheduleController.class)
 @EnableConfigurationProperties(KiedyProperties.class)
-@Import(ScheduleControllerTest.Beans.class)
+@Import({ScheduleControllerTest.Beans.class, ScheduleService.class})
 class ScheduleControllerTest {
     /** 2026-12-06 is a Sunday; Warsaw is UTC+1 in December. */
     static final Instant T0900 = Instant.parse("2026-12-06T08:00:00Z");
@@ -136,6 +137,6 @@ class ScheduleControllerTest {
 
     @Test
     void thePageIsServed() throws Exception {
-        mvc.perform(get("/rozklad")).andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("Rozkład jazdy")));
+        mvc.perform(get("/rozklad")).andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("rozkład jazdy</title>")));
     }
 }
