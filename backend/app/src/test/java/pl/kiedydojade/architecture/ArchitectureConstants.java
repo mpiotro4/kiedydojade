@@ -15,8 +15,8 @@ final class ArchitectureConstants {
     static final String FORECAST = "pl.kiedydojade.core.forecast..";
 
     static final String ADAPTER = "pl.kiedydojade.adapter..";
-    /** The app's wiring ({@code pl.kiedydojade.config}), not {@code core.config}. */
-    static final String WIRING = "pl.kiedydojade.config..";
+    /** The runnable app: main class and wiring ({@code app.config}, not {@code core.config}). */
+    static final String APP = "pl.kiedydojade.app..";
 
     static final String[] REST = {"org.springframework.web..", "org.springframework.http..", "jakarta.ws..",
             "jakarta.servlet.."};

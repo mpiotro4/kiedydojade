@@ -15,11 +15,13 @@ COPY backend/pom.xml backend/pom.xml
 COPY backend/domain/pom.xml backend/domain/pom.xml
 COPY backend/core/pom.xml backend/core/pom.xml
 COPY backend/adapter/pom.xml backend/adapter/pom.xml
+COPY backend/app/pom.xml backend/app/pom.xml
 # the modules' own artifacts are built below, not downloaded
 RUN mvn -B -q -f backend/pom.xml dependency:go-offline -DexcludeReactor=true
 COPY backend/domain/src backend/domain/src
 COPY backend/core/src backend/core/src
 COPY backend/adapter/src backend/adapter/src
+COPY backend/app/src backend/app/src
 COPY frontend frontend
 COPY --from=web /web/dist frontend/dist
 COPY db db
@@ -27,7 +29,7 @@ RUN mvn -B -q -f backend/pom.xml -Dmaven.test.skip=true -Dskip.installnodenpm -D
 
 FROM eclipse-temurin:25-jre
 WORKDIR /app
-COPY --from=build /build/backend/adapter/target/kiedy-*.jar app.jar
+COPY --from=build /build/backend/app/target/kiedy-*.jar app.jar
 ENV KIEDY_GTFS_DIR=/data/gtfs
 EXPOSE 8134
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]

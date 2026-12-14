@@ -19,18 +19,20 @@
   <!--
     domain:  pl.kiedydojade.domain, the pure domain model: records, enums, values (no Spring)
     core:    pl.kiedydojade.core, the rest of the hexagon: ports, tracking, services, configuration; depends on domain
-    adapter: the Spring Boot app: controllers, database, city API, GTFS, scheduler, wiring; depends on core
+    adapter: controllers and pages, database, city API, GTFS, scheduler; depends on core
+    app:     the runnable Spring Boot app: main class, wiring, application.yml; depends on adapter
   -->
   <modules>
     <module>domain</module>
     <module>core</module>
     <module>adapter</module>
+    <module>app</module>
   </modules>
 
   <properties>
     <java.version>25</java.version>
     <archunit.version>1.5.1</archunit.version>
-    <!-- only the adapter module is an application; `./mvnw -pl adapter -am spring-boot:run` skips the others -->
+    <!-- only the app module is an application; `./mvnw -pl app -am spring-boot:run` skips the others -->
     <spring-boot.run.skip>true</spring-boot.run.skip>
   </properties>
 
@@ -51,6 +53,11 @@
         <artifactId>kiedy-core</artifactId>
         <version>${project.version}</version>
         <type>test-jar</type>
+      </dependency>
+      <dependency>
+        <groupId>pl.kiedydojade</groupId>
+        <artifactId>kiedy-adapter</artifactId>
+        <version>${project.version}</version>
       </dependency>
     </dependencies>
   </dependencyManagement>

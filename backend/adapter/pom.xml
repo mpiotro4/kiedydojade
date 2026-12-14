@@ -11,11 +11,7 @@
 
   <artifactId>kiedy-adapter</artifactId>
   <name>kiedy-adapter</name>
-  <description>The Spring Boot app: web controllers, PostgreSQL, the city API, GTFS, the scheduler and the wiring.</description>
-
-  <properties>
-    <spring-boot.run.skip>false</spring-boot.run.skip>
-  </properties>
+  <description>The adapters: web controllers and pages, PostgreSQL and its migrations, the city API, GTFS, the scheduler.</description>
 
   <dependencies>
     <dependency>
@@ -56,12 +52,6 @@
       <scope>test</scope>
     </dependency>
     <dependency>
-      <groupId>com.tngtech.archunit</groupId>
-      <artifactId>archunit-junit5</artifactId>
-      <version>${archunit.version}</version>
-      <scope>test</scope>
-    </dependency>
-    <dependency>
       <groupId>org.testcontainers</groupId>
       <artifactId>testcontainers-postgresql</artifactId>
       <scope>test</scope>
@@ -74,12 +64,16 @@
   </dependencies>
 
   <build>
-    <!-- kiedy-<version>.jar, the name the Dockerfiles copy -->
-    <finalName>kiedy-${project.version}</finalName>
+    <!-- the web tests bind KiedyProperties from the app's own application.yml, so it is not copied here -->
+    <testResources>
+      <testResource>
+        <directory>src/test/resources</directory>
+      </testResource>
+      <testResource>
+        <directory>../app/src/main/resources</directory>
+      </testResource>
+    </testResources>
     <resources>
-      <resource>
-        <directory>src/main/resources</directory>
-      </resource>
       <!-- the monorepo's frontend/ is built (frontend-maven-plugin below) and served from the jar as /static/** -->
       <resource>
         <directory>../../frontend/dist</directory>
@@ -125,22 +119,6 @@
             <configuration><arguments>run build</arguments></configuration>
           </execution>
         </executions>
-      </plugin>
-      <plugin>
-        <groupId>org.springframework.boot</groupId>
-        <artifactId>spring-boot-maven-plugin</artifactId>
-      </plugin>
-      <!-- the ArchUnit rule classes (architecture/*Rules) are tests too -->
-      <plugin>
-        <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-surefire-plugin</artifactId>
-        <configuration>
-          <includes>
-            <include>**/*Test.java</include>
-            <include>**/*Tests.java</include>
-            <include>**/*Rules.java</include>
-          </includes>
-        </configuration>
       </plugin>
     </plugins>
   </build>

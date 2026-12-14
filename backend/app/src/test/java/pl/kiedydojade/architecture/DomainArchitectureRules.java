@@ -3,6 +3,7 @@ package pl.kiedydojade.architecture;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static pl.kiedydojade.architecture.ArchitectureConstants.ADAPTER;
+import static pl.kiedydojade.architecture.ArchitectureConstants.APP;
 import static pl.kiedydojade.architecture.ArchitectureConstants.CORE;
 import static pl.kiedydojade.architecture.ArchitectureConstants.DOMAIN;
 import static pl.kiedydojade.architecture.ArchitectureConstants.DOMAIN_SUFFIX;
@@ -11,7 +12,6 @@ import static pl.kiedydojade.architecture.ArchitectureConstants.JPA;
 import static pl.kiedydojade.architecture.ArchitectureConstants.REST;
 import static pl.kiedydojade.architecture.ArchitectureConstants.ROOT;
 import static pl.kiedydojade.architecture.ArchitectureConstants.SPRING;
-import static pl.kiedydojade.architecture.ArchitectureConstants.WIRING;
 import static pl.kiedydojade.architecture.ArchitectureConstants.concat;
 
 import com.tngtech.archunit.core.importer.ImportOption;
@@ -30,7 +30,7 @@ class DomainArchitectureRules {
 
     @ArchTest
     static final ArchRule domainDoesNotDependOnAdapters = noClasses().that().resideInAPackage(DOMAIN)
-            .should().dependOnClassesThat().resideInAnyPackage(ADAPTER, WIRING);
+            .should().dependOnClassesThat().resideInAnyPackage(ADAPTER, APP);
 
     @ArchTest
     static final ArchRule domainIsPlainJava = noClasses().that().resideInAPackage(DOMAIN)

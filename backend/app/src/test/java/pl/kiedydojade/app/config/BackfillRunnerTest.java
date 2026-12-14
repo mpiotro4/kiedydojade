@@ -1,4 +1,4 @@
-package pl.kiedydojade.config;
+package pl.kiedydojade.app.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

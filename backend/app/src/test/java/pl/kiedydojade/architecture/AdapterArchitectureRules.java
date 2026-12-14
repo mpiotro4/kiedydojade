@@ -2,10 +2,11 @@ package pl.kiedydojade.architecture;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
+import static pl.kiedydojade.architecture.ArchitectureConstants.ADAPTER;
+import static pl.kiedydojade.architecture.ArchitectureConstants.APP;
 import static pl.kiedydojade.architecture.ArchitectureConstants.PORT;
 import static pl.kiedydojade.architecture.ArchitectureConstants.ROOT;
 import static pl.kiedydojade.architecture.ArchitectureConstants.TRACKING;
-import static pl.kiedydojade.architecture.ArchitectureConstants.WIRING;
 
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
@@ -22,7 +23,12 @@ class AdapterArchitectureRules {
             .should().notDependOnEachOther();
 
     @ArchTest
+    static final ArchRule adaptersDoNotDependOnTheApp = noClasses().that().resideInAPackage(ADAPTER)
+            .should().dependOnClassesThat().resideInAPackage(APP)
+            .because("the app wires the adapters, not the other way round");
+
+    @ArchTest
     static final ArchRule controllersOnlyTalkToServices = noClasses().that().areAnnotatedWith(RestController.class)
-            .should().dependOnClassesThat().resideInAnyPackage(PORT, TRACKING, WIRING)
+            .should().dependOnClassesThat().resideInAnyPackage(PORT, TRACKING, APP)
             .because("controllers are thin: they map HTTP and delegate to a *Service, which holds the logic");
 }

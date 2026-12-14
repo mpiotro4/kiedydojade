@@ -3,6 +3,7 @@ package pl.kiedydojade.architecture;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static pl.kiedydojade.architecture.ArchitectureConstants.ADAPTER;
+import static pl.kiedydojade.architecture.ArchitectureConstants.APP;
 import static pl.kiedydojade.architecture.ArchitectureConstants.CORE;
 import static pl.kiedydojade.architecture.ArchitectureConstants.FEIGN;
 import static pl.kiedydojade.architecture.ArchitectureConstants.FORECAST;
@@ -14,7 +15,6 @@ import static pl.kiedydojade.architecture.ArchitectureConstants.ROOT;
 import static pl.kiedydojade.architecture.ArchitectureConstants.SERVICE_SUFFIX;
 import static pl.kiedydojade.architecture.ArchitectureConstants.SPRING;
 import static pl.kiedydojade.architecture.ArchitectureConstants.TRACKING;
-import static pl.kiedydojade.architecture.ArchitectureConstants.WIRING;
 import static pl.kiedydojade.architecture.ArchitectureConstants.concat;
 
 import com.tngtech.archunit.core.importer.ImportOption;
@@ -29,7 +29,7 @@ class CoreArchitectureRules {
 
     @ArchTest
     static final ArchRule coreDoesNotDependOnAdapters = noClasses().that().resideInAPackage(CORE)
-            .should().dependOnClassesThat().resideInAnyPackage(ADAPTER, WIRING)
+            .should().dependOnClassesThat().resideInAnyPackage(ADAPTER, APP)
             .because("adapters depend on core, never the reverse");
 
     @ArchTest

@@ -9,7 +9,7 @@ Backend: Spring Boot (Java 25) + PostgreSQL/PostGIS. Monorepo:
 
 | Katalog | Co |
 |---|---|
-| `backend/` | aplikacja Spring Boot (Maven, `./mvnw`), moduły `domain`, `core`, `adapter` |
+| `backend/` | aplikacja Spring Boot (Maven, `./mvnw`), moduły `domain`, `core`, `adapter`, `app` |
 | `frontend/` | strony: Vite + TypeScript + Preact, mapa Leaflet; budowane przez Maven do `frontend/dist` i serwowane przez backend jako `/static/**` |
 | `db/migration/` | migracje Flyway (SQL) |
 | `testdata/` | nagrane odpowiedzi API, wycinek GTFS linii 134, wyniki wzorcowe (`expected/`) |
@@ -19,7 +19,7 @@ Backend: Spring Boot (Java 25) + PostgreSQL/PostGIS. Monorepo:
 ```bash
 cp .env.example .env              # wpisz ZTM_API_KEY (i opcjonalnie CARTO_API_KEY); .env nie jest commitowany
 docker compose up -d db           # PostgreSQL + PostGIS
-cd backend && ./mvnw -pl adapter -am spring-boot:run
+cd backend && ./mvnw -pl app -am spring-boot:run
 ```
 
 ### Frontend
@@ -68,7 +68,7 @@ https://carto.com/basemaps/apikey, do 5 mln kafelków/mies. niekomercyjnie). Klu
 więc w panelu CARTO ogranicz go do swoich hostów. Bez klucza strona używa kafelków OpenStreetMap
 w szarości i przygaszonych.
 
-Konfiguracja: [backend/adapter/src/main/resources/application.yml](backend/adapter/src/main/resources/application.yml)
+Konfiguracja: [backend/app/src/main/resources/application.yml](backend/app/src/main/resources/application.yml)
 (linie, interwał, filtry, progi dopasowania). Nic nie jest zaszyte w kodzie.
 
 Testy: `cd backend && ./mvnw test` – działają na nagraniach z `testdata/`, bez sieci. Test z PostgreSQL
@@ -109,16 +109,17 @@ Każdy pojazd z danego dnia (czas lokalny, doba 00:00–24:00) przechodzi od now
 
 ## Struktura kodu
 
-Heksagonalnie, w trzech modułach Mavena (`backend/<moduł>`), z zależnościami tylko do środka:
+Heksagonalnie, w czterech modułach Mavena (`backend/<moduł>`), z zależnościami tylko do środka:
 
 | Moduł | Zależy od | Pakiety |
 |---|---|---|
 | `domain` | – | `domain`: tylko czysty model domenowy (rekordy, enumy, wartości), bez Springa |
 | `core` | `domain` | `core`: porty, śledzenie, usługi `*Service`, konfiguracja |
-| `adapter` | `core`, `domain` | aplikacja Spring Boot: kontrolery, baza, API miasta, GTFS, harmonogram, `config` (składanie obiektów) |
+| `adapter` | `core`, `domain` | `adapter`: kontrolery i strony, baza i migracje, API miasta, GTFS, harmonogram |
+| `app` | `adapter` | `app`: uruchamialna aplikacja: `KiedyApplication` (main), `app.config` (składanie obiektów), zewnętrzna konfiguracja `application.yml` |
 
 Granice modułów pilnuje Maven, a reguły w pakietach ArchUnit
-([backend/adapter/src/test/java/pl/kiedydojade/architecture](backend/adapter/src/test/java/pl/kiedydojade/architecture)):
+([backend/app/src/test/java/pl/kiedydojade/architecture](backend/app/src/test/java/pl/kiedydojade/architecture)):
 `DomainArchitectureRules` (`domain` nie zależy od `core`, adapterów, Springa, REST ani JPA; klasy z sufiksem
 `Domain` leżą w `domain`), `CoreArchitectureRules` (`core` nie zależy od adapterów, REST, JPA ani Feign; porty i
 śledzenie to czysta Java; `@Service` kończy się na `Service`), `AdapterArchitectureRules`.
@@ -136,7 +137,8 @@ Granice modułów pilnuje Maven, a reguły w pakietach ArchUnit
 | `adapter.db` | PostgreSQL/PostGIS (JDBC) |
 | `adapter.scheduler` | cykliczny poll |
 | `adapter.web` | cienkie kontrolery: mapowanie HTTP, parametry, delegowanie do `core.service` |
-| `config` | składanie obiektów `core` i adapterów (`Wiring`) |
+| `app` | `KiedyApplication`: `main`, start Springa nad wszystkimi modułami |
+| `app.config` | składanie obiektów `core` i adapterów (`Wiring`), jednorazowy backfill |
 
 Zgodność z implementacją w Pythonie sprawdza [ReferenceParityTest](backend/adapter/src/test/java/pl/kiedydojade/ReferenceParityTest.java):
 te same nagrania i ten sam GTFS dają te same kursy, filtry, dopasowania, opóźnienia i przystanki co wzorzec

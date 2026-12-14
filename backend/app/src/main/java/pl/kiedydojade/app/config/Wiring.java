@@ -1,4 +1,4 @@
-package pl.kiedydojade.config;
+package pl.kiedydojade.app.config;
 
 import java.time.Clock;
 import java.util.Set;
