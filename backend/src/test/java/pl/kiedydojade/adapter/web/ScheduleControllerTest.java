@@ -31,7 +31,7 @@ import pl.kiedydojade.domain.port.TimetableView;
 /** The timetable page's endpoints on a stubbed timetable: three trips, one of them measured. */
 @WebMvcTest(ScheduleController.class)
 @EnableConfigurationProperties(KiedyProperties.class)
-@Import(ScheduleControllerTest.Beans.class)
+@Import({ScheduleControllerTest.Beans.class, ScheduleService.class})
 class ScheduleControllerTest {
     /** 2026-12-06 is a Sunday; Warsaw is UTC+1 in December. */
     static final Instant T0900 = Instant.parse("2026-12-06T08:00:00Z");

@@ -32,7 +32,7 @@ import pl.kiedydojade.support.TestData;
 /** Endpoints and static files, on a LiveTracking that replayed the first polls of a recording. */
 @WebMvcTest(WebController.class)
 @EnableConfigurationProperties(KiedyProperties.class)
-@Import(WebControllerTest.Beans.class)
+@Import({WebControllerTest.Beans.class, WebService.class})
 class WebControllerTest {
     @TestConfiguration
     static class Beans {

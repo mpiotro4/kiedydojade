@@ -34,7 +34,7 @@ import pl.kiedydojade.support.TestData;
 /** The diagnostics endpoints on a LiveTracking that replayed the first polls of a recording. */
 @WebMvcTest(DiagController.class)
 @EnableConfigurationProperties(KiedyProperties.class)
-@Import(DiagControllerTest.Beans.class)
+@Import({DiagControllerTest.Beans.class, DiagService.class})
 class DiagControllerTest {
     @TestConfiguration
     static class Beans {
