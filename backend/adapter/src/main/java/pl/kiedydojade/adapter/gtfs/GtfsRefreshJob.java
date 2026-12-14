@@ -6,8 +6,8 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import pl.kiedydojade.core.config.KiedyProperties;
-import pl.kiedydojade.core.tracking.LiveTracking;
-import pl.kiedydojade.core.tracking.TimetableAhead;
+import pl.kiedydojade.core.bus.tracking.LiveTracking;
+import pl.kiedydojade.core.timetable.TimetableAhead;
 
 /**
  * Fetches the GTFS feed again every night, has the running app pick it up and saves the coming days. A failure is logged and the

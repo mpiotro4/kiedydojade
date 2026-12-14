@@ -3,17 +3,17 @@ package pl.kiedydojade.adapter.db;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import pl.kiedydojade.domain.Polyline;
+import pl.kiedydojade.domain.geo.Polyline;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 /** A route shape as the JSON kept in {@code timetable_shapes.points}: {@code [[lat, lon, along_m], ...]}. */
-final class ShapeCodec {
+public final class ShapeCodec {
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     private ShapeCodec() {}
 
-    static String encode(Polyline shape) {
+    public static String encode(Polyline shape) {
         List<double[]> pts = shape.latLons();
         double[] along = shape.alongM();
         StringBuilder sb = new StringBuilder(pts.size() * 36).append('[');
@@ -26,7 +26,7 @@ final class ShapeCodec {
         return sb.append(']').toString();
     }
 
-    static Polyline decode(String json) {
+    public static Polyline decode(String json) {
         try {
             double[][] a = JSON.readValue(json, double[][].class);
             List<double[]> latLons = new ArrayList<>(a.length);

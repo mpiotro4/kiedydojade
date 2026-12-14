@@ -10,10 +10,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
-import pl.kiedydojade.domain.Times;
-import pl.kiedydojade.core.port.BackfillStore;
-import pl.kiedydojade.core.port.TimetableSource;
-import pl.kiedydojade.core.tracking.Backfill;
+import pl.kiedydojade.domain.time.Times;
+import pl.kiedydojade.core.bus.port.BackfillStore;
+import pl.kiedydojade.core.timetable.port.TimetableSource;
+import pl.kiedydojade.core.bus.tracking.Backfill;
 
 /** Goes through the requested days: match again, report, and write only with {@code apply}. */
 final class BackfillRunner implements ApplicationRunner {

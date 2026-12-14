@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import pl.kiedydojade.domain.TripSchedule;
+import pl.kiedydojade.domain.timetable.TripSchedule;
 
 class NoForecasterTest {
     @Test

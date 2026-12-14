@@ -166,7 +166,7 @@ Znane pułapki API:
 
 ## Etap 3: prognoza czasu przyjazdu A → B
 
-**Status: ⬜ brak modelu; ✅ szkielet gotowy.** Szkielet: port `Forecaster` (`domain/port`, jedyna metoda: kurs + przystanek + „as of" → prognoza), `NoForecaster` jako placeholder (podmiana w `Wiring.forecaster()`), tabela `forecasts` (migracja V4, jeszcze nic do niej nie pisze), pole `forecast` przy przystankach w `/api/trip` i kolumna „Prognoza" w tabeli kursu. Dane wejściowe (`stop_passages`, `timetable_*`, `service_id`, `match_status`) są przygotowane; brakuje modelu, skryptu oceny (backtest), widoku A → B i 3 tygodni zebranych danych.
+**Status: ⬜ brak modelu; ✅ szkielet gotowy.** Szkielet: port `Forecaster` (`core.forecast.port`, jedyna metoda: kurs + przystanek + „as of" → prognoza), `NoForecaster` jako placeholder (podmiana w `Wiring.forecaster()`), tabela `forecasts` (migracja V4, jeszcze nic do niej nie pisze), pole `forecast` przy przystankach w `/api/trip` i kolumna „Prognoza" w tabeli kursu. Dane wejściowe (`stop_passages`, `timetable_*`, `service_id`, `match_status`) są przygotowane; brakuje modelu, skryptu oceny (backtest), widoku A → B i 3 tygodni zebranych danych.
 
 Dla autobusu danej linii jadącego (lub mającego odjechać) z A do B prognozuj czas przyjazdu do B. Model **deterministyczny**, bez ML:
 

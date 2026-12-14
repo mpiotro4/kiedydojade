@@ -1,4 +1,4 @@
-// The JSON the backend sends (Jackson, snake_case). Mirrors WebJson, ScheduleJson, DiagJson, ParkingController
+// The JSON the backend sends (Jackson, snake_case). Mirrors WebJson, ScheduleJson, DiagJson, ParkingJson
 // and AgreementStats in backend/*/src/main/java/pl/kiedydojade; keep the two in step.
 
 export type LatLon = [number, number];
@@ -77,7 +77,7 @@ export interface Schedule {
   rows: ScheduleRow[];
 }
 
-// ---- parking (ParkingController) ----
+// ---- parking (ParkingJson) ----
 
 export interface ParkingLot {
   id: string; name: string; capacity: number | null; lat: number | null; lon: number | null;

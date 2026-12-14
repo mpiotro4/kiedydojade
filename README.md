@@ -124,20 +124,27 @@ Granice modułów pilnuje Maven, a reguły w pakietach ArchUnit
 `Domain` leżą w `domain`), `CoreArchitectureRules` (`core` nie zależy od adapterów, REST, JPA ani Feign; porty i
 śledzenie to czysta Java; `@Service` kończy się na `Service`), `AdapterArchitectureRules`.
 
+Wewnątrz modułów pakiety są pogrupowane według funkcji: `bus` (autobusy na żywo i z historii), `parking`,
+`timetable` (rozkład), `diagnostics`, `forecast`, `map`.
+
 | Pakiet | Co zawiera |
 |---|---|
-| `domain` | rekordy: odczyt, rozkład, geometria trasy, wynik dopasowania, parametry logiki |
+| `domain.bus` | odczyt, pojazd, status dopasowania, przejazd przystanku, poll, statystyki zgodności, parametry logiki |
+| `domain.parking` | parking, próbka wolnych miejsc, profil dnia |
+| `domain.timetable` | kurs, przystanek kursu, rozkład dnia, tablica przystanku |
+| `domain.geo`, `domain.time`, `domain.forecast` | geometria trasy, czas (`Times`), prognoza |
 | `domain.enums` | wszystkie enumy domeny, także powtarzające się wartości: `MatchStatus`, `FilterVerdict`, `PassageMethod`, `FleetSource`, `Presence`, `GtfsFile`, `TimeFormat`, `Precision` |
-| `core.tracking` | filtr odczytów, śledzenie pojazdu (kroki: kandydaci, wybór kursu, przejazdy, status), `Processor`, `LiveTracking` (stan dnia, jeden poll) |
-| `core.port` | `PositionSource`, `TimetableSource`, `ObservationStore`, `Forecaster`, … |
+| `core.bus.tracking` | filtr odczytów, śledzenie pojazdu (kroki: kandydaci, wybór kursu, przejazdy, status), `Processor`, `LiveTracking` (stan dnia, jeden poll), `Backfill` |
+| `core.<funkcja>.port` | porty, np. `core.bus.port.PositionSource`, `core.parking.port.ParkingStore`, `core.timetable.port.TimetableSource`, `core.forecast.port.Forecaster` |
+| `core.<funkcja>.service` | logika stron: klasy `*Service` i modele odpowiedzi, np. `core.bus.service.FleetService` (`WebJson` = dokładnie to, co czyta frontend), `core.parking.service.ParkingService` |
+| `core.timetable` | `TimetableAhead` (rozkład na dziś i kolejne dni) |
 | `core.forecast` | `NoForecaster` |
-| `core.service` | logika stron: klasy `*Service` (np. `FleetService`, `ScheduleService`), modele odpowiedzi (`WebJson` = dokładnie to, co czyta frontend) |
 | `core.config` | `KiedyProperties` (`application.yml` → właściwości) |
-| `adapter.cityapi` | API ZTM + GTFS-RT (na żywo) oraz nagrania |
+| `adapter.cityapi.{bus,parking}` | API ZTM + GTFS-RT (na żywo) oraz nagrania; API parkingów |
 | `adapter.gtfs` | rozkład z plików GTFS |
-| `adapter.db` | PostgreSQL/PostGIS (JDBC) |
-| `adapter.scheduler` | cykliczny poll |
-| `adapter.web` | cienkie kontrolery: mapowanie HTTP, parametry, delegowanie do `core.service` |
+| `adapter.db.{bus,parking,timetable,diagnostics}` | PostgreSQL/PostGIS (JDBC) |
+| `adapter.scheduler.{bus,parking}` | cykliczny poll autobusów i parkingów |
+| `adapter.web.{bus,parking,timetable,diagnostics}` | cienkie kontrolery: mapowanie HTTP, parametry, delegowanie do `core.<funkcja>.service` |
 | `app` | `KiedyApplication`: `main`, start Springa nad wszystkimi modułami |
 | `app.config` | składanie obiektów `core` i adapterów (`Wiring`), jednorazowy backfill |
 

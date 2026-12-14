@@ -4,9 +4,9 @@ import java.time.Duration;
 import java.time.LocalTime;
 import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
-import pl.kiedydojade.domain.FilterSettings;
-import pl.kiedydojade.domain.TrackerSettings;
-import pl.kiedydojade.core.tracking.LiveTracking;
+import pl.kiedydojade.domain.bus.FilterSettings;
+import pl.kiedydojade.domain.bus.TrackerSettings;
+import pl.kiedydojade.core.bus.tracking.LiveTracking;
 
 /** Everything configurable, from application.yml. The API keys come from the environment or a .env file. */
 @ConfigurationProperties("kiedy")

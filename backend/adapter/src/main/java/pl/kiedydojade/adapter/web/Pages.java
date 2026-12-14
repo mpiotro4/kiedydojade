@@ -7,13 +7,13 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 
 /** Serves the built pages ({@code frontend/*.html}, packed into the jar under {@code static/}). */
-final class Pages {
+public final class Pages {
     private static final MediaType HTML = new MediaType("text", "html", StandardCharsets.UTF_8);
 
     private Pages() {}
 
     /** {@code name}: the page's file, e.g. {@code "schedule.html"}. */
-    static ResponseEntity<Resource> html(String name) {
+    public static ResponseEntity<Resource> html(String name) {
         return ResponseEntity.ok().contentType(HTML).body(new ClassPathResource("static/" + name));
     }
 }
