@@ -42,7 +42,7 @@ class CoreArchitectureRules {
     static final ArchRule trackingAndPortsArePlainJava = noClasses().that().resideInAPackage(CORE)
             .and().resideOutsideOfPackages(SERVICE, CORE_CONFIG)
             .should().dependOnClassesThat().resideInAnyPackage(concat(SPRING, INFRASTRUCTURE))
-            .because("everything in core but the services and the settings stays plain Java: ports, tracking, forecasting")
+            .because("everything in core but the services and the settings stays plain Java: ports, tracking, forecasting");
 
     @ArchTest
     static final ArchRule portsDoNotDependOnTracking = noClasses().that().resideInAPackage(PORT)
