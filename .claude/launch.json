@@ -4,7 +4,7 @@
     {
       "name": "kiedy-backend",
       "runtimeExecutable": "backend/mvnw",
-      "runtimeArgs": ["-f", "backend/pom.xml", "spring-boot:run"],
+      "runtimeArgs": ["-f", "backend/pom.xml", "-pl", "adapter", "-am", "spring-boot:run"],
       "port": 8134
     },
     {

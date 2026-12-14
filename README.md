@@ -9,7 +9,7 @@ Backend: Spring Boot (Java 25) + PostgreSQL/PostGIS. Monorepo:
 
 | Katalog | Co |
 |---|---|
-| `backend/` | aplikacja Spring Boot (Maven, `./mvnw`) |
+| `backend/` | aplikacja Spring Boot (Maven, `./mvnw`), moduły `domain`, `core`, `adapter` |
 | `frontend/` | strony: Vite + TypeScript + Preact, mapa Leaflet; budowane przez Maven do `frontend/dist` i serwowane przez backend jako `/static/**` |
 | `db/migration/` | migracje Flyway (SQL) |
 | `testdata/` | nagrane odpowiedzi API, wycinek GTFS linii 134, wyniki wzorcowe (`expected/`) |
@@ -19,12 +19,12 @@ Backend: Spring Boot (Java 25) + PostgreSQL/PostGIS. Monorepo:
 ```bash
 cp .env.example .env              # wpisz ZTM_API_KEY (i opcjonalnie CARTO_API_KEY); .env nie jest commitowany
 docker compose up -d db           # PostgreSQL + PostGIS
-cd backend && ./mvnw spring-boot:run
+cd backend && ./mvnw -pl adapter -am spring-boot:run
 ```
 
 ### Frontend
 
-`./mvnw package` / `spring-boot:run` same budują stronę (frontend-maven-plugin instaluje własnego Node w `backend/target`).
+`./mvnw package` / `spring-boot:run` same budują stronę (frontend-maven-plugin instaluje własnego Node w `backend/adapter/target`).
 Przy pracy nad stronami wygodniej uruchomić serwer Vite z odświeżaniem na żywo (backend musi działać na 8134):
 
 ```bash
@@ -68,7 +68,7 @@ https://carto.com/basemaps/apikey, do 5 mln kafelków/mies. niekomercyjnie). Klu
 więc w panelu CARTO ogranicz go do swoich hostów. Bez klucza strona używa kafelków OpenStreetMap
 w szarości i przygaszonych.
 
-Konfiguracja: [backend/src/main/resources/application.yml](backend/src/main/resources/application.yml)
+Konfiguracja: [backend/adapter/src/main/resources/application.yml](backend/adapter/src/main/resources/application.yml)
 (linie, interwał, filtry, progi dopasowania). Nic nie jest zaszyte w kodzie.
 
 Testy: `cd backend && ./mvnw test` – działają na nagraniach z `testdata/`, bez sieci. Test z PostgreSQL
@@ -109,8 +109,16 @@ Każdy pojazd z danego dnia (czas lokalny, doba 00:00–24:00) przechodzi od now
 
 ## Struktura kodu
 
-Heksagonalnie, lekko. Domena (`pl.kiedydojade.domain`) nie zależy od Springa ani od adapterów; pilnuje tego
-[ArchitectureTest](backend/src/test/java/pl/kiedydojade/ArchitectureTest.java).
+Heksagonalnie, lekko, w trzech modułach Mavena (`backend/<moduł>`), z zależnościami tylko do środka:
+
+| Moduł | Zależy od | Co zawiera |
+|---|---|---|
+| `domain` | – | czysta Java: modele, dopasowanie, opóźnienia, porty (bez Springa) |
+| `core` | `domain` | logika stron (klasy `*Service`), modele odpowiedzi, `KiedyProperties` |
+| `adapter` | `core`, `domain` | aplikacja Spring Boot: kontrolery, baza, API miasta, GTFS, harmonogram, `config` (składanie obiektów) |
+
+Granice modułów pilnuje Maven, a reguły w pakietach
+[ArchitectureTest](backend/adapter/src/test/java/pl/kiedydojade/ArchitectureTest.java).
 
 | Pakiet | Co zawiera |
 |---|---|
@@ -121,11 +129,11 @@ Heksagonalnie, lekko. Domena (`pl.kiedydojade.domain`) nie zależy od Springa an
 | `adapter.gtfs` | rozkład z plików GTFS |
 | `adapter.db` | PostgreSQL/PostGIS (JDBC) |
 | `adapter.scheduler` | cykliczny poll |
-| `core` | logika stron: klasy `*Service` (np. `FleetService`, `ScheduleService`) i modele odpowiedzi (`WebJson` = dokładnie to, co czyta frontend) |
+| `core` | logika stron: klasy `*Service` (np. `FleetService`, `ScheduleService`), modele odpowiedzi (`WebJson` = dokładnie to, co czyta frontend), `KiedyProperties` (`application.yml` → właściwości) |
 | `adapter.web` | cienkie kontrolery: mapowanie HTTP, parametry, delegowanie do `core` |
-| `config` | `application.yml` → właściwości, składanie obiektów domeny |
+| `config` | składanie obiektów domeny i adapterów (`Wiring`) |
 
-Zgodność z implementacją w Pythonie sprawdza [ReferenceParityTest](backend/src/test/java/pl/kiedydojade/ReferenceParityTest.java):
+Zgodność z implementacją w Pythonie sprawdza [ReferenceParityTest](backend/adapter/src/test/java/pl/kiedydojade/ReferenceParityTest.java):
 te same nagrania i ten sam GTFS dają te same kursy, filtry, dopasowania, opóźnienia i przystanki co wzorzec
 (`testdata/expected/*.jsonl`, generowane przez `reference/python/tools/export_golden.py`).
 
