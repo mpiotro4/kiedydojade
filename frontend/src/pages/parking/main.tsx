@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'preact/hooks';
 import { getJson, query } from '../../shared/api';
 import { Header, mount, Share, StatusItem, StatusStrip } from '../../shared/components';
-import { hm, plural } from '../../shared/format';
+import { hm } from '../../shared/format';
+import { t } from '../../shared/i18n';
 import { useInterval, useMount } from '../../shared/hooks';
 import type { ParkingChart, ParkingLot } from '../../shared/types';
 import { Chart } from './Chart';
 import './parking.css';
 
-const DAYS = ['poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota', 'niedziela'];
+/** the weekday names in the page's language, Monday first (2024-01-01 was a Monday) */
+const DAYS = Array.from({ length: 7 }, (_, i) => new Date(Date.UTC(2024, 0, 1 + i)).toLocaleDateString(t.locale, { weekday: 'long', timeZone: 'UTC' }));
 const isoWeekday = (d: Date) => (d.getDay() + 6) % 7 + 1;
 
 /** how full a lot is, 0–100, and its colour (null: capacity unknown) */
@@ -30,12 +32,12 @@ function App() {
   const loadLots = () => getJson<ParkingLot[]>('/api/parking').then(l => {
     setErr(''); setLots(l);
     setSel(s => s ?? l[0]?.id ?? null);               // the first lot until one is chosen
-  }).catch(e => setErr('nie można pobrać danych: ' + e));
+  }).catch(e => setErr(t.common.loadError(e)));
 
   const loadChart = () => {
     if (!sel) return;
     getJson<ParkingChart>('/api/parking/chart?' + query({ lot: sel, weekday, date }))
-      .then(setChart).catch(e => setErr('wykres: ' + e.message));
+      .then(setChart).catch(e => setErr(t.parking.chartError(e.message)));
   };
 
   useMount(loadLots);
@@ -57,46 +59,46 @@ function App() {
 
   return (
     <div class="park-page">
-      <Header page="parking" title="Miejsca parkingowe" />
+      <Header page="parking" title={t.parking.title} />
       <StatusStrip>
-        {lots && <StatusItem>{lots.length} {plural(lots.length, 'parking', 'parkingi', 'parkingów')}</StatusItem>}
-        {lots && <StatusItem>razem {totalFree} wolnych miejsc</StatusItem>}
-        {latest && <StatusItem>ostatni odczyt {latest}</StatusItem>}
-        {stale > 0 && <StatusItem level="warn">{stale} {plural(stale, 'nieaktualny', 'nieaktualne', 'nieaktualnych')}</StatusItem>}
-        <StatusItem>odświeżane co 60 s</StatusItem>
+        {lots && <StatusItem>{t.parking.lots(lots.length)}</StatusItem>}
+        {lots && <StatusItem>{t.parking.totalFree(totalFree)}</StatusItem>}
+        {latest && <StatusItem>{t.parking.lastReading(latest)}</StatusItem>}
+        {stale > 0 && <StatusItem level="warn">{t.parking.staleCount(stale)}</StatusItem>}
+        <StatusItem>{t.common.refreshedEvery(60)}</StatusItem>
         {err && <StatusItem level="bad">{err}</StatusItem>}
       </StatusStrip>
 
       <div class="park-layout">
         <aside class="lots">
           <div class="lots-head">
-            <span class="muted">sortuj</span>
+            <span class="muted">{t.parking.sort}</span>
             <select value={order} onChange={e => setOrder(e.currentTarget.value as Order)}>
-              <option value="name">nazwa</option>
-              <option value="free">najwięcej wolnych</option>
-              <option value="fill">najbardziej zapełnione</option>
+              <option value="name">{t.parking.byName}</option>
+              <option value="free">{t.parking.byFree}</option>
+              <option value="fill">{t.parking.byFill}</option>
             </select>
           </div>
-          {lots && !lots.length && <p class="muted">Brak danych – kolektor jeszcze nic nie zapisał (sprawdź log aplikacji).</p>}
+          {lots && !lots.length && <p class="muted">{t.parking.noData}</p>}
           {list.map(l => <LotCard key={l.id} l={l} on={sel === l.id} onClick={() => setSel(l.id)} />)}
         </aside>
 
         <main class="park-main">
           <div class="section-head">
-            <h2>{chart ? `${chart.name} – ${chart.weekday_name}` : 'Wybierz parking'}</h2>
-            {chart && <span class="section-sub">{chart.days} {chart.days === 1 ? 'zapisany dzień' : 'zapisanych dni'} tego dnia tygodnia
-              {chart.capacity ? ` · pojemność ${chart.capacity}` : ''}</span>}
+            <h2>{chart ? `${chart.name} – ${DAYS[chart.weekday - 1]}` : t.parking.choose}</h2>
+            {chart && <span class="section-sub">{t.parking.days(chart.days)}
+              {chart.capacity ? t.parking.capacity(chart.capacity) : ''}</span>}
           </div>
           <div class="controls">
-            <label>Dzień tygodnia
+            <label>{t.parking.weekday}
               <select value={weekday} onChange={e => { setDate(''); setWeekday(+e.currentTarget.value); }}>
                 {DAYS.map((d, i) => <option key={d} value={i + 1}>{d}</option>)}
               </select>
             </label>
-            <label>Konkretna data (rzeczywisty przebieg)
+            <label>{t.parking.date}
               <input type="date" value={date} onChange={e => pickDate(e.currentTarget.value)} />
             </label>
-            <label>Godzina (prognoza)
+            <label>{t.parking.time}
               <input type="time" value={time} onChange={e => setTime(e.currentTarget.value)} />
             </label>
           </div>
@@ -104,16 +106,12 @@ function App() {
           <div class="chart-box">
             {chart && <Chart chart={chart} time={time} onHover={m => setTime(hm(Math.floor(m / 15) * 15))} />}
             <div class="legend chart-legend">
-              <span><i style={{ background: 'var(--link)' }} />typowo (średnia z dni, ta pora)</span>
-              <span><i style={{ background: 'var(--link)', opacity: 0.3, height: '10px' }} />zakres 10–90 percentyla</span>
-              <span><i style={{ background: 'var(--d3)' }} />wybrana data (rzeczywiste)</span>
+              <span><i style={{ background: 'var(--link)' }} />{t.parking.typical}</span>
+              <span><i style={{ background: 'var(--link)', opacity: 0.3, height: '10px' }} />{t.parking.band}</span>
+              <span><i style={{ background: 'var(--d3)' }} />{t.parking.chosenDate}</span>
             </div>
           </div>
-          <div class="help">
-            Dane o wolnych miejscach pobieramy z API Warszawy co 2 minuty i zapisujemy w bazie. Prognoza na dany dzień tygodnia i godzinę
-            to średnia z zapisanych dni tygodnia o tej samej porze (kubełki co 15 min); pasmo pokazuje, jak bardzo wartości się wahały.
-            Im więcej zebranych tygodni, tym wiarygodniejszy wykres. Najedź na wykres, aby zmienić godzinę prognozy.
-          </div>
+          <div class="help">{t.parking.help}</div>
         </main>
       </div>
     </div>
@@ -122,7 +120,7 @@ function App() {
 
 type Order = 'name' | 'free' | 'fill';
 
-const collator = new Intl.Collator('pl');
+const collator = new Intl.Collator(t.locale);
 function sortLots(lots: ParkingLot[], order: Order) {
   const fillOf = (l: ParkingLot) => fill(l)?.[0] ?? -1;
   return [...lots].sort(order === 'free' ? (a, b) => b.free - a.free
@@ -136,10 +134,10 @@ function LotCard({ l, on, onClick }: { l: ParkingLot; on: boolean; onClick: () =
   return (
     <button class={'lot' + (on ? ' on' : '') + (l.stale ? ' stale' : '')} aria-pressed={on} onClick={onClick}>
       <span class="lot-name">{l.name}</span>
-      <span class="lot-free" style={{ color: f?.[1] ?? 'var(--unk)' }}>{l.free}<small> wolnych</small></span>
+      <span class="lot-free" style={{ color: f?.[1] ?? 'var(--unk)' }}>{l.free}<small>{t.parking.free}</small></span>
       <span class="lot-meta">
-        {f ? <><Share share={f[0] / 100} color={f[1]} /> {Math.round(f[0])}% z {l.capacity}</> : <span>pojemność nieznana</span>}
-        <span class={l.stale ? 'warn' : ''}>{l.at}{l.stale ? ' · nieaktualne' : ''}</span>
+        {f ? <><Share share={f[0] / 100} color={f[1]} /> {t.parking.fillOf(Math.round(f[0]), l.capacity)}</> : <span>{t.parking.capacityUnknown}</span>}
+        <span class={l.stale ? 'warn' : ''}>{l.at}{l.stale ? t.parking.stale : ''}</span>
       </span>
     </button>
   );
@@ -147,14 +145,15 @@ function LotCard({ l, on, onClick }: { l: ParkingLot; on: boolean; onClick: () =
 
 /** the typical number of free spaces at the chosen time */
 function ForecastLine({ chart, time }: { chart: ParkingChart; time: string }) {
-  const [h, m] = (time || '08:00').split(':').map(Number), t = h * 60 + m;
-  const p = chart.profile.find(p => t >= p.minute && t < p.minute + chart.bucket_min);
+  const T = t.parking;
+  const [h, m] = (time || '08:00').split(':').map(Number), min = h * 60 + m;
+  const p = chart.profile.find(p => min >= p.minute && min < p.minute + chart.bucket_min);
   return (
     <div class="forecast">
       {p ? <>
-        <b>{chart.weekday_name} {hm(t)}</b>: typowo ok. <b class="big">{Math.round(p.avg)}</b> wolnych miejsc{' '}
-        <span class="muted">(zakres {Math.round(p.p10)}–{Math.round(p.p90)}, z {p.samples} odczytów)</span>
-      </> : <span class="muted">Brak zapisanych danych dla tej pory – kolektor jeszcze ich nie zebrał.</span>}
+        <b>{DAYS[chart.weekday - 1]} {hm(min)}</b>{T.typicallyAbout}<b class="big">{Math.round(p.avg)}</b>{T.freeSpaces}{' '}
+        <span class="muted">{T.range(Math.round(p.p10), Math.round(p.p90), p.samples)}</span>
+      </> : <span class="muted">{T.noProfile}</span>}
     </div>
   );
 }

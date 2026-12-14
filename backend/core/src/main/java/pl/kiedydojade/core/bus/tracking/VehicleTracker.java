@@ -6,7 +6,9 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import pl.kiedydojade.domain.bus.Note;
 import pl.kiedydojade.domain.bus.Passage;
+import pl.kiedydojade.domain.enums.Message;
 import pl.kiedydojade.domain.geo.Projection;
 import pl.kiedydojade.domain.bus.Reading;
 import pl.kiedydojade.domain.bus.Status;
@@ -32,7 +34,7 @@ public final class VehicleTracker {
     private int nextIdx;                                    // first stop not passed yet
     private List<Passage> passages = new ArrayList<>();
     private final Set<String> finished = new HashSet<>();   // trip_ids this bus is done with
-    private final java.util.Map<String, String> finishedWhy = new java.util.HashMap<>();   // trip_id -> why it was closed
+    private final java.util.Map<String, Note> finishedWhy = new java.util.HashMap<>();   // trip_id -> why it was closed
     private Double previousTripDelay;
     private double maxAlong = Double.NEGATIVE_INFINITY;
     private List<Passage> newPassages = List.of();          // found by the latest update()
@@ -63,17 +65,17 @@ public final class VehicleTracker {
         newPassages = List.of();
         List<Trip> trips = tt.brigadeTrips(r.line(), r.brigade());
         if (trips.isEmpty()) {
-            return unmatched("brygada " + r.brigade() + " nie ma kursów w rozkładzie (GTFS)");
+            return unmatched(Note.of(Message.NO_BRIGADE_TRIPS, r.brigade()));
         }
         if (trip != null && r.time().isAfter(trip.end().plus(Times.minutes(Math.max(cfg.postMin(), cfg.stickyPostMin()))))) {  // window ran out
-            finish(trip, "minęło okno czasowe kursu");
+            finish(trip, Note.of(Message.TRIP_WINDOW_PASSED));
         }
 
         // 1. candidates on route
         List<Trip> cands = Candidates.candidateTrips(trips, r, finished, cfg, trip);
         if (cands.isEmpty()) {
-            return unmatched("brak kursu brygady " + r.brigade() + " około " + Times.hm(r.time()) + " (rozkład tej brygady: "
-                    + span(trips) + "; " + around(trips, r.time()) + ")" + closedNow(trips, r.time()));
+            return unmatched(Note.of(Message.NO_TRIP_AROUND, r.brigade(), Times.hm(r.time()), span(trips),
+                    around(trips, r.time()), closedNow(trips, r.time())));
         }
         Double near = history.isEmpty() ? null : history.getLast().along();
         List<OnRoute> onRoute = new ArrayList<>();
@@ -86,14 +88,13 @@ public final class VehicleTracker {
             }
         }
         if (onRoute.isEmpty()) {
-            return unmatched(String.format(java.util.Locale.ROOT, "poza trasą kursów brygady %s (najbliżej %.0f m)",
-                    r.brigade(), nearest));
+            return unmatched(Note.of(Message.OFF_ROUTE, r.brigade(), nearest));
         }
 
         // 2. which trip
         Chosen chosen = choose(onRoute, r.time());
         if (chosen.pick() == null) {
-            return unmatched(chosen.reason().isEmpty() ? "brak pasującego kursu" : chosen.reason());
+            return unmatched(chosen.reason().isEmpty() ? Note.of(Message.NO_MATCHING_TRIP) : chosen.reason());
         }
         Trip tr = chosen.pick().trip();
         Projection proj = chosen.pick().proj();
@@ -119,25 +120,24 @@ public final class VehicleTracker {
         return status;
     }
 
-    private void finish(Trip t, String why) {
+    private void finish(Trip t, Note why) {
         finished.add(t.tripId());
         finishedWhy.put(t.tripId(), why);
     }
 
     /** Trips running now that this bus had closed earlier: the usual reason a bus with a timetable stays unmatched. */
-    private String closedNow(List<Trip> trips, Instant now) {
-        StringBuilder sb = new StringBuilder();
+    private List<Note> closedNow(List<Trip> trips, Instant now) {
+        List<Note> closed = new ArrayList<>();
         for (Trip t : trips) {
             if (finished.contains(t.tripId()) && !t.start().isAfter(now) && !t.end().isBefore(now)) {
-                sb.append(sb.isEmpty() ? "; kurs " : ", ").append(Times.hm(t.start())).append('–').append(Times.hm(t.end()))
-                        .append(" zamknięty (").append(finishedWhy.getOrDefault(t.tripId(), "?")).append(')');
+                closed.add(Note.of(Message.TRIP_CLOSED, Times.hm(t.start()), Times.hm(t.end()), finishedWhy.getOrDefault(t.tripId(), Note.NONE)));
             }
         }
-        return sb.toString();
+        return closed;
     }
 
     /** The brigade's trips in the loaded timetable as a range, e.g. {@code 2026-12-10 04:24–23:40}: shows at once if it is the wrong day. */
-    private static String span(List<Trip> trips) {
+    private static Note span(List<Trip> trips) {
         Trip first = trips.getFirst(), last = trips.getLast();
         for (Trip t : trips) {
             first = t.start().isBefore(first.start()) ? t : first;
@@ -146,11 +146,11 @@ public final class VehicleTracker {
         String from = Times.local(first.start()).toLocalDate() + " " + Times.hm(first.start());
         String to = Times.local(last.end()).toLocalDate().equals(Times.local(first.start()).toLocalDate()) ? Times.hm(last.end())
                 : Times.local(last.end()).toLocalDate() + " " + Times.hm(last.end());
-        return trips.size() + " kursów, " + from + "–" + to;
+        return Note.of(Message.TRIPS_SPAN, trips.size(), from, to);
     }
 
     /** The trips either side of the reading: tells a long layover or break (nothing to match) from a missing timetable. */
-    private static String around(List<Trip> trips, Instant now) {
+    private static Note around(List<Trip> trips, Instant now) {
         Trip before = null, after = null;
         for (Trip t : trips) {
             if (!t.end().isAfter(now) && (before == null || t.end().isAfter(before.end()))) {
@@ -160,9 +160,9 @@ public final class VehicleTracker {
                 after = t;
             }
         }
-        String prev = before == null ? "wcześniej brak kursów" : "poprzedni kurs do " + hmOn(before.end(), now);
-        String next = after == null ? "dalej brak kursów" : "następny od " + hmOn(after.start(), now);
-        return prev + ", " + next;
+        Note prev = before == null ? Note.of(Message.NO_EARLIER_TRIPS) : Note.of(Message.PREVIOUS_TRIP, hmOn(before.end(), now));
+        Note next = after == null ? Note.of(Message.NO_LATER_TRIPS) : Note.of(Message.NEXT_TRIP, hmOn(after.start(), now));
+        return Note.of(Message.BEFORE_AND_AFTER, prev, next);
     }
 
     /** HH:mm, with the date added when it is not the reading's own day. */
@@ -171,28 +171,28 @@ public final class VehicleTracker {
                 : Times.local(t).toLocalDate() + " " + Times.hm(t);
     }
 
-    private record Chosen(OnRoute pick, String reason) {}
+    private record Chosen(OnRoute pick, Note reason) {}
 
     private Chosen choose(List<OnRoute> onRoute, Instant now) {
-        String reason = "";
+        Note reason = Note.NONE;
         if (trip != null) {
             Assessment a = TripChoice.assessCurrent(trip, onRoute, arrived(), history, now, cfg);
             if (a.verdict() == Verdict.KEEP) {
-                return new Chosen(a.current(), "");
+                return new Chosen(a.current(), Note.NONE);
             }
             Trip current = trip;
             List<OnRoute> others = onRoute.stream().filter(o -> !o.trip().equals(current)).toList();
             if (a.verdict() == Verdict.WRONG_DIRECTION && others.isEmpty()) {
                 // moving back with no other trip to switch to (GPS jitter, a turn-around): stay on this trip
                 // rather than closing it, or the bus would stay unmatched until the app restarts
-                return new Chosen(a.current(), "");
+                return new Chosen(a.current(), Note.NONE);
             }
             if (a.verdict() == Verdict.HANDOVER) {
-                finish(trip, "autobus dojechał do końca i jest następny kurs");
+                finish(trip, Note.of(Message.TRIP_HANDOVER));
             }
             if (a.verdict() == Verdict.WRONG_DIRECTION) {
-                finish(trip, "pojazd cofnął się na trasie");
-                reason = "pojazd cofnął się na trasie poprzedniego kursu, zmieniono kurs";
+                finish(trip, Note.of(Message.MOVED_BACK));
+                reason = Note.of(Message.MOVED_BACK_SWITCHED);
             }
             onRoute = others;
             if (onRoute.isEmpty()) {
@@ -215,7 +215,7 @@ public final class VehicleTracker {
         maxAlong = Double.NEGATIVE_INFINITY;
     }
 
-    private Status unmatched(String reason) {
+    private Status unmatched(Note reason) {
         setTrip(null);
         return Status.unmatched(reason);
     }

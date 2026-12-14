@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import org.springframework.stereotype.Service;
 import pl.kiedydojade.core.config.KiedyProperties;
+import pl.kiedydojade.domain.enums.Language;
 import pl.kiedydojade.domain.enums.MatchStatus;
 import pl.kiedydojade.domain.enums.Precision;
 import pl.kiedydojade.domain.enums.Presence;
@@ -43,7 +44,7 @@ public class DiagService {
         this.startedAt = clock.instant();
     }
 
-    public DiagJson.Diag diag() {
+    public DiagJson.Diag diag(Language lang) {
         Instant now = clock.instant();
         var state = tracking.state();
         var health = tracking.health();
@@ -54,7 +55,7 @@ public class DiagService {
         for (VehicleView v : state.views().values()) {
             latestByBrigade.merge(v.reading().line() + "/" + v.reading().brigade(), v,
                     (a, b) -> a.seenAt().isAfter(b.seenAt()) ? a : b);
-            vehicles.add(vehicle(v, lastPoll, now));
+            vehicles.add(vehicle(v, lastPoll, now, lang));
         }
         vehicles.sort(Comparator.comparing((DiagJson.Vehicle v) -> Presence.fromCode(v.presence()))
                 .thenComparing(DiagJson.Vehicle::line).thenComparing(DiagJson.Vehicle::brigade));
@@ -107,7 +108,7 @@ public class DiagService {
                 s.positionsPerDay().stream().map(d -> new DiagJson.DayCount(d.day().toString(), d.positions())).toList());
     }
 
-    private DiagJson.Vehicle vehicle(VehicleView v, Instant lastPoll, Instant now) {
+    private DiagJson.Vehicle vehicle(VehicleView v, Instant lastPoll, Instant now, Language lang) {
         var r = v.reading();
         boolean inLatest = lastPoll != null && !v.seenAt().isBefore(lastPoll);
         long gpsAge = Duration.between(r.time(), now).toSeconds();
@@ -117,7 +118,7 @@ public class DiagService {
                 : v.rt().tripId().equals(st.trip().tripId());
         return new DiagJson.Vehicle(r.vehicle(), r.line(), r.brigade(), presence, r.time().toString(), gpsAge,
                 v.seenAt().toString(), Duration.between(v.seenAt(), now).toSeconds(),
-                st == null ? null : st.status().code(), st == null ? null : st.reason(),
+                st == null ? null : st.status().code(), st == null ? null : st.reason().text(lang),
                 st == null || st.trip() == null ? null : st.trip().headsign(),
                 st == null || st.delayMin() == null ? null : Precision.TENTH.round(st.delayMin()), rtAgrees, r.lat(),
                 r.lon());

@@ -1,5 +1,6 @@
 import type { ParkingChart } from '../../shared/types';
 import { pad } from '../../shared/format';
+import { t } from '../../shared/i18n';
 
 const W = 900, H = 360, L = 48, R = 14, T = 12, B = 30;
 
@@ -24,7 +25,7 @@ export function Chart({ chart: c, time, onHover }: { chart: ParkingChart; time: 
   };
 
   return (
-    <svg class="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Wolne miejsca w ciągu dnia">
+    <svg class="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t.parking.chartLabel}>
       {[0, 1, 2, 3, 4].map(i => {
         const v = maxV * i / 4;
         return <g key={i}>

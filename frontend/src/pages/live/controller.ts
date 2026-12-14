@@ -1,8 +1,9 @@
 import * as L from 'leaflet';
 import { effect } from '@preact/signals';
-import { getJson, query } from '../../shared/api';
+import { apiFetch, getJson, query } from '../../shared/api';
 import { cssVar, delayVarName } from '../../shared/delay';
 import { esc, fmtDelay, localInput, warsaw } from '../../shared/format';
+import { t } from '../../shared/i18n';
 import type { AtBus, AtSnapshot, LiveSnapshot, MatchedVehicle, Route, TripDetail, UnmatchedVehicle } from '../../shared/types';
 import { BusLayer, type MapBus } from '../../map/busLayer';
 import { createMap } from '../../map/map';
@@ -84,8 +85,8 @@ function drawSelectedRoute(d: TripDetail) {
       pane: 'stops', radius: 4.5, color: c, weight: 2, fillOpacity: 1,
       fillColor: passed ? cssVar(delayVarName(s.delay_min)) : '#fff',
     })
-      .bindTooltip(`<b>${esc(s.name)}</b>${s.request_stop ? ' <span class="muted">(na żądanie)</span>' : ''}<br>`
-        + `rozkład ${s.scheduled}` + (passed ? ` · odjazd ${s.actual} (${fmtDelay(s.delay_min)})` : ''), { direction: 'top', offset: [0, -4] })
+      .bindTooltip(`<b>${esc(s.name)}</b>${s.request_stop ? ` <span class="muted">${t.live.requestStop}</span>` : ''}<br>`
+        + t.live.stopTip(s.scheduled) + (passed ? t.live.departedTip(s.actual, fmtDelay(s.delay_min)) : ''), { direction: 'top', offset: [0, -4] })
       .on('click', L.DomEvent.stopPropagation));   // clicking a stop keeps the selection
   }
 }
@@ -117,7 +118,7 @@ export function showLines(lines: Set<string>) {
 // ---- turning data into map buses and table rows ----
 
 const unmatchedTip = (x: { line: string; brigade: string; vehicle: string | null }, reason?: string) =>
-  `${esc(x.line)} bryg. ${esc(x.brigade)} (${esc(x.vehicle)}): niedopasowany${reason ? ' – ' + esc(reason) : ''}`;
+  `${esc(x.line)} ${t.live.brigadeTip(esc(x.brigade))} (${esc(x.vehicle)}): ${t.live.unmatched}${reason ? ' – ' + esc(reason) : ''}`;
 
 function liveBus(v: MatchedVehicle): MapBus {
   const sel = selection.value;
@@ -125,7 +126,7 @@ function liveBus(v: MatchedVehicle): MapBus {
     key: v.vehicle, kind: 'delay', lat: v.lat, lon: v.lon, line: v.line, delay_min: v.delay_min,
     tentative: v.status === 'tentative', bearing: v.bearing, direction_id: v.direction_id,
     selected: sel?.kind === 'vehicle' && sel.id === v.vehicle,
-    tooltip: () => `${esc(v.line)} → ${esc(v.direction)} · bryg. ${esc(v.brigade)} · ${esc(v.vehicle)}<br>`
+    tooltip: () => `${esc(v.line)} → ${esc(v.direction)} · ${t.live.brigadeTip(esc(v.brigade))} · ${esc(v.vehicle)}<br>`
       + `${fmtDelay(v.delay_min)} · ${esc(v.last_stop || v.delay_note)}`,
     onClick: () => selectVehicle(v.vehicle),
   };
@@ -144,8 +145,8 @@ export function atBus(b: AtBus): MapBus {
     key, kind: planned ? 'planned' : 'delay', lat: b.lat, lon: b.lon, line: b.line, delay_min: b.delay_min,
     tentative: b.status === 'tentative', bearing: b.bearing, direction_id: b.direction_id,
     selected: sel?.kind === 'trip' && b.trip_id != null && sel.id === b.trip_id,
-    tooltip: () => `${esc(b.line)} → ${esc(b.direction)} · bryg. ${esc(b.brigade)}${b.vehicle ? ' · ' + esc(b.vehicle) : ''}<br>`
-      + (planned ? `po odjeździe z: ${esc(b.last_stop)} (rozkład ${b.last_stop_scheduled})`
+    tooltip: () => `${esc(b.line)} → ${esc(b.direction)} · ${t.live.brigadeTip(esc(b.brigade))}${b.vehicle ? ' · ' + esc(b.vehicle) : ''}<br>`
+      + (planned ? t.live.afterDeparture(esc(b.last_stop), b.last_stop_scheduled)
                  : `${fmtDelay(b.delay_min)}${b.last_stop ? ' · ' + esc(b.last_stop) : ''}`),
     onClick: () => selectTrip(b.trip_id),
   };
@@ -171,7 +172,7 @@ export function showAtTables(list: AtBus[]) {
   tables.value = {
     buses: list.filter(b => b.status !== 'unmatched').map(atRow),
     unmatched: list.filter(b => b.status === 'unmatched')
-      .map((b): UnmatchedRow => ({ key: b.vehicle ?? '', mapKey: b.vehicle ?? b.trip_id ?? '', line: b.line, brigade: b.brigade, vehicle: b.vehicle, reason: 'niedopasowany' })),
+      .map((b): UnmatchedRow => ({ key: b.vehicle ?? '', mapKey: b.vehicle ?? b.trip_id ?? '', line: b.line, brigade: b.brigade, vehicle: b.vehicle, reason: t.live.unmatched })),
   };
 }
 
@@ -204,15 +205,15 @@ export async function refresh() {
     const s = await getJson<LiveSnapshot>('/api/live');
     if (atTime.value || schedNow.value) return;          // the view was switched meanwhile
     setLines(s.lines);
-    meta.value = `ostatnie odpytanie: ${s.last_poll ?? '–'}`;
-    error.value = s.last_error ? `błąd: ${s.last_error}` : '';
+    meta.value = t.live.lastPoll(s.last_poll ?? '–');
+    error.value = s.last_error ? t.live.serverError(s.last_error) : '';
     nextPollAt.value = s.next_poll_in_s == null ? null : Date.now() + s.next_poll_in_s * 1000;
     picture = { kind: 'live', snap: s };
     render();
     const sel = selection.value;
     if (sel?.kind === 'vehicle') showVehicleDetail(sel.id, true);
   } catch (e) {
-    error.value = 'nie można pobrać danych: ' + e;
+    error.value = t.common.loadError(e);
   }
 }
 
@@ -227,15 +228,15 @@ export async function loadAt(now = false) {
   try {
     const s = await getJson<AtSnapshot>('/api/at?' + query({ time: when, source: now ? 'schedule' : source.value }));
     if (stale()) return;                                  // a newer request, or the view was switched meanwhile
-    modeLabel.value = (s.mode === 'schedule' ? 'rozkład · ' : 'nagrane · ') + s.at;
-    if (now) meta.value = 'rozkład na teraz (' + s.at.slice(11, 16) + '): pozycje wyliczone z rozkładu, nie z GPS';
+    modeLabel.value = (s.mode === 'schedule' ? t.live.modeSchedule : t.live.modeRecorded) + s.at;
+    if (now) meta.value = t.live.schedNowMeta(s.at.slice(11, 16));
     note.value = s.note;
     error.value = '';
     picture = { kind: 'at', buses: s.buses };
     render();
     showTripDetail(true);
   } catch (e) {
-    error.value = 'nie można pobrać danych: ' + e;
+    error.value = t.common.loadError(e);
   }
 }
 
@@ -264,16 +265,16 @@ function selectTrip(tripId: string | null) {
 }
 
 async function showVehicleDetail(vehicle: string, quiet = false) {
-  const r = await fetch('/api/vehicle/' + encodeURIComponent(vehicle));
+  const r = await apiFetch('/api/vehicle/' + encodeURIComponent(vehicle));
   if (!isSelected('vehicle', vehicle)) return;      // selection changed while loading
   if (!r.ok) {
     selLayer.clearLayers(); shownTrip = null;
     fadeRoutes(false);
-    if (!quiet) detail.value = { message: 'Pojazd nie jest dopasowany do kursu.' };
+    if (!quiet) detail.value = { message: t.live.notMatched };
     return;
   }
   const d: TripDetail = await r.json();
-  if (isSelected('vehicle', vehicle)) showDetail(d, `Pojazd ${vehicle}`);
+  if (isSelected('vehicle', vehicle)) showDetail(d, t.live.vehicleTitle(vehicle));
 }
 
 /** the moment whose measurements the trip detail shows */
@@ -284,16 +285,16 @@ export async function showTripDetail(force: boolean) {
   const sel = selection.value, now = Date.now();
   if (sel?.kind !== 'trip' || (!force && now - detailAt < 2000)) return;
   detailAt = now;
-  const r = await fetch('/api/trip?' + query({ trip_id: sel.id, time: tripMoment() }));
+  const r = await apiFetch('/api/trip?' + query({ trip_id: sel.id, time: tripMoment() }));
   if (!isSelected('trip', sel.id)) return;
   if (!r.ok) {
-    detail.value = { message: 'Rozkład tego kursu nie jest zapisany.' };
+    detail.value = { message: t.live.tripNotStored };
     selLayer.clearLayers(); shownTrip = null;
     fadeRoutes(false);
     return;
   }
   const d: TripDetail = await r.json();
-  if (isSelected('trip', sel.id)) showDetail(d, 'Kurs');
+  if (isSelected('trip', sel.id)) showDetail(d, t.live.tripTitle);
 }
 
 function showDetail(d: TripDetail, title: string) {

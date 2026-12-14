@@ -1,4 +1,5 @@
 import { Header, mount, StatusStrip } from '../../shared/components';
+import { t } from '../../shared/i18n';
 import { LinePicker, MapView, SidePanel, Status } from './components';
 import './live.css';
 
@@ -6,7 +7,7 @@ import './live.css';
 function App() {
   return (
     <div class="live-page">
-      <Header page="live" title="Kiedy dojadę">
+      <Header page="live" title={t.live.title}>
         <LinePicker />
       </Header>
       <StatusStrip><Status /></StatusStrip>

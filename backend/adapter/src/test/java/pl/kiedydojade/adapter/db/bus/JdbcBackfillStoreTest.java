@@ -21,6 +21,8 @@ import pl.kiedydojade.domain.bus.Reading;
 import pl.kiedydojade.domain.bus.Status;
 import pl.kiedydojade.domain.timetable.StopTime;
 import pl.kiedydojade.domain.timetable.Trip;
+import pl.kiedydojade.domain.bus.Note;
+import pl.kiedydojade.domain.enums.Message;
 
 /** Reading stored positions and writing better matches back, on the real PostgreSQL/PostGIS. Needs Docker. */
 @Testcontainers(disabledWithoutDocker = true)
@@ -48,11 +50,11 @@ class JdbcBackfillStoreTest {
 
     private static Observation unmatched(int sec) {
         var r = new Reading("V1", "134", "1", T0.plusSeconds(sec), 52.25, 20.95 + sec / 6000.0);
-        return new Observation(r.time(), r, FilterVerdict.OK, Status.unmatched("brak kursu"), null, 2);
+        return new Observation(r.time(), r, FilterVerdict.OK, Status.unmatched(Note.of(Message.NO_MATCHING_TRIP)), null, 2);
     }
 
     private static Observation matched(Observation before) {
-        var st = new Status(MatchStatus.CONFIRMED, "", trip(), 100.0, 3.0, null, 0.5, "");
+        var st = new Status(MatchStatus.CONFIRMED, Note.NONE, trip(), 100.0, 3.0, null, 0.5, Note.NONE);
         return new Observation(before.fetchedAt(), before.reading(), FilterVerdict.OK, st, null, 3);
     }
 

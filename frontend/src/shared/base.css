@@ -14,6 +14,12 @@ h2 { font-size: 15px; margin: 18px 0 6px; }
 .page-nav a.on { color: var(--fg); font-weight: 600; border-bottom-color: var(--link); }
 .nav-dev { display: inline-flex; gap: var(--s3); align-items: center; padding-left: var(--s3); border-left: 1px solid var(--line); }
 .nav-group { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.lang-switch { display: inline-flex; padding-left: var(--s3); border-left: 1px solid var(--line); }
+.lang-switch button { font: inherit; font-size: var(--fs-xs); font-weight: 600; padding: 1px 7px; border: 1px solid var(--line);
+                      background: var(--bg); color: var(--soft); cursor: pointer; }
+.lang-switch button:first-child { border-radius: 6px 0 0 6px; }
+.lang-switch button:last-child { border-radius: 0 6px 6px 0; border-left: 0; }
+.lang-switch button.on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 
 /* the body of a document-like page (not the map) */
 .page-main { padding: var(--s3) var(--s4) var(--s5); max-width: 1280px; box-sizing: border-box; }

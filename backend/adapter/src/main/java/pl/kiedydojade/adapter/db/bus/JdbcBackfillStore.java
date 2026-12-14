@@ -11,6 +11,7 @@ import pl.kiedydojade.domain.bus.Observation;
 import pl.kiedydojade.domain.bus.Reading;
 import pl.kiedydojade.domain.bus.StoredPosition;
 import pl.kiedydojade.core.bus.port.BackfillStore;
+import pl.kiedydojade.domain.enums.Language;
 
 /** Reads stored positions and writes better matches back to the {@code positions} and {@code stop_passages} tables. */
 public final class JdbcBackfillStore implements BackfillStore {
@@ -49,7 +50,7 @@ public final class JdbcBackfillStore implements BackfillStore {
                     int i = 1;
                     ps.setString(i++, o.ourTripId());
                     ps.setString(i++, st.status().code());
-                    ps.setString(i++, st.reason().isEmpty() ? null : st.reason());
+                    ps.setString(i++, st.reason().isEmpty() ? null : st.reason().text(Language.DEFAULT));
                     ps.setInt(i++, o.matcherVersion());
                     ps.setString(i++, o.reading().vehicle());
                     ps.setTimestamp(i, Timestamp.from(o.reading().time()));

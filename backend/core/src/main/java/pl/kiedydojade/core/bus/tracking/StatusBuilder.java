@@ -2,8 +2,9 @@ package pl.kiedydojade.core.bus.tracking;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Locale;
+import pl.kiedydojade.domain.bus.Note;
 import pl.kiedydojade.domain.enums.MatchStatus;
+import pl.kiedydojade.domain.enums.Message;
 import pl.kiedydojade.domain.bus.Passage;
 import pl.kiedydojade.domain.geo.Projection;
 import pl.kiedydojade.domain.bus.Status;
@@ -16,7 +17,7 @@ import pl.kiedydojade.domain.timetable.Trip;
  * Match status and delay of a tracked vehicle. Direction is "confirmed" once the bus has moved forward along
  * the trip by {@code minMoveM} and left the starting terminus area; until then the match is "tentative".
  * Delay = actual - scheduled time at the last passed stop. With no stop passed yet and the bus still at the
- * starting terminus, the delay runs from the scheduled departure. The texts are shown on the page.
+ * starting terminus, the delay runs from the scheduled departure. The notes are shown on the page, in its language.
  */
 final class StatusBuilder {
     private StatusBuilder() {}
@@ -26,10 +27,10 @@ final class StatusBuilder {
         boolean moved = maxAlong - history.getFirst().along() >= cfg.minMoveM()
                 && TripChoice.leftStart(trip, maxAlong, cfg);
         MatchStatus status = moved ? MatchStatus.CONFIRMED : MatchStatus.TENTATIVE;
-        String reason = moved ? "" : "kierunek jeszcze niepotwierdzony (pojazd stoi lub dopiero zaczął kurs)";
+        Note reason = moved ? Note.NONE : Note.of(Message.DIRECTION_UNCONFIRMED);
         Passage last = null;
         Double delay = null;
-        String note = "";
+        Note note = Note.NONE;
         if (!passages.isEmpty()) {
             last = passages.getLast();
             delay = last.delayMin();
@@ -39,19 +40,17 @@ final class StatusBuilder {
                 double late = Times.minutes(first.dep(), now);
                 if (late > 0) {
                     delay = late;
-                    note = "jeszcze nie odjechał z pętli";
+                    note = Note.of(Message.NOT_LEFT_TERMINUS);
                 } else {
-                    note = "na pętli, odjazd " + Times.hm(first.dep());
-                    if (previousTripDelay != null) {
-                        note += String.format(Locale.ROOT, " (poprzedni kurs: %+.1f min)", previousTripDelay);
-                    }
+                    note = previousTripDelay == null ? Note.of(Message.AT_TERMINUS, Times.hm(first.dep()))
+                            : Note.of(Message.AT_TERMINUS_AFTER_LATE_TRIP, Times.hm(first.dep()), previousTripDelay);
                 }
             } else {
-                note = "brak minionego przystanku w obserwacji";
+                note = Note.of(Message.NO_STOP_PASSED);
             }
         }
         if (arrived) {
-            note = "dojechał do pętli końcowej";
+            note = Note.of(Message.REACHED_TERMINUS);
         }
         return new Status(status, reason, trip, proj.alongM(), proj.distM(), last, delay, note);
     }

@@ -1,3 +1,5 @@
+import { t } from './i18n';
+
 // Formatting shared by the pages. Times are shown in Warsaw time whatever the browser's zone.
 
 /** For HTML built as text (Leaflet tooltips); JSX escapes by itself. */
@@ -29,9 +31,9 @@ const dayFmt = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw', yea
 export const hms = (iso: string | null | undefined) => (iso ? hmsFmt.format(new Date(iso)) : '–');
 /** an ISO instant as YYYY-MM-DD HH:MM:SS in Warsaw */
 export const dhms = (iso: string | null | undefined) => (iso ? dayFmt.format(new Date(iso)) + ' ' + hms(iso) : '–');
-/** an ISO instant in the Polish locale */
-export const plDateTime = (iso: string | null | undefined) =>
-  iso ? new Date(iso).toLocaleString('pl-PL', { timeZone: 'Europe/Warsaw' }) : '–';
+/** an ISO instant in the page's locale, Warsaw time */
+export const dateTime = (iso: string | null | undefined) =>
+  iso ? new Date(iso).toLocaleString(t.locale, { timeZone: 'Europe/Warsaw' }) : '–';
 
 /** minutes of the day as HH:MM */
 export const hm = (m: number) => pad(Math.floor(m / 60)) + ':' + pad(m % 60);
@@ -48,14 +50,7 @@ export function ago(s: number | null | undefined) {
 export const bytes = (b: number | null | undefined) =>
   b == null ? '–' : b < 1024 ** 2 ? Math.round(b / 1024) + ' KB' : b < 1024 ** 3 ? (b / 1024 ** 2).toFixed(1) + ' MB' : (b / 1024 ** 3).toFixed(2) + ' GB';
 
-export const num = (n: number | null | undefined) => (n == null ? '–' : n.toLocaleString('pl-PL'));
+export const num = (n: number | null | undefined) => (n == null ? '–' : n.toLocaleString(t.locale));
 
 export const pct = (a: number | null | undefined, b: number | null | undefined) =>
   b ? ((100 * (a ?? 0)) / b).toFixed(1) + '%' : '–';
-
-/** Polish plural: 1 pojazd, 2–4 pojazdy, 5 pojazdów (12–14 take the last form) */
-export function plural(n: number, one: string, few: string, many: string) {
-  if (n === 1) return one;
-  const t = n % 10, h = n % 100;
-  return t >= 2 && t <= 4 && (h < 12 || h > 14) ? few : many;
-}

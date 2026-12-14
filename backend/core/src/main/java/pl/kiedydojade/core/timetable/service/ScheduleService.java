@@ -7,12 +7,12 @@ import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import org.springframework.stereotype.Service;
 import pl.kiedydojade.core.bus.service.WebJson;
 import pl.kiedydojade.core.config.KiedyProperties;
 import pl.kiedydojade.domain.forecast.Forecast;
+import pl.kiedydojade.domain.enums.Language;
 import pl.kiedydojade.domain.enums.PassageMethod;
 import pl.kiedydojade.domain.enums.Precision;
 import pl.kiedydojade.domain.timetable.ScheduleView;
@@ -64,7 +64,7 @@ public class ScheduleService {
     }
 
     /** {@code at}: the chosen moment, {@code null} for now. Its date picks the day. */
-    public ScheduleJson.Schedule schedule(String line, String direction, String stop, Instant at) {
+    public ScheduleJson.Schedule schedule(String line, String direction, String stop, Instant at, Language lang) {
         Instant moment = at == null ? clock.instant() : at;
         LocalDate day = Times.local(moment).toLocalDate();
         List<ScheduleView.Arrival> arrivals = view.arrivals(line, direction, stop, day);
@@ -96,13 +96,13 @@ public class ScheduleService {
             long offset = java.time.temporal.ChronoUnit.DAYS.between(day, Times.local(a.scheduled()).toLocalDate());
             rows.add(new ScheduleJson.Row(a.tripId(), a.brigade(), a.headsign(), a.variant(), Times.hm(a.scheduled()),
                     (int) offset, a.scheduled().getEpochSecond(), a.actual() == null ? null : Times.hms(a.actual()),
-                    a.delayMin() == null ? null : Precision.TENTH.round(a.delayMin()), PassageMethod.display(a.method()),
+                    a.delayMin() == null ? null : Precision.TENTH.round(a.delayMin()), PassageMethod.display(a.method(), lang),
                     forecast(f)));
         }
         var summary = new ScheduleJson.Summary(rows.size(), measured, measured == 0 ? null : Precision.TENTH.round(sum / measured),
                 measured == 0 ? null : Precision.TENTH.round(max));
         return new ScheduleJson.Schedule(Times.local(moment).format(TimeFormat.DATE_TIME_INPUT.formatter()), day.toString(),
-                day.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.forLanguageTag("pl")), line, direction, headsign,
+                day.getDayOfWeek().getDisplayName(TextStyle.FULL, lang.locale()), line, direction, headsign,
                 stop, stopName, next < 0 ? rows.size() : next, summary, rows);
     }
 

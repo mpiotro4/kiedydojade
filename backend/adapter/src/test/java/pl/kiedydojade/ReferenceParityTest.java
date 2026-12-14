@@ -30,6 +30,7 @@ import pl.kiedydojade.core.bus.tracking.ReadingFilter;
 import pl.kiedydojade.support.TestData;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import pl.kiedydojade.domain.enums.Language;
 
 /**
  * The Java port must produce what the Python reference produced on the same recorded data: the same trips from
@@ -118,11 +119,11 @@ class ReferenceParityTest {
         m.put("filter", o.filter().code());
         m.put("match", st != null ? st.status().code() : null);
         m.put("trip_id", o.ourTripId());
-        m.put("reason", st != null ? st.reason() : null);
+        m.put("reason", st != null ? st.reason().text(Language.DEFAULT) : null);
         m.put("along_m", st != null ? st.alongM() : null);
         m.put("dist_m", st != null ? st.distM() : null);
         m.put("delay_min", st != null ? st.delayMin() : null);
-        m.put("delay_note", st != null ? st.delayNote() : null);
+        m.put("delay_note", st != null ? st.delayNote().text(Language.DEFAULT) : null);
         m.put("last_passage", st != null && st.lastPassage() != null ? passage(st.lastPassage()) : null);
         m.put("rt_trip_id", o.rtTripId());
         m.put("rt_time", o.rt() != null ? ts(o.rt().time()) : null);
@@ -136,7 +137,7 @@ class ReferenceParityTest {
         m.put("stop_id", p.stop().stopId());
         m.put("actual", ts(p.actual()));
         m.put("scheduled", ts(p.scheduled()));
-        m.put("method", p.method().code());
+        m.put("method", p.method().label(Language.DEFAULT));
         m.put("delay_min", p.delayMin());
         return m;
     }
