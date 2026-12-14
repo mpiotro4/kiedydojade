@@ -8,6 +8,8 @@ final class ArchitectureConstants {
 
     /** The pure domain model. */
     static final String DOMAIN = "pl.kiedydojade.domain..";
+    /** Every enum of the domain. */
+    static final String DOMAIN_ENUMS = "pl.kiedydojade.domain.enums..";
     /** Ports, tracking, services and configuration around the domain model. */
     static final String CORE = "pl.kiedydojade.core..";
     static final String PORT = "pl.kiedydojade.core.port..";

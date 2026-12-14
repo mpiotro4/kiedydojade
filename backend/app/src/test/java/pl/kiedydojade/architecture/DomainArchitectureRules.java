@@ -6,6 +6,7 @@ import static pl.kiedydojade.architecture.ArchitectureConstants.ADAPTER;
 import static pl.kiedydojade.architecture.ArchitectureConstants.APP;
 import static pl.kiedydojade.architecture.ArchitectureConstants.CORE;
 import static pl.kiedydojade.architecture.ArchitectureConstants.DOMAIN;
+import static pl.kiedydojade.architecture.ArchitectureConstants.DOMAIN_ENUMS;
 import static pl.kiedydojade.architecture.ArchitectureConstants.DOMAIN_SUFFIX;
 import static pl.kiedydojade.architecture.ArchitectureConstants.INFRASTRUCTURE;
 import static pl.kiedydojade.architecture.ArchitectureConstants.JPA;
@@ -36,6 +37,11 @@ class DomainArchitectureRules {
     static final ArchRule domainIsPlainJava = noClasses().that().resideInAPackage(DOMAIN)
             .should().dependOnClassesThat().resideInAnyPackage(concat(SPRING, REST, JPA, INFRASTRUCTURE))
             .because("the domain model is plain Java: no Spring, REST, JPA or infrastructure libraries");
+
+    @ArchTest
+    static final ArchRule domainEnumsLiveInEnums = classes().that().areEnums().and().resideInAPackage(DOMAIN)
+            .should().resideInAPackage(DOMAIN_ENUMS)
+            .because("the domain's enums are kept together in domain.enums");
 
     @ArchTest
     static final ArchRule domainClassesLiveInDomain = classes().that().haveSimpleNameEndingWith(DOMAIN_SUFFIX)
