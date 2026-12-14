@@ -12,9 +12,11 @@ final class ArchitectureConstants {
     static final String DOMAIN_ENUMS = "pl.kiedydojade.domain.enums..";
     /** Ports, tracking, services and configuration around the domain model. */
     static final String CORE = "pl.kiedydojade.core..";
-    static final String PORT = "pl.kiedydojade.core.port..";
-    static final String TRACKING = "pl.kiedydojade.core.tracking..";
-    static final String FORECAST = "pl.kiedydojade.core.forecast..";
+    /** Each feature of core ({@code bus}, {@code parking}, {@code timetable}, ...) has its own ports and services. */
+    static final String PORT = "pl.kiedydojade.core..port..";
+    static final String SERVICE = "pl.kiedydojade.core..service..";
+    static final String TRACKING = "pl.kiedydojade.core..tracking..";
+    static final String CORE_CONFIG = "pl.kiedydojade.core.config..";
 
     static final String ADAPTER = "pl.kiedydojade.adapter..";
     /** The runnable app: main class and wiring ({@code app.config}, not {@code core.config}). */

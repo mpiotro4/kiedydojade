@@ -6,12 +6,13 @@ import static pl.kiedydojade.architecture.ArchitectureConstants.ADAPTER;
 import static pl.kiedydojade.architecture.ArchitectureConstants.APP;
 import static pl.kiedydojade.architecture.ArchitectureConstants.CORE;
 import static pl.kiedydojade.architecture.ArchitectureConstants.FEIGN;
-import static pl.kiedydojade.architecture.ArchitectureConstants.FORECAST;
+import static pl.kiedydojade.architecture.ArchitectureConstants.CORE_CONFIG;
 import static pl.kiedydojade.architecture.ArchitectureConstants.INFRASTRUCTURE;
 import static pl.kiedydojade.architecture.ArchitectureConstants.JPA;
 import static pl.kiedydojade.architecture.ArchitectureConstants.PORT;
 import static pl.kiedydojade.architecture.ArchitectureConstants.REST;
 import static pl.kiedydojade.architecture.ArchitectureConstants.ROOT;
+import static pl.kiedydojade.architecture.ArchitectureConstants.SERVICE;
 import static pl.kiedydojade.architecture.ArchitectureConstants.SERVICE_SUFFIX;
 import static pl.kiedydojade.architecture.ArchitectureConstants.SPRING;
 import static pl.kiedydojade.architecture.ArchitectureConstants.TRACKING;
@@ -38,10 +39,10 @@ class CoreArchitectureRules {
             .because("HTTP, persistence and remote clients are adapters' business");
 
     @ArchTest
-    static final ArchRule trackingAndPortsArePlainJava = noClasses().that()
-            .resideInAnyPackage(PORT, TRACKING, FORECAST)
+    static final ArchRule trackingAndPortsArePlainJava = noClasses().that().resideInAPackage(CORE)
+            .and().resideOutsideOfPackages(SERVICE, CORE_CONFIG)
             .should().dependOnClassesThat().resideInAnyPackage(concat(SPRING, INFRASTRUCTURE))
-            .because("matching, delays and the ports stay plain Java, checked against the Python reference");
+            .because("everything in core but the services and the settings stays plain Java: ports, tracking, forecasting");
 
     @ArchTest
     static final ArchRule portsDoNotDependOnTracking = noClasses().that().resideInAPackage(PORT)
