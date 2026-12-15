@@ -11,6 +11,9 @@ RUN npm run build
 
 FROM maven:3.9-eclipse-temurin-25 AS build
 WORKDIR /build
+# Maven Central sometimes answers 429 Too Many Requests to the shared CI runners: wait and retry longer than the
+# default (3 tries, 5 s apart) instead of failing the build
+ENV MAVEN_OPTS="-Daether.connector.http.retryHandler.count=8 -Daether.connector.http.retryHandler.interval=15000 -Daether.connector.http.retryHandler.intervalMax=120000"
 COPY backend/pom.xml backend/pom.xml
 COPY backend/domain/pom.xml backend/domain/pom.xml
 COPY backend/core/pom.xml backend/core/pom.xml

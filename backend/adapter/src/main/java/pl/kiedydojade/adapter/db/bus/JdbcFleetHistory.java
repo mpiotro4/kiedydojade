@@ -188,7 +188,7 @@ public final class JdbcFleetHistory implements FleetHistory {
         record Row(String line, String headsign, String directionId, String brigade, String shapeId,
                    TripSchedule.Stop stop) {}
         List<Row> rows = sql.sql("""
-                SELECT t.line, t.headsign, t.direction_id, t.brigade, t.shape_id, s.seq, s.stop_name, s.request_stop, s.stop_lat,
+                SELECT t.line, t.headsign, t.direction_id, t.brigade, t.shape_id, s.seq, s.stop_id, s.stop_name, s.request_stop, s.stop_lat,
                        s.stop_lon, s.departure, sp.actual, sp.method, sp.delay_min
                 FROM (SELECT * FROM timetable_trips WHERE trip_id = :trip AND service_date <= :day
                       ORDER BY service_date DESC LIMIT 1) t
@@ -198,7 +198,7 @@ public final class JdbcFleetHistory implements FleetHistory {
                 ORDER BY s.seq""")
                 .param("trip", tripId).param("day", day).param("at", Timestamp.from(at))
                 .query((rs, n) -> new Row(rs.getString("line"), rs.getString("headsign"), rs.getString("direction_id"),
-                        rs.getString("brigade"), rs.getString("shape_id"), new TripSchedule.Stop(rs.getInt("seq"), rs.getString("stop_name"),
+                        rs.getString("brigade"), rs.getString("shape_id"), new TripSchedule.Stop(rs.getInt("seq"), rs.getString("stop_id"), rs.getString("stop_name"),
                         rs.getBoolean("request_stop"), rs.getDouble("stop_lat"), rs.getDouble("stop_lon"),
                         rs.getTimestamp("departure").toInstant(), instant(rs.getTimestamp("actual")),
                         rs.getString("method"), rs.getObject("delay_min") == null ? null : rs.getDouble("delay_min"))))

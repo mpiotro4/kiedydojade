@@ -5,6 +5,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import pl.kiedydojade.app.config.BackfillConfig;
+import pl.kiedydojade.app.config.EvaluationConfig;
 
 /**
  * The runnable application: starts Spring Boot over all modules ({@code domain}, {@code core}, {@code adapter}).
@@ -21,6 +22,10 @@ public class KiedyApplication {
     public static void main(String[] args) {
         if (BackfillConfig.requested(args)) {   // one-off job, not the app
             BackfillConfig.run(args);
+            return;
+        }
+        if (EvaluationConfig.requested(args)) {   // one-off forecast backtest, not the app
+            EvaluationConfig.run(args);
             return;
         }
         SpringApplication.run(KiedyApplication.class, args);

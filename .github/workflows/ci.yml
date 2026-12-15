@@ -18,8 +18,13 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
+      # Maven Central sometimes answers 429 Too Many Requests to the shared runners: fetch Maven itself with a few
+      # tries, and let the build retry downloads longer than the default (3 tries, 5 s apart)
+      - run: for i in 1 2 3 4 5; do ./mvnw -B -q -v && exit 0; sleep $((i * 20)); done; exit 1
       # Testcontainers uses the Docker available on the runner
       - run: ./mvnw -B verify
+        env:
+          MAVEN_OPTS: -Daether.connector.http.retryHandler.count=8 -Daether.connector.http.retryHandler.interval=15000 -Daether.connector.http.retryHandler.intervalMax=120000
 
   # Builds the image the prod deploy builds (docker compose `app` service), so a broken Dockerfile fails here
   docker:

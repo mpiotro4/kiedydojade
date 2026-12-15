@@ -16,7 +16,7 @@ class HeavyRequestLimitTest {
     private static HeavyRequestLimit limit(int all, int perClient) {
         var web = new KiedyProperties.Web(all, perClient, 1, Duration.ofSeconds(1), 40);
         return new HeavyRequestLimit(new KiedyProperties(null, null, null, null, null, null, null, null, null, 0,
-                false, null, null, null, null, web));
+                false, null, null, null, null, web, null));
     }
 
     private static MockHttpServletRequest request(String path, String client) {
