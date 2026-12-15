@@ -177,7 +177,7 @@ function BoardRow({ r, past, next }: { r: ScheduleRow; past: boolean; next: bool
       <td class="t">{r.scheduled}{r.day_offset ? <> <small>{t.schedule.nextDay}</small></> : null}</td>
       <td>{r.actual ? <>{r.actual} <span class="muted">{r.method ?? ''}</span></> : past ? <span class="nodata">{t.schedule.noData}</span> : null}</td>
       <td><DelayPill d={r.delay_min} empty="" /></td>
-      <td>{r.forecast ? <>{r.forecast.at} <span class="muted">({r.forecast.p10 ?? '?'}–{r.forecast.p90 ?? '?'})</span></> : <span class="muted">–</span>}</td>
+      <td>{r.forecast ? <>{r.forecast.at} {r.forecast.p10 && r.forecast.p90 ? <span class="muted">({r.forecast.p10}–{r.forecast.p90})</span> : null}</> : <span class="muted">–</span>}</td>
       <td>{r.brigade}</td><td>{r.headsign}</td><td class="muted">{shortTrip(r.trip_id)}</td>
     </tr>
   );

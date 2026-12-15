@@ -52,7 +52,8 @@ GTFS: przy pierwszym starcie aplikacja sama pobiera go do `./data/gtfs`, a potem
 (`kiedy.gtfs-refresh-cron`, strefa Europe/Warsaw) i bez restartu wczytuje nowy rozkład. Nowy plik jest
 sprawdzany przed podmianą; przy błędzie pobierania zostaje poprzedni i błąd trafia do logu.
 
-- http://localhost:8134/ – mapa i tabela opóźnień, kliknięcie pojazdu pokazuje przystanki kursu z czasami. Przełączniki „linie” w nagłówku wybierają, które ze zbieranych linii widać na mapie i w tabelach (na żywo, w wybranej chwili i przy odtwarzaniu); wybór zostaje w przeglądarce, domyślnie wszystkie linie z `kiedy.lines`; przycisk „wszystkie” / „żadna” zaznacza lub odznacza wszystkie naraz.
+- http://localhost:8134/ – planer podróży dla pasażerów: wybór przystanku początkowego i końcowego (nazwy bez numeru słupka), najbliższe autobusy jadące bez przesiadki z godziną odjazdu i przyjazdu, opóźnieniem i trasą na mapie z bieżącą pozycją autobusu (`GET /api/plan/stops`, `GET /api/plan?from=...&to=...[&at=...]`). Na razie tylko pierwsza linia z `kiedy.lines` (134). Prognoza to na razie `NaiveForecaster`: autobus utrzymuje opóźnienie zmierzone na ostatnim przystanku (nie starsze niż 20 min); kurs bez pomiaru pokazuje rozkład.
+- http://localhost:8134/dev – widok deweloperski: mapa i tabela opóźnień, kliknięcie pojazdu pokazuje przystanki kursu z czasami. Przełączniki „linie” w nagłówku wybierają, które ze zbieranych linii widać na mapie i w tabelach (na żywo, w wybranej chwili i przy odtwarzaniu); wybór zostaje w przeglądarce, domyślnie wszystkie linie z `kiedy.lines`; przycisk „wszystkie” / „żadna” zaznacza lub odznacza wszystkie naraz.
 - http://localhost:8134/rozklad – rozkład jazdy: wybór linii (na razie tylko 134), kierunku, przystanku, daty i godziny; wszystkie godziny z rozkładu, obok nagrane rzeczywiste czasy i opóźnienia oraz miejsce na prognozę (`GET /api/schedule/options`, `GET /api/schedule`).
 - http://localhost:8134/diagnostyka – diagnostyka: które autobusy API zwraca (online / stary GPS / brak w API), kursy, które powinny jechać, a brygada milczy, historia ostatnich odpytań (z API, zapisane, duplikaty, błędy), stan bazy (w tym zapełnienie: rozmiar bazy i tabel, przyrost na dobę, pozycje według dnia) i rozkładu oraz ostatnie logi aplikacji z pamięci (`GET /api/diag`, `GET /api/diag/logs`). Wszystko od startu aplikacji – po restarcie historia odpytań i logi są puste.
 - http://localhost:8134/agreement – zgodność naszego dopasowania kursu z GTFS-RT, przykłady niezgodności.
@@ -93,7 +94,7 @@ Lista „dane: nagrane / tylko rozkład" pozwala pokazać rozkład także dla pr
 
 ## Prognoza (szkielet)
 
-Modelu jeszcze nie ma (Etap 3), ale miejsce na niego jest: port `Forecaster` (kurs + przystanek + chwila „as of" → przewidywana godzina z zakresem p10–p90), obecnie `NoForecaster` zwracający „brak prognozy". Model podmienia się w jednym miejscu, `Wiring.forecaster()`. Tabela `forecasts` (migracja V4) czeka na zapis wydanych prognoz, a tabela kursu na stronie ma kolumnę „Prognoza" (pusta, dopóki model nic nie zwraca; przystanki już minięte nie dostają prognozy).
+Modelu odcinków jeszcze nie ma (Etap 3), ale miejsce na niego jest: port `Forecaster` (kurs + przystanek + chwila „as of" → przewidywana godzina z zakresem p10–p90). Obecnie `NaiveForecaster`, prognoza odniesienia z PLAN.md: autobus zachowuje bieżące opóźnienie (bez zakresu); `NoForecaster` wyłącza prognozy. Model podmienia się w jednym miejscu, `Wiring.forecaster()`. Tabela `forecasts` (migracja V4) czeka na zapis wydanych prognoz, a tabela kursu na stronie ma kolumnę „Prognoza" (pusta, dopóki model nic nie zwraca; przystanki już minięte nie dostają prognozy).
 
 ## Dopasowanie wsteczne (backfill)
 
@@ -138,13 +139,13 @@ Wewnątrz modułów pakiety są pogrupowane według funkcji: `bus` (autobusy na 
 | `core.<funkcja>.port` | porty, np. `core.bus.port.PositionSource`, `core.parking.port.ParkingStore`, `core.timetable.port.TimetableSource`, `core.forecast.port.Forecaster` |
 | `core.<funkcja>.service` | logika stron: klasy `*Service` i modele odpowiedzi, np. `core.bus.service.FleetService` (`WebJson` = dokładnie to, co czyta frontend), `core.parking.service.ParkingService` |
 | `core.timetable` | `TimetableAhead` (rozkład na dziś i kolejne dni) |
-| `core.forecast` | `NoForecaster` |
+| `core.forecast` | `NaiveForecaster`, `NoForecaster` |
 | `core.config` | `KiedyProperties` (`application.yml` → właściwości) |
 | `adapter.cityapi.{bus,parking}` | API ZTM + GTFS-RT (na żywo) oraz nagrania; API parkingów |
 | `adapter.gtfs` | rozkład z plików GTFS |
 | `adapter.db.{bus,parking,timetable,diagnostics}` | PostgreSQL/PostGIS (JDBC) |
 | `adapter.scheduler.{bus,parking}` | cykliczny poll autobusów i parkingów |
-| `adapter.web.{bus,parking,timetable,diagnostics}` | cienkie kontrolery: mapowanie HTTP, parametry, delegowanie do `core.<funkcja>.service` |
+| `adapter.web.{bus,parking,planner,timetable,diagnostics}` | cienkie kontrolery: mapowanie HTTP, parametry, delegowanie do `core.<funkcja>.service` |
 | `app` | `KiedyApplication`: `main`, start Springa nad wszystkimi modułami |
 | `app.config` | składanie obiektów `core` i adapterów (`Wiring`), jednorazowy backfill |
 

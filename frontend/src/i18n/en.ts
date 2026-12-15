@@ -20,7 +20,7 @@ export const en: Texts = {
     delay: 'Delay',
     scheduled: 'Scheduled',
     forecast: 'Forecast',
-    forecastTitle: 'predicted time; there is no forecast model yet',
+    forecastTitle: 'predicted time: the bus keeps its current delay',
     reason: 'Reason',
     warsawTime: 'Warsaw time',
     refreshedEvery: (s: number) => `refreshed every ${s} s`,
@@ -28,13 +28,38 @@ export const en: Texts = {
 
   header: {
     titles: {
-      live: 'live', schedule: 'timetable', parking: 'car parks', diagnostics: 'diagnostics', agreement: 'agreement with GTFS-RT',
+      planner: 'trip planner', live: 'live map (dev)', schedule: 'timetable', parking: 'car parks', diagnostics: 'diagnostics', agreement: 'agreement with GTFS-RT',
     },
     nav: {
-      live: 'live map', schedule: 'timetable', parking: 'car parks', diagnostics: 'diagnostics', agreement: 'agreement with GTFS-RT',
+      planner: 'trip planner', live: 'live map', schedule: 'timetable', parking: 'car parks', diagnostics: 'diagnostics', agreement: 'agreement with GTFS-RT',
     },
     devTitle: 'pages about the data collector itself',
     language: 'language',
+  },
+
+  planner: {
+    from: 'From', to: 'To', when: 'when', now: 'Now', otherTime: 'Other time',
+    swap: 'swap the stops',
+    swapTip: 'swap: from ↔ to',
+    noWayBack: 'the line does not run the other way between these stops',
+    stopsError: (e: string) => `Cannot load the list of stops (${e}).`,
+    ridesError: (e: string) => `Cannot load the connections (${e}).`,
+    nextBuses: 'Next buses',
+    nextBusesFrom: (time: string, day: string) => `Next buses from ${time} (${day})`,
+    chooseStops: 'Choose the stops',
+    refreshing: 'refreshing',
+    noRides: 'No direct buses in the near future. The timetable may not be stored for this day.',
+    note: (line: string) => `Only line ${line} for now, and only connections without changes. `
+      + 'Forecast: the bus keeps the delay measured at its last stop; before the trip starts we show the timetable.',
+    refreshed: (s: number) => `Refreshed every ${s} s.`,
+    leavingNow: 'leaving now',
+    inMinutes: (n: number) => `in ${n} min`,
+    departure: 'departure', arrival: 'arrival', perTimetable: 'according to the timetable',
+    stops: (n: number) => `${n} ${plural(n, 'stop', 'stops')}`,
+    live: 'live',
+    lastSeen: (stop: string, ago: string) => `last at ${stop}, ${ago} ago`,
+    notMeasured: 'per timetable · the bus has not set off yet or has no measurement',
+    positionAge: (ago: string) => `position from ${ago} ago`,
   },
 
   liveToggle: {
@@ -131,7 +156,7 @@ export const en: Texts = {
     helpTitle: 'How to read it.',
     help: '“Scheduled” is the departure time from the chosen stop according to the timetable (at the last stop: the arrival). '
       + '“Actual” is the time the bus really left, worked out from its GPS positions; empty means nothing was measured '
-      + '(the trip has not run yet or the collector did not record it). “Forecast” will show a predicted time with a range once there is a model. '
+      + '(the trip has not run yet or the collector did not record it). “Forecast” is the predicted time: for now the bus keeps the delay measured at its last stop (once the trip is under way). '
       + 'Times after midnight are marked “+1 day”. The timetable comes from stored copies of each day: there is no data for dates outside the stored period.',
     choose: 'Choose a line, direction and stop',
     nearest: '▶ nearest trip',
