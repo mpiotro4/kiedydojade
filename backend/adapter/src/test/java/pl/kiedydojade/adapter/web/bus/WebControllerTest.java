@@ -251,6 +251,7 @@ class WebControllerTest {
     void basemapFallsBackToDimmedOsmWithoutAKey() throws Exception {
         mvc.perform(get("/api/map")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.dimmed").value(true))
+                .andExpect(jsonPath("$.max_native_zoom").value(19))
                 .andExpect(jsonPath("$.url").value("https://tile.openstreetmap.org/{z}/{x}/{y}.png"));
     }
 

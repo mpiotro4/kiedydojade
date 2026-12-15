@@ -57,5 +57,5 @@ public final class WebJson {
 
     public record Routes(List<Route> routes) {}
 
-    public record Basemap(String url, String subdomains, String attribution, boolean dimmed) {}
+    public record Basemap(String url, String subdomains, String attribution, int maxNativeZoom, boolean dimmed) {}
 }
