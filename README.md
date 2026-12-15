@@ -95,6 +95,16 @@ Lista „dane: nagrane / tylko rozkład" pozwala pokazać rozkład także dla pr
 
 Port `Forecaster` (kurs + przystanek + chwila „as of" → przewidywana godzina z zakresem p10–p90) ma implementację `SegmentForecaster` (`core.forecast`, wpięty w `Wiring.forecaster()`, parametry w `kiedy.forecast` w `application.yml`). Trasa kursu to ciąg odcinków (dwa kolejne przystanki). Od ostatniego minionego przystanku (albo od odjazdu z pierwszego) model dodaje typowy czas przejazdu każdego odcinka: medianę z `segment_traversals` wszystkich zbieranych linii z ostatnich 28 dni przed dniem prognozy, dla typu dnia i półgodziny; przy zbyt małej liczbie przejazdów bierze szerszy przedział (półgodzina dowolnego dnia, typ dnia o dowolnej porze, całość), a w ostateczności czas z rozkładu. Odcinki, do których autobus zaraz dojedzie, dostają poprawkę na żywo: o ile wolniej lub szybciej niż zwykle przejechały je autobusy w ostatnich 30 min (waga maleje z odległością odcinka w czasie). Autobus przed czasem czeka na przystanku do odjazdu z rozkładu, a przystanek jeszcze nie miniony nie dostaje prognozy wcześniejszej niż „as of". Zakres p10–p90 sumuje rozrzuty odcinków jak niezależne i nie jest jeszcze skalibrowany. Model używa tylko danych sprzed chwili „as of", więc działa też dla przeszłości. Tabela `forecasts` (V4) czeka na zapis wydanych prognoz.
 
+### Ocena prognozy (backtest)
+
+Jednorazowe uruchomienie tego samego jara, jak backfill (tylko baza, tylko odczyt, raport w logu):
+
+```bash
+java -jar kiedy.jar --kiedy.evaluate.from=2026-12-08 --kiedy.evaluate.to=2026-12-14 [--kiedy.evaluate.lines=134]
+```
+
+Dla każdego przystanku zmierzonego z pewnym dopasowaniem i dla horyzontów 5, 15, 30 i 60 min przed rzeczywistym przejazdem pyta trzy modele, co by wtedy prognozowały (widzą tylko przejazdy zmierzone do tej chwili): rozkład (`timetable`), naiwny (`keep-delay`: opóźnienie z ostatniego przystanku zostaje do końca) i model odcinków (`segments-v1`, z parametrami z `kiedy.forecast`). Raport: MAE, średni błąd (dodatni = prognoza za późna), odsetek w ±2 min, za wcześnie (czekasz) i za późno (autobus ucieka), a dla modelu z zakresem: jaki odsetek rzeczywistych czasów mieści się w p10–p90 (dobrze, gdy ok. 80%) i średnia szerokość zakresu. Wiersze dla wszystkich linii (`*`) i dla każdej osobno.
+
 ## Dopasowanie wsteczne (backfill)
 
 Zapisane pozycje mają dopasowanie z chwili zapisu; tryb odtwarzania go nie liczy od nowa. Po poprawce matchera stare dziury (autobus „niedopasowany") można wypełnić jednorazowym uruchomieniem tego samego jara. Startuje tylko baza i rozkład (bez serwera, jobów, migracji i kluczy API) i kończy działanie:
