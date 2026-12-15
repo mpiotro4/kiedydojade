@@ -15,6 +15,7 @@ public record TripSchedule(String tripId, String line, String headsign, String d
         this(tripId, line, headsign, directionId, brigade, stops, List.of());
     }
 
-    public record Stop(int seq, String name, boolean requestStop, double lat, double lon, Instant scheduled,
-                       Instant actual, String method, Double delayMin) {}
+    /** {@code stopId}: the GTFS stop (pole) id, which names the road segments the forecast is built from. */
+    public record Stop(int seq, String stopId, String name, boolean requestStop, double lat, double lon,
+                       Instant scheduled, Instant actual, String method, Double delayMin) {}
 }

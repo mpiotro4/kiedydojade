@@ -1,0 +1,23 @@
+package pl.kiedydojade.core.forecast.port;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import pl.kiedydojade.domain.forecast.SegmentStats;
+import pl.kiedydojade.domain.forecast.SegmentTraversal;
+
+/** The measured crossings of road segments (all collected lines), as the segment model reads them. */
+public interface SegmentHistory {
+    /**
+     * Typical crossing times from the service days {@code from} (inclusive) to {@code to} (exclusive): for every
+     * segment one row per day group and half hour, per day group, per half hour and overall (see {@link SegmentStats}).
+     */
+    List<SegmentStats> typicalTimes(LocalDate from, LocalDate to);
+
+    /** The crossings that ended after {@code from} and at or before {@code to}. */
+    List<SegmentTraversal> crossings(Instant from, Instant to);
+
+    /** The feed's kind of day ("PcS", "PtS", "SbS", "NdS") for the service day, if its timetable is stored. */
+    Optional<String> dayType(LocalDate day);
+}
