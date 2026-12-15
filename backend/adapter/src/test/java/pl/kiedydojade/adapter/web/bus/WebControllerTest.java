@@ -200,6 +200,11 @@ class WebControllerTest {
     void framesRejectAnAbsurdRequest() throws Exception {
         mvc.perform(get("/api/frames").param("time", "2026-12-06T12:00").param("count", "5000"))
                 .andExpect(status().isBadRequest());
+        // the page asks for 40; more is refused (kiedy.web.max-frames)
+        mvc.perform(get("/api/frames").param("time", "2026-12-06T12:00").param("count", "41"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/frames").param("time", "2026-12-06T12:00").param("count", "40"))
+                .andExpect(status().isOk());
     }
 
     @Test

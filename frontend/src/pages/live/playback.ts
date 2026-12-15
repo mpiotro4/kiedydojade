@@ -9,6 +9,9 @@ import { atTime, error, lineOn, modeLabel, note, playing, source, speed } from '
 
 const STEP = 30, CHUNK = 40;
 let frames: Frame[] = [], bufferEnd = 0, simT = 0, lastTs = 0, raf = 0, run = 0, fetching = false;
+/** after a failed chunk (e.g. 503 when the server is busy) the next try waits until then, epoch ms */
+let retryAt = 0;
+const RETRY_MS = 3000;
 let shownFrame: Frame | null = null;
 
 /** the simulated moment, epoch seconds */
@@ -26,15 +29,17 @@ async function fetchFrames(time: string, token: number) {
     frames.push(...j.frames);
     if (frames.length) bufferEnd = frames[frames.length - 1].t;
     note.value = j.note;
+    retryAt = 0;
   } catch (e) {
     error.value = t.common.loadError(e);
+    retryAt = Date.now() + RETRY_MS;                     // not again at the very next animation frame
   } finally { fetching = false; }
 }
 
 export async function start() {
   if (!atTime.value) setTime(warsaw(new Date(Date.now() - 60 * 60000)));   // nothing chosen: replay the last hour
   const token = ++run;
-  playing.value = true; frames = []; shownFrame = null;
+  playing.value = true; frames = []; shownFrame = null; retryAt = 0;
   await fetchFrames(atTime.value!, token);
   if (token !== run) return;                             // stopped or restarted meanwhile
   if (!frames.length) { stop(); return; }
@@ -57,7 +62,7 @@ function tick(ts: number) {
   lastTs = ts;
   simT += dt * speed.value;
   const ahead = Math.max(600, speed.value * 10);        // keep this much simulated time loaded in front
-  if (!fetching && bufferEnd - simT < ahead) fetchFrames(new Date((bufferEnd + STEP) * 1000).toISOString(), run);
+  if (!fetching && Date.now() >= retryAt && bufferEnd - simT < ahead) fetchFrames(new Date((bufferEnd + STEP) * 1000).toISOString(), run);
   if (simT > bufferEnd) simT = bufferEnd;                // waiting for the next chunk
   let i = frames.findIndex((f, k) => k + 1 < frames.length && simT >= f.t && simT < frames[k + 1].t);
   if (i < 0) i = frames.length - 2;

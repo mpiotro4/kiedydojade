@@ -3,6 +3,7 @@ package pl.kiedydojade.core.bus.service;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
@@ -10,6 +11,7 @@ import pl.kiedydojade.core.config.KiedyProperties;
 import pl.kiedydojade.core.bus.port.FleetHistory;
 import pl.kiedydojade.core.forecast.port.Forecaster;
 import pl.kiedydojade.core.bus.tracking.LiveTracking;
+import pl.kiedydojade.domain.bus.FleetBus;
 import pl.kiedydojade.domain.enums.FleetSource;
 import pl.kiedydojade.domain.enums.Language;
 import pl.kiedydojade.domain.enums.Message;
@@ -47,15 +49,32 @@ public class FleetService {
         return Presenter.at(at, mode.code(), note.text(lang), buses);
     }
 
-    /** {@code count} moments {@code step} seconds apart from {@code from}, each recorded until "now", then the schedule. */
+    /**
+     * {@code count} moments {@code step} seconds apart from {@code from}, each recorded until "now", then the schedule.
+     * The recorded moments are read together, and so are the scheduled ones: at most two batches, not one query per moment.
+     */
     public WebJson.Frames frames(Instant from, int step, int count, String source, Language lang) {
         Instant now = clock.instant();
-        List<WebJson.Frame> frames = new ArrayList<>();
+        List<Instant> moments = new ArrayList<>();
+        List<FleetSource> modes = new ArrayList<>();
+        List<Instant> recorded = new ArrayList<>();
+        List<Instant> scheduled = new ArrayList<>();
         for (int i = 0; i < count; i++) {
             Instant t = from.plusSeconds((long) i * step);
             FleetSource mode = FleetSource.choose(source, t.isAfter(now));
-            var buses = mode == FleetSource.SCHEDULE ? history.scheduledAt(t) : history.recordedAt(t);
-            frames.add(new WebJson.Frame(t.getEpochSecond(), mode.code(),
+            moments.add(t);
+            modes.add(mode);
+            (mode == FleetSource.SCHEDULE ? scheduled : recorded).add(t);
+        }
+        Iterator<List<FleetBus>> recordedBuses = (recorded.isEmpty() ? List.<List<FleetBus>>of()
+                : history.recordedAt(recorded)).iterator();
+        Iterator<List<FleetBus>> scheduledBuses = (scheduled.isEmpty() ? List.<List<FleetBus>>of()
+                : history.scheduledAt(scheduled)).iterator();
+        List<WebJson.Frame> frames = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            FleetSource mode = modes.get(i);
+            var buses = mode == FleetSource.SCHEDULE ? scheduledBuses.next() : recordedBuses.next();
+            frames.add(new WebJson.Frame(moments.get(i).getEpochSecond(), mode.code(),
                     buses.stream().map(Presenter::atBus).toList()));
         }
         return new WebJson.Frames(step, Message.PLAYBACK.text(lang), frames);

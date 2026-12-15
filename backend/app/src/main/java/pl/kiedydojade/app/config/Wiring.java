@@ -2,6 +2,7 @@ package pl.kiedydojade.app.config;
 
 import java.time.Clock;
 import java.util.Set;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -93,9 +94,17 @@ class Wiring {
         return new LiveParkingSource(p.parking().url(), p.ztmApiKey());
     }
 
+    /** Page requests read through their own small pool with a statement timeout (kiedy.web). */
+    @Bean(destroyMethod = "close")
+    WebDatabase webDatabase(KiedyProperties p, @Value("${spring.datasource.url}") String url,
+                            @Value("${spring.datasource.username}") String user,
+                            @Value("${spring.datasource.password}") String password) {
+        return new WebDatabase(url, user, password, p.web().dbPool(), p.web().statementTimeout());
+    }
+
     @Bean
-    ParkingStore parkingStore(JdbcTemplate jdbc) {
-        return new JdbcParkingStore(jdbc);
+    ParkingStore parkingStore(JdbcTemplate jdbc, WebDatabase web) {
+        return new JdbcParkingStore(jdbc, web.jdbc());
     }
 
     @Bean
@@ -110,8 +119,8 @@ class Wiring {
     }
 
     @Bean
-    ObservationStore observationStore(JdbcTemplate jdbc) {
-        return new JdbcObservationStore(jdbc);
+    ObservationStore observationStore(JdbcTemplate jdbc, WebDatabase web) {
+        return new JdbcObservationStore(jdbc, web.jdbc());
     }
 
     /** The one place to plug in a model: return another Forecaster here (stage 3). */
@@ -121,8 +130,8 @@ class Wiring {
     }
 
     @Bean
-    TimetableView timetableView(JdbcTemplate jdbc) {
-        return new JdbcTimetableView(jdbc);
+    TimetableView timetableView(WebDatabase web) {
+        return new JdbcTimetableView(web.jdbc());
     }
 
     /** Keeps the last 1500 log lines in memory for the diagnostics page. */
@@ -132,13 +141,13 @@ class Wiring {
     }
 
     @Bean
-    StoreStats storeStats(JdbcTemplate jdbc) {
-        return new JdbcStoreStats(jdbc);
+    StoreStats storeStats(WebDatabase web) {
+        return new JdbcStoreStats(web.jdbc());
     }
 
     @Bean
-    FleetHistory fleetHistory(JdbcTemplate jdbc) {
-        return new JdbcFleetHistory(jdbc);
+    FleetHistory fleetHistory(WebDatabase web) {
+        return new JdbcFleetHistory(web.jdbc());
     }
 
     @Bean

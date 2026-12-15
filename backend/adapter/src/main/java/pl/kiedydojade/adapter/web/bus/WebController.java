@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import pl.kiedydojade.adapter.web.Pages;
 import pl.kiedydojade.adapter.web.Params;
+import pl.kiedydojade.core.config.KiedyProperties;
 import pl.kiedydojade.core.bus.service.AgreementService;
 import pl.kiedydojade.core.bus.service.FleetService;
 import pl.kiedydojade.core.map.service.MapService;
@@ -27,11 +28,13 @@ class WebController {
     private final FleetService fleet;
     private final MapService map;
     private final AgreementService agreement;
+    private final int maxFrames;
 
-    WebController(FleetService fleet, MapService map, AgreementService agreement) {
+    WebController(FleetService fleet, MapService map, AgreementService agreement, KiedyProperties props) {
         this.fleet = fleet;
         this.map = map;
         this.agreement = agreement;
+        this.maxFrames = props.web().maxFrames();
     }
 
     @GetMapping("/")
@@ -67,8 +70,9 @@ class WebController {
     WebJson.Frames frames(@RequestParam String time, @RequestParam(defaultValue = "30") int step,
                           @RequestParam(defaultValue = "40") int count, @RequestParam(required = false) String source,
                           @RequestHeader(name = HttpHeaders.ACCEPT_LANGUAGE, required = false) String acceptLanguage) {
-        if (step < 5 || step > 600 || count < 1 || count > 120) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "step must be 5-600 s and count 1-120");
+        if (step < 5 || step > 600 || count < 1 || count > maxFrames) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "step must be 5-600 s and count 1-" + maxFrames);
         }
         return fleet.frames(Params.time(time), step, count, source, Language.fromHeader(acceptLanguage));
     }

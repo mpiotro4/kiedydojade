@@ -1,9 +1,15 @@
-# Reverse proxy with automatic HTTPS and a password for the whole site (basic auth).
-# DOMAIN, AUTH_USER and AUTH_HASH come from .env; AUTH_HASH is the output of `caddy hash-password`.
+# Reverse proxy with automatic HTTPS. The site is public; only the diagnostics page and its JSON (logs, database
+# state) ask for a password (basic auth). DOMAIN, AUTH_USER and AUTH_HASH come from .env; AUTH_HASH is the output
+# of `caddy hash-password`.
 {$DOMAIN} {
 	encode zstd gzip
-	basic_auth {
+
+	@diagnostics path /diagnostyka /diagnostyka/* /api/diag /api/diag/*
+	basic_auth @diagnostics {
 		{$AUTH_USER} {$AUTH_HASH}
 	}
+
+	# X-Forwarded-For is set by Caddy from the connection (it does not trust a client's own header), so the app's
+	# per-client limit sees the real address
 	reverse_proxy app:8134
 }
