@@ -8,13 +8,14 @@ import './base.css';
 
 const logo = import.meta.env.BASE_URL + 'logo.png';
 
-export type PageId = 'live' | 'schedule' | 'parking' | 'diagnostics' | 'agreement';
+export type PageId = 'planner' | 'live' | 'schedule' | 'parking' | 'diagnostics' | 'agreement';
 
 /** dev: pages about the collector itself rather than for passengers */
 const NAV: { id: PageId; href: string; dev?: boolean }[] = [
-  { id: 'live', href: '/' },
+  { id: 'planner', href: '/' },
   { id: 'schedule', href: '/rozklad' },
   { id: 'parking', href: '/parkingi' },
+  { id: 'live', href: '/dev', dev: true },
   { id: 'diagnostics', href: '/diagnostyka', dev: true },
   { id: 'agreement', href: '/agreement', dev: true },
 ];
