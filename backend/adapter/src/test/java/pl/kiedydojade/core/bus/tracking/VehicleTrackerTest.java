@@ -144,6 +144,32 @@ class VehicleTrackerTest {
     }
 
     @Test
+    void aBusWaitingAtItsFirstStopThroughABreakTakesTheTripItActuallyRuns() {
+        // the brigade has trips from the same terminus at 11:00 and 12:15; the bus waits there from 10:55
+        // and leaves at 12:15. It ran the 12:15 trip on time, not the 11:00 one 75 minutes late.
+        var route = Fixtures.straightRoute();
+        Trip first = route.trip();
+        List<StopTime> later = first.stops().stream()
+                .map(s -> new StopTime(s.seq(), s.stopId(), s.name(), s.lat(), s.lon(), s.arr().plus(Duration.ofMinutes(75)),
+                        s.dep().plus(Duration.ofMinutes(75)), s.alongM(), s.requestStop()))
+                .toList();
+        Trip second = new Trip("T2", first.line(), first.serviceDate(), first.serviceId(), first.brigade(),
+                first.directionId(), first.headsign(), first.variant(), first.shapeId(), later);
+        var tt = new Timetable(List.of(first, second), java.util.Map.of(first.shapeId(), route.shape()));
+        var tr = new VehicleTracker(CFG);
+        Status st = null;
+        for (int s = -300; s <= 75 * 60; s += 60) {
+            st = tr.update(readingAt(route.shape(), 0, s), tt);
+        }
+        for (double[] p : new double[][] {{300, 75 * 60 + 30}, {700, 75 * 60 + 60}, {1100, 75 * 60 + 120}}) {
+            st = tr.update(readingAt(route.shape(), p[0], p[1]), tt);
+        }
+        assertThat(st.trip().tripId()).isEqualTo("T2");
+        assertThat(tr.passages()).isNotEmpty();
+        assertThat(st.delayMin()).isLessThan(2.0);
+    }
+
+    @Test
     void stopsBeforeTrackingStartedAreUnknownNotInvented() {
         var route = Fixtures.straightRoute();
         var tr = new VehicleTracker(CFG);

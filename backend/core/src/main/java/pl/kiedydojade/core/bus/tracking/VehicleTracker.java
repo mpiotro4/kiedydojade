@@ -178,6 +178,16 @@ public final class VehicleTracker {
         if (trip != null) {
             Assessment a = TripChoice.assessCurrent(trip, onRoute, arrived(), history, now, cfg);
             if (a.verdict() == Verdict.KEEP) {
+                if (waitingAtStart()) {
+                    // not departed yet: the choice is not binding. A bus that waits at its first stop through a
+                    // long break (or whose trip was run by another vehicle) moves on to the trip that now fits
+                    // its schedule best, instead of departing an hour "late" on the one it was first given.
+                    OnRoute best = TripChoice.pickFresh(onRoute, now, cfg);
+                    if (!best.trip().equals(trip)) {
+                        setTrip(best.trip());
+                        return new Chosen(best, Note.NONE);
+                    }
+                }
                 return new Chosen(a.current(), Note.NONE);
             }
             Trip current = trip;
@@ -202,6 +212,12 @@ public final class VehicleTracker {
         OnRoute pick = TripChoice.pickFresh(onRoute, now, cfg);
         setTrip(pick.trip());
         return new Chosen(pick, reason);
+    }
+
+    /** On a trip, no stop passed and never beyond the starting terminus area. */
+    private boolean waitingAtStart() {
+        return trip != null && nextIdx == 0 && passages.isEmpty() && !history.isEmpty()
+                && !TripChoice.leftStart(trip, maxAlong, cfg);
     }
 
     private void setTrip(Trip next) {
