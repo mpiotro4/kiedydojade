@@ -53,6 +53,7 @@ export interface TripDetail {
 
 export interface Route {
   line: string; direction_id: string; headsign: string; points: LatLon[];
+  variants: LatLon[][];   // the direction's other shapes (short, extended, depot trips), most used first
   stops: { name: string; lat: number; lon: number; request_stop: boolean }[];
 }
 
