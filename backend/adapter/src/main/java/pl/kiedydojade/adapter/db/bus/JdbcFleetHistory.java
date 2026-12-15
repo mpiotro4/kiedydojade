@@ -4,7 +4,10 @@ import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.List;
 import java.util.Optional;
@@ -30,84 +33,153 @@ public final class JdbcFleetHistory implements FleetHistory {
 
     @Override
     public List<FleetBus> recordedAt(Instant at) {
-        LocalDate day = Times.local(at).toLocalDate();
-        return sql.sql("""
-                SELECT p.vehicle, p.line, p.brigade, p.gps_time, ST_Y(p.geom) AS lat, ST_X(p.geom) AS lon,
+        return recordedAt(List.of(at)).getFirst();
+    }
+
+    /** All the moments in one query: each is answered as {@link #recordedAt(Instant)} would, inside the database. */
+    @Override
+    public List<List<FleetBus>> recordedAt(List<Instant> moments) {
+        if (moments.isEmpty()) {
+            return List.of();
+        }
+        record Row(int frame, FleetBus bus) {}
+        List<Row> rows = sql.sql("""
+                WITH m AS (SELECT n::int - 1 AS frame, ts, (ts AT TIME ZONE 'Europe/Warsaw')::date AS day
+                           FROM unnest(string_to_array(:moments, ',')::timestamptz[]) WITH ORDINALITY AS u(ts, n))
+                SELECT m.frame, p.vehicle, p.line, p.brigade, p.gps_time, ST_Y(p.geom) AS lat, ST_X(p.geom) AS lon,
                        p.our_trip_id, p.match_status, t.headsign, t.direction_id,
                        sp.delay_min, sp.scheduled, sp.actual, st.stop_name
-                FROM (SELECT DISTINCT ON (vehicle) *
-                      FROM positions
-                      WHERE gps_time <= :at AND gps_time > :from AND filter_status = 'ok'
-                      ORDER BY vehicle, gps_time DESC) p
+                FROM m
+                CROSS JOIN LATERAL (SELECT DISTINCT ON (vehicle) *
+                                    FROM positions
+                                    WHERE gps_time <= m.ts AND gps_time > m.ts - make_interval(secs => :maxAge)
+                                      AND filter_status = 'ok'
+                                    ORDER BY vehicle, gps_time DESC) p
                 LEFT JOIN LATERAL (SELECT * FROM timetable_trips x
-                                   WHERE x.trip_id = p.our_trip_id AND x.service_date <= :day
+                                   WHERE x.trip_id = p.our_trip_id AND x.service_date <= m.day
                                    ORDER BY x.service_date DESC LIMIT 1) t ON true
                 LEFT JOIN LATERAL (SELECT * FROM stop_passages s
-                                   WHERE s.service_date = t.service_date AND s.trip_id = t.trip_id AND s.actual <= :at
+                                   WHERE s.service_date = t.service_date AND s.trip_id = t.trip_id AND s.actual <= m.ts
                                    ORDER BY s.seq DESC LIMIT 1) sp ON true
                 LEFT JOIN timetable_stop_times st
                        ON st.service_date = sp.service_date AND st.trip_id = sp.trip_id AND st.seq = sp.seq
-                ORDER BY p.line, p.brigade, p.vehicle""")
-                .param("at", Timestamp.from(at)).param("from", Timestamp.from(at.minus(MAX_AGE)))
-                .param("day", day)
-                .query((rs, n) -> new FleetBus(rs.getString("line"), rs.getString("brigade"), rs.getString("vehicle"),
-                        rs.getDouble("lat"), rs.getDouble("lon"), rs.getTimestamp("gps_time").toInstant(),
-                        rs.getString("our_trip_id"), rs.getString("headsign"), rs.getString("direction_id"),
+                ORDER BY m.frame, p.line, p.brigade, p.vehicle""")
+                .param("moments", String.join(",", moments.stream().map(Instant::toString).toList()))
+                .param("maxAge", MAX_AGE.toSeconds())
+                .query((rs, n) -> new Row(rs.getInt("frame"), new FleetBus(rs.getString("line"), rs.getString("brigade"),
+                        rs.getString("vehicle"), rs.getDouble("lat"), rs.getDouble("lon"),
+                        rs.getTimestamp("gps_time").toInstant(), rs.getString("our_trip_id"), rs.getString("headsign"),
+                        rs.getString("direction_id"),
                         rs.getString("our_trip_id") == null ? "unmatched" : rs.getString("match_status"),
                         rs.getObject("delay_min") == null ? null : rs.getDouble("delay_min"),
                         rs.getString("stop_name"), instant(rs.getTimestamp("scheduled")),
-                        instant(rs.getTimestamp("actual"))))
+                        instant(rs.getTimestamp("actual")))))
                 .list();
+        List<List<FleetBus>> out = new ArrayList<>();
+        for (int i = 0; i < moments.size(); i++) {
+            out.add(new ArrayList<>());
+        }
+        rows.forEach(r -> out.get(r.frame()).add(r.bus()));
+        return out;
     }
 
     @Override
     public List<FleetBus> scheduledAt(Instant at) {
-        LocalDate day = Times.local(at).toLocalDate();
-        // the last stop already left, and the next one: the bus is somewhere between them
-        record Leg(String line, String brigade, String tripId, String directionId, String headsign, String fromName,
-                   double fromLat, double fromLon, Instant departure, double toLat, double toLon, Instant arrival,
-                   String shapeId, double fromAlong, double toAlong) {}
-        List<Leg> legs = sql.sql("""
-                SELECT t.line, t.brigade, t.trip_id, t.direction_id, t.headsign, a.stop_name AS from_name,
-                       a.stop_lat AS from_lat, a.stop_lon AS from_lon, a.departure,
-                       b.stop_lat AS to_lat, b.stop_lon AS to_lon, b.arrival,
-                       t.shape_id, a.along_m AS from_along, b.along_m AS to_along
+        return scheduledAt(List.of(at)).getFirst();
+    }
+
+    /**
+     * One query for the stop times of every trip that can be on the road at any of the moments, one for their
+     * shapes; each moment is then placed in memory. At a moment a trip is between the last stop it has left and
+     * the next one; a trip that has not left its first stop or has left its last one is not on the road.
+     */
+    @Override
+    public List<List<FleetBus>> scheduledAt(List<Instant> moments) {
+        if (moments.isEmpty()) {
+            return List.of();
+        }
+        Instant first = moments.stream().min(Instant::compareTo).orElseThrow();
+        Instant last = moments.stream().max(Instant::compareTo).orElseThrow();
+        LocalDate firstDay = Times.local(first).toLocalDate(), lastDay = Times.local(last).toLocalDate();
+        record Stop(int seq, String name, double lat, double lon, Instant departure, Instant arrival, double along) {}
+        record Trip(LocalDate day, String line, String brigade, String tripId, String directionId, String headsign,
+                    String shapeId, List<Stop> stops) {}
+        Map<String, Trip> trips = new LinkedHashMap<>();
+        sql.sql("""
+                SELECT t.service_date, t.line, t.brigade, t.trip_id, t.direction_id, t.headsign, t.shape_id,
+                       s.seq, s.stop_name, s.stop_lat, s.stop_lon, s.departure, s.arrival, s.along_m
                 FROM timetable_trips t
-                JOIN LATERAL (SELECT * FROM timetable_stop_times s
-                              WHERE s.service_date = t.service_date AND s.trip_id = t.trip_id AND s.departure <= :at
-                              ORDER BY s.seq DESC LIMIT 1) a ON true
-                JOIN LATERAL (SELECT * FROM timetable_stop_times s
-                              WHERE s.service_date = t.service_date AND s.trip_id = t.trip_id AND s.seq > a.seq
-                              ORDER BY s.seq LIMIT 1) b ON true
+                JOIN timetable_stop_times s ON s.service_date = t.service_date AND s.trip_id = t.trip_id
                 WHERE t.service_date BETWEEN :prev AND :day
-                ORDER BY t.line, t.brigade, a.departure""")
-                .param("at", Timestamp.from(at)).param("prev", day.minusDays(1)).param("day", day)
-                .query((rs, n) -> new Leg(rs.getString("line"), rs.getString("brigade"), rs.getString("trip_id"),
-                        rs.getString("direction_id"), rs.getString("headsign"), rs.getString("from_name"),
-                        rs.getDouble("from_lat"), rs.getDouble("from_lon"), rs.getTimestamp("departure").toInstant(),
-                        rs.getDouble("to_lat"), rs.getDouble("to_lon"), rs.getTimestamp("arrival").toInstant(),
-                        rs.getString("shape_id"), rs.getDouble("from_along"), rs.getDouble("to_along")))
+                  AND EXISTS (SELECT 1 FROM timetable_stop_times x
+                              WHERE x.service_date = t.service_date AND x.trip_id = t.trip_id AND x.departure <= :last)
+                  AND EXISTS (SELECT 1 FROM timetable_stop_times x
+                              WHERE x.service_date = t.service_date AND x.trip_id = t.trip_id AND x.departure > :first)
+                ORDER BY t.service_date, t.trip_id, s.seq""")
+                .param("prev", firstDay.minusDays(1)).param("day", lastDay)
+                .param("first", Timestamp.from(first)).param("last", Timestamp.from(last))
+                .query((rs, n) -> {
+                    LocalDate day = rs.getObject("service_date", LocalDate.class);
+                    String tripId = rs.getString("trip_id"), line = rs.getString("line"), brigade = rs.getString("brigade"),
+                            directionId = rs.getString("direction_id"), headsign = rs.getString("headsign"),
+                            shapeId = rs.getString("shape_id");
+                    trips.computeIfAbsent(day + "/" + tripId, k -> new Trip(day, line, brigade, tripId, directionId,
+                                    headsign, shapeId, new ArrayList<>()))
+                            .stops().add(new Stop(rs.getInt("seq"), rs.getString("stop_name"), rs.getDouble("stop_lat"),
+                                    rs.getDouble("stop_lon"), rs.getTimestamp("departure").toInstant(),
+                                    rs.getTimestamp("arrival").toInstant(), rs.getDouble("along_m")));
+                    return null;
+                })
                 .list();
-        Map<String, Polyline> shapes = shapes(legs.stream().map(Leg::shapeId).distinct().toList());
-        return legs.stream().map(l -> {
-            double span = Times.seconds(l.departure(), l.arrival());
-            double f = span <= 0 ? 1 : Math.clamp(Times.seconds(l.departure(), at) / span, 0, 1);
-            // on the route shape between the two stops; a straight line if the shape was not stored
-            Polyline shape = shapes.get(l.shapeId());
-            double lat = l.fromLat() + (l.toLat() - l.fromLat()) * f, lon = l.fromLon() + (l.toLon() - l.fromLon()) * f;
-            // direction of travel: along the shape there, else from this stop towards the next
-            double bearing = Math.toDegrees(Math.atan2((l.toLon() - l.fromLon()) * Math.cos(Math.toRadians(l.fromLat())),
-                    l.toLat() - l.fromLat()));
-            if (shape != null && l.toAlong() > l.fromAlong()) {
-                double along = l.fromAlong() + (l.toAlong() - l.fromAlong()) * f;
-                double[] ll = shape.latLonAt(along);
-                lat = ll[0];
-                lon = ll[1];
-                bearing = shape.bearingAt(along);
+        Map<String, Polyline> shapes = shapes(trips.values().stream().map(Trip::shapeId)
+                .filter(java.util.Objects::nonNull).distinct().toList());
+
+        record Leg(Trip trip, Stop from, Stop to) {}
+        List<List<FleetBus>> out = new ArrayList<>();
+        for (Instant at : moments) {
+            LocalDate day = Times.local(at).toLocalDate();
+            List<Leg> legs = new ArrayList<>();
+            for (Trip trip : trips.values()) {
+                if (trip.day().isBefore(day.minusDays(1)) || trip.day().isAfter(day)) {
+                    continue;
+                }
+                // the last stop (by sequence) already left, and the one after it
+                int a = -1;
+                for (int i = 0; i < trip.stops().size(); i++) {
+                    if (!trip.stops().get(i).departure().isAfter(at)) {
+                        a = i;
+                    }
+                }
+                if (a >= 0 && a + 1 < trip.stops().size()) {
+                    legs.add(new Leg(trip, trip.stops().get(a), trip.stops().get(a + 1)));
+                }
             }
-            return new FleetBus(l.line(), l.brigade(), null, lat, lon, at, l.tripId(), l.headsign(), l.directionId(),
-                    "scheduled", null, l.fromName(), l.departure(), null, Math.round(((bearing % 360) + 360) % 360));
-        }).toList();
+            legs.sort(Comparator.comparing((Leg l) -> l.trip().line()).thenComparing(l -> l.trip().brigade())
+                    .thenComparing(l -> l.from().departure()));
+            out.add(legs.stream().map(l -> {
+                Trip t = l.trip();
+                Stop from = l.from(), to = l.to();
+                double span = Times.seconds(from.departure(), to.arrival());
+                double f = span <= 0 ? 1 : Math.clamp(Times.seconds(from.departure(), at) / span, 0, 1);
+                // on the route shape between the two stops; a straight line if the shape was not stored
+                Polyline shape = t.shapeId() == null ? null : shapes.get(t.shapeId());
+                double lat = from.lat() + (to.lat() - from.lat()) * f, lon = from.lon() + (to.lon() - from.lon()) * f;
+                // direction of travel: along the shape there, else from this stop towards the next
+                double bearing = Math.toDegrees(Math.atan2((to.lon() - from.lon()) * Math.cos(Math.toRadians(from.lat())),
+                        to.lat() - from.lat()));
+                if (shape != null && to.along() > from.along()) {
+                    double along = from.along() + (to.along() - from.along()) * f;
+                    double[] ll = shape.latLonAt(along);
+                    lat = ll[0];
+                    lon = ll[1];
+                    bearing = shape.bearingAt(along);
+                }
+                return new FleetBus(t.line(), t.brigade(), null, lat, lon, at, t.tripId(), t.headsign(),
+                        t.directionId(), "scheduled", null, from.name(), from.departure(), null,
+                        Math.round(((bearing % 360) + 360) % 360));
+            }).toList());
+        }
+        return out;
     }
 
     @Override

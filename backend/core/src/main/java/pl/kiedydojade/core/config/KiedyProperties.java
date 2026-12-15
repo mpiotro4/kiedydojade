@@ -27,7 +27,28 @@ public record KiedyProperties(
         Matching matching,
         Basemap basemap,
         Parking parking,
+        Web web,
         Forecast forecast) {
+
+    /** Without a {@code kiedy.web} section the defaults of {@link Web#DEFAULT} apply. */
+    public KiedyProperties {
+        if (web == null) {
+            web = Web.DEFAULT;
+        }
+    }
+
+    /**
+     * Limits that keep page requests from overloading the server.
+     * {@code heavyRequests}: the expensive endpoints (playback, a chosen moment, timetable, agreement) served at once;
+     * more get 503 with Retry-After. {@code heavyRequestsPerClient}: the same per client address; more get 429.
+     * {@code dbPool}: connections of the page requests' own pool, apart from the one the poll and the nightly jobs use.
+     * {@code statementTimeout}: a page query running longer is cancelled. {@code maxFrames}: the most moments one
+     * playback request may ask for.
+     */
+    public record Web(int heavyRequests, int heavyRequestsPerClient, int dbPool, Duration statementTimeout,
+                      int maxFrames) {
+        public static final Web DEFAULT = new Web(4, 2, 5, Duration.ofSeconds(10), 40);
+    }
 
     /** The segment model's parameters (see {@link ForecastSettings}); missing from the configuration: the defaults. */
     public record Forecast(int historyDays, int minCrossings, double liveWindowMin, double liveAgeTauMin,

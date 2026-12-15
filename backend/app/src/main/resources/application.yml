@@ -4,10 +4,11 @@ spring:
   application.name: kiedy-dojade
   task.scheduling.pool.size: 2   # a slow GTFS download must not hold up the position poll
   config.import: optional:file:.env[.properties],optional:file:../.env[.properties],optional:file:../../.env[.properties]
-  datasource:
+  datasource:   # the poll, the nightly jobs and the migrations; page requests have their own pool (kiedy.web)
     url: ${KIEDY_DB_URL:jdbc:postgresql://localhost:5432/kiedy}
     username: ${KIEDY_DB_USER:kiedy}
     password: ${KIEDY_DB_PASSWORD:kiedy}
+    hikari.maximum-pool-size: 5
   jackson.property-naming-strategy: SNAKE_CASE
   mvc.static-path-pattern: /static/**
   web.resources.static-locations: classpath:/static/
@@ -63,6 +64,14 @@ kiedy:
     live-age-tau-min: 10         # a live crossing's weight: exp(-age / this)
     horizon-tau-min: 15          # the live excess fades with how far ahead the segment is: exp(-minutes / this)
     hold-early: true             # a bus ahead of the timetable waits for its scheduled departure
+
+  # Limits that keep a burst of page requests from overloading the server (and from stopping the collection).
+  web:
+    heavy-requests: 4            # playback, a chosen moment, a stored trip, the timetable, parking chart, agreement: served at once; more get 503
+    heavy-requests-per-client: 2 # the same per client address (X-Forwarded-For from Caddy); more get 429
+    db-pool: 5                   # page requests have their own connection pool; the poll and the nightly jobs keep theirs
+    statement-timeout: 10s       # a page query running longer is cancelled
+    max-frames: 40               # most moments in one /api/frames request (the page asks for 40)
 
   basemap:
     # CARTO Positron raster tiles need a free key (https://carto.com/basemaps/apikey). The browser uses it, so it
