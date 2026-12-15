@@ -170,7 +170,7 @@ function NextPoll() {
     : <StatusItem level="warn" title={t.live.noPollsTitle}>{t.live.noPolls}</StatusItem>;
 }
 
-/** one toggle per collected line, plus all / only the first */
+/** one toggle per collected line, plus all / none */
 export function LinePicker() {
   const lines = allLines.value, shown = shownLines.value;
   if (!lines.length || !shown) return null;
@@ -184,7 +184,7 @@ export function LinePicker() {
     <span class="linepick" title={t.live.linesTitle}>
       {lines.map(l => <button key={l} class={shown.has(l) ? 'on' : ''} aria-pressed={shown.has(l)} onClick={() => toggle(l)}>{l}</button>)}
       {lines.length > 1 && (
-        <button class="all" onClick={() => ctl.showLines(new Set(all ? [lines[0]] : lines))}>{all ? t.live.onlyLine(lines[0]) : t.live.allLines}</button>
+        <button class="all" onClick={() => ctl.showLines(new Set(all ? [] : lines))}>{all ? t.live.noLines : t.live.allLines}</button>
       )}
     </span>
   );

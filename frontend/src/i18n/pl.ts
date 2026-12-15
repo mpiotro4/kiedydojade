@@ -81,7 +81,7 @@ export const pl = {
     byScheduleTitle: 'gdzie autobusy powinny być teraz według rozkładu',
     // lines
     linesTitle: 'które linie pokazać na mapie i w tabelach (zapamiętywane w tej przeglądarce)',
-    onlyLine: (l: string) => `tylko ${l}`,
+    noLines: 'żadna',
     allLines: 'wszystkie',
     // the legend on the map
     legend: 'Legenda',
