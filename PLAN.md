@@ -14,7 +14,7 @@ Legenda: ✅ zrobione · 🟡 zrobione częściowo lub niezweryfikowane · ⬜ d
 | Etap 3: prognoza A → B | ⬜ szkielet gotowy (port `Forecaster`, tabela `forecasts`, kolumna „Prognoza"), brak modelu; 🟡 model odcinków: widoki `segments` i `segment_traversals` (V7) | wymaga danych z etapu 2 (min. 3 tygodnie); patrz „Model odcinków" w etapie 3 |
 | Etap 4: widok czasu (rozkład + prognoza + accuracy) | 🟡 widok czasu ✅ (selektor, odtwarzanie, rozkład kursu, wybór linii), prognoza i accuracy ⬜ | znane problemy: pętla, luki w danych, autobusy na żywo bez numeru linii; patrz etap 4 |
 | Poza planem: wolne miejsca na parkingach | 🟡 zbieranie i strona `/parkingi` | patrz „Poza planem: parkingi" niżej |
-| Nowe funkcje (2026-12-15): alert, kopia bazy, mapa odcinków, punktualność, rozkład kontra rzeczywistość | ⬜ | patrz „Nowe funkcje” niżej |
+| Nowe funkcje (2026-12-15): alert, kopia bazy, mapa odcinków, punktualność, rozkład kontra rzeczywistość, skaner podatności | ⬜ | patrz „Nowe funkcje” niżej |
 
 **Następne kroki (decyzja z 2026-12-11, szczegóły w etapie 3, „Model odcinków"):**
 
@@ -276,6 +276,7 @@ w zbieraniu albo utrata bazy to dane stracone na zawsze), potem trzy widoki z ty
 | 3 | Mapa gorących odcinków (heatmapa) | ⬜ | średni |
 | 4 | Punktualność kursów | ⬜ | średni |
 | 5 | Rozkład kontra rzeczywistość | ⬜ | średni |
+| 6 | Skaner podatności | ⬜ | mały |
 
 ### 1. Alert, gdy kolektor nie zbiera
 
@@ -339,6 +340,23 @@ w zbieraniu albo utrata bazy to dane stracone na zawsze), potem trzy widoki z ty
 - Te same dane co punkt 3 (`segment_traversals` ma czas z rozkładu), więc najlepiej robić razem
   i pokazać jako drugą miarę na tej samej mapie/tabeli.
 - Możliwy raport do pokazania na zewnątrz (np. ZTM), gdy danych będzie kilka tygodni.
+
+### 6. Skaner podatności
+
+- Dziś CI (`.github/workflows/ci.yml`) tylko testuje i buduje obraz; nic nie sprawdza znanych podatności
+  w zależnościach ani w obrazie Dockera, a aplikacja jest wystawiona na VPS przez Caddy.
+- Zależności: Dependabot (`.github/dependabot.yml`) dla Mavena (`backend/`), npm (`frontend/`), GitHub Actions
+  i obrazów bazowych w Dockerfile (`eclipse-temurin`, `postgis`, `caddy`): alerty i PR-y z aktualizacjami.
+- Obraz i pliki: Trivy w CI na zbudowanym obrazie `kiedy-app` (podatności systemu i bibliotek w jarze) oraz na
+  repo (`trivy fs`: zależności, sekrety, błędy w Dockerfile/compose). Na start raport bez blokowania,
+  potem blokowanie PR przy podatnościach CRITICAL/HIGH, dla których jest poprawka.
+- Kod: CodeQL dla Javy i TypeScriptu (darmowy dla publicznego repo; dla prywatnego wymaga GitHub Advanced
+  Security, wtedy pominąć albo zastąpić np. Semgrepem).
+- Wyniki w zakładce Security repo (SARIF), żeby nie ginęły w logach CI.
+- Okresowo (np. co tydzień, zaplanowany workflow) skan obrazu działającego na prod, bo nowe podatności
+  pojawiają się bez zmian w kodzie; wynik przez alert z punktu 1.
+- Gotowe, gdy: PR z podatną zależnością dostaje czerwony status albo ostrzeżenie, Dependabot otwiera PR-y
+  z aktualizacjami, a cotygodniowy skan prod działa i raportuje.
 
 ## Backlog (pomysły, nie zaplanowane na żaden etap)
 
