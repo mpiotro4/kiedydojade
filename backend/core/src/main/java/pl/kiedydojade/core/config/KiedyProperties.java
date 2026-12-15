@@ -25,7 +25,28 @@ public record KiedyProperties(
         Filters filters,
         Matching matching,
         Basemap basemap,
-        Parking parking) {
+        Parking parking,
+        Web web) {
+
+    /** Without a {@code kiedy.web} section the defaults of {@link Web#DEFAULT} apply. */
+    public KiedyProperties {
+        if (web == null) {
+            web = Web.DEFAULT;
+        }
+    }
+
+    /**
+     * Limits that keep page requests from overloading the server.
+     * {@code heavyRequests}: the expensive endpoints (playback, a chosen moment, timetable, agreement) served at once;
+     * more get 503 with Retry-After. {@code heavyRequestsPerClient}: the same per client address; more get 429.
+     * {@code dbPool}: connections of the page requests' own pool, apart from the one the poll and the nightly jobs use.
+     * {@code statementTimeout}: a page query running longer is cancelled. {@code maxFrames}: the most moments one
+     * playback request may ask for.
+     */
+    public record Web(int heavyRequests, int heavyRequestsPerClient, int dbPool, Duration statementTimeout,
+                      int maxFrames) {
+        public static final Web DEFAULT = new Web(4, 2, 5, Duration.ofSeconds(10), 40);
+    }
 
     /** Free parking spaces: the city dataset URL (without the key), whether to collect it, and how often. */
     public record Parking(boolean enabled, String url, Duration pollInterval) {}

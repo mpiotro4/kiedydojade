@@ -39,8 +39,13 @@ public final class JdbcObservationStore implements ObservationStore {
     private final TransactionTemplate tx;
 
     public JdbcObservationStore(JdbcTemplate jdbc) {
+        this(jdbc, jdbc);
+    }
+
+    /** {@code reads}: the connections of page requests, for {@link #agreement}; the writes go through {@code jdbc}. */
+    public JdbcObservationStore(JdbcTemplate jdbc, JdbcTemplate reads) {
         this.jdbc = jdbc;
-        this.sql = JdbcClient.create(jdbc);
+        this.sql = JdbcClient.create(reads);
         this.tx = new TransactionTemplate(new DataSourceTransactionManager(jdbc.getDataSource()));
     }
 
