@@ -14,6 +14,7 @@ Legenda: ✅ zrobione · 🟡 zrobione częściowo lub niezweryfikowane · ⬜ d
 | Etap 3: prognoza A → B | 🟡 model odcinków `SegmentForecaster` (historia + poprawka na żywo) wpięty w miejsce `NoForecaster`; brak oceny (backtest), zapisu do `forecasts` i widoku A → B | wymaga danych z etapu 2 (min. 3 tygodnie); patrz „Model odcinków" w etapie 3 |
 | Etap 4: widok czasu (rozkład + prognoza + accuracy) | 🟡 widok czasu ✅ (selektor, odtwarzanie, rozkład kursu, wybór linii), prognoza i accuracy ⬜ | znane problemy: pętla, luki w danych, autobusy na żywo bez numeru linii; patrz etap 4 |
 | Poza planem: wolne miejsca na parkingach | 🟡 zbieranie i strona `/parkingi` | patrz „Poza planem: parkingi" niżej |
+| Nowe funkcje (2026-12-15): alert, kopia bazy, mapa odcinków, punktualność, rozkład kontra rzeczywistość | ⬜ | patrz „Nowe funkcje” niżej |
 
 **Następne kroki (decyzja z 2026-12-11, szczegóły w etapie 3, „Model odcinków"):**
 
@@ -262,6 +263,82 @@ Cel: na jednej mapie i jednej liście widać **naraz** rozkład, prognozę i to,
 **Status: 🟡 scalone do `main` 2026-12-11, poza celem projektu (autobusy).** Wolne miejsca na parkingach z otwartych danych Warszawy (`get_m_parkingi_wolne_miejsca`, ten sam klucz `ZTM_API_KEY`), odpytywane co 2 min (`kiedy.parking.poll-interval`, wyłączane `kiedy.parking.enabled`). Tabele `parking_lots` i `parking_readings` (migracja V6), strona `/parkingi` z typowym dniem dla każdego dnia tygodnia. Zbiera od 2026-12-11.
 
 **Uwaga do migracji:** V6 to parkingi, V7 to widoki odcinków. Obie gałęzie miały najpierw V6 i wspólna baza odrzuciła drugą (inna suma kontrolna). Nowe migracje numerować dopiero po sprawdzeniu `flyway_schema_history` w bazie i innych otwartych gałęzi.
+
+## Nowe funkcje (decyzja z 2026-12-15)
+
+Wybrane z burzy mózgów. Kolejność: najpierw dwie rzeczy, które chronią zebrane dane (małe, a każda przerwa
+w zbieraniu albo utrata bazy to dane stracone na zawsze), potem trzy widoki z tych danych.
+
+| # | Funkcja | Status | Koszt |
+|---|---|---|---|
+| 1 | Alert, gdy kolektor nie zbiera | ⬜ | mały |
+| 2 | Kopia zapasowa bazy | ⬜ | mały |
+| 3 | Mapa gorących odcinków (heatmapa) | ⬜ | średni |
+| 4 | Punktualność kursów | ⬜ | średni |
+| 5 | Rozkład kontra rzeczywistość | ⬜ | średni |
+
+### 1. Alert, gdy kolektor nie zbiera
+
+- Powiadomienie na telefon, gdy przez N minut (np. 10, w konfiguracji) nie przybyła żadna pozycja w `positions`,
+  gdy poll kończy się błędem kilka razy z rzędu albo gdy rozkład dnia się nie wczytał. Drugie powiadomienie, gdy
+  zbieranie wróci (z długością przerwy).
+- Kanał: ntfy.sh albo bot Telegrama (do wyboru; adres/token w `.env`, nie w repo). Port `Alerter` w domenie,
+  adapter dla wybranego kanału, łatwo dodać drugi.
+- Sprawdzanie wewnątrz aplikacji nie wykryje, że padła cała aplikacja albo maszyna. Do tego zewnętrzny
+  strażnik: endpoint zdrowia (np. `/api/health`: czas ostatniej zapisanej pozycji) odpytywany z zewnątrz
+  (np. darmowy monitor uptime albo zaplanowany workflow GitHub Actions).
+- Uwzględnia `kiedy.collection-hours` i noc (mało autobusów, przerwa nie jest awarią).
+- Gotowe, gdy: zatrzymanie kontenera `app` albo odcięcie API daje powiadomienie w ciągu N minut, a powrót drugie.
+
+### 2. Kopia zapasowa bazy
+
+- Najcenniejsze są `stop_passages` i `timetable_*` (trzymane bezterminowo, nie do odtworzenia). `positions`
+  też, dopóki nie ma retencji (cechy wymyślone później liczy się tylko z surowych danych).
+- Codzienny `pg_dump -Fc` (np. osobna usługa w `docker-compose.yml` albo cron na VPS), rotacja (np. 7 dziennych,
+  4 tygodniowe, kilka miesięcznych) i kopia **poza VPS** (np. bucket S3/B2 albo inna maszyna). Kopia na tym
+  samym dysku nie chroni przed utratą serwera.
+- Klucze dostępu do miejsca kopii w `.env`/sekretach, nie w repo. Kopia może być szyfrowana (np. `age`).
+- Nieudana kopia daje powiadomienie przez alert z punktu 1.
+- Gotowe, gdy: kopia powstaje sama co noc, leży poza VPS, a odtworzenie jej do czystej bazy zostało raz
+  sprawdzone i opisane w `deploy/README.md`.
+
+### 3. Mapa gorących odcinków (heatmapa)
+
+- Gdzie autobusy tracą czas: odcinki trasy kolorowane wg nadwyżki czasu przejazdu nad typowym (mediana
+  z `segment_traversals`) albo nad rozkładem, w wybranym przedziale: pora dnia (np. co 30 min), typ dnia
+  (pn–pt / sobota / niedziela-święto), zakres dat.
+- Dane już są: widoki `segments` i `segment_traversals` (V7). Wszystkie zbierane linie liczą się razem
+  (korki to cecha drogi, nie linii), z możliwością filtrowania po linii.
+- Widoki: mapa (odcinki na kształcie trasy, kolor od zielonego do czerwonego, klik pokazuje medianę, p10, p90,
+  liczbę przejazdów) i tabela/siatka „odcinek × godzina” (klasyczna heatmapa).
+- Pokrewne: warstwa mapy z **bieżącą** nadwyżką odcinków w backlogu („Dodatkowe cechy dla modelu odcinków”).
+  Ta funkcja pokazuje historię, tamta stan na żywo; mogą dzielić kod rysowania.
+- Uwaga: przy małej liczbie przejazdów pokazywać to wprost (np. przygaszony kolor), żeby jeden autobus w korku
+  nie robił czerwonego odcinka.
+
+### 4. Punktualność kursów
+
+- Dla każdego kursu z rozkładu (linia, kierunek, godzina odjazdu z pętli) i przystanku: jak często i o ile się
+  spóźnia, z historii `stop_passages`. Np. „kurs 7:42 z pętli: w dni robocze spóźniony > 5 min w 40% dni,
+  mediana opóźnienia na wybranym przystanku +4 min”.
+- Pytanie odwrotne dla pasażera: „chcę być na przystanku B przed 8:00 z pewnością 90%: którym kursem jechać
+  z A?” (p90 rzeczywistego przyjazdu do B dla kursów z tej pory dnia i typu dnia).
+- To czysta statystyka z historii, nie prognoza na żywo; nie zastępuje modelu z etapu 3.
+- Kurs identyfikować po godzinie odjazdu z pętli i typie dnia, nie po `trip_id` (ten zmienia się między
+  wersjami GTFS); zmiany rozkładu rozdzielają historię.
+- Odsetek kursów, które w ogóle nie zostały zarejestrowane (wypadły albo brak danych), pokazywać osobno.
+  Pokrewne: raport pokrycia z etapu 2.
+
+### 5. Rozkład kontra rzeczywistość
+
+- Na których odcinkach i o jakiej porze rozkład jest nierealny: porównanie czasu przejazdu z rozkładu
+  z rzeczywistym (mediana i p90) dla każdej linii, odcinka, pory i typu dnia. Też na całej trasie: czas jazdy
+  pętla–pętla z rozkładu kontra rzeczywisty.
+- Wynik: lista odcinków, gdzie rozkład systematycznie zakłada za mało czasu (autobus prawie zawsze traci)
+  albo za dużo (autobus czeka na przystankach, bo jest przed czasem).
+- Te same dane co punkt 3 (`segment_traversals` ma czas z rozkładu), więc najlepiej robić razem
+  i pokazać jako drugą miarę na tej samej mapie/tabeli.
+- Możliwy raport do pokazania na zewnątrz (np. ZTM), gdy danych będzie kilka tygodni.
 
 ## Backlog (pomysły, nie zaplanowane na żaden etap)
 

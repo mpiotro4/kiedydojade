@@ -50,7 +50,7 @@ public final class JdbcBackfillStore implements BackfillStore {
                     int i = 1;
                     ps.setString(i++, o.ourTripId());
                     ps.setString(i++, st.status().code());
-                    ps.setString(i++, st.reason().isEmpty() ? null : st.reason().text(Language.DEFAULT));
+                    ps.setString(i++, st.reason().isEmpty() ? null : st.reason().text(Language.STORED));
                     ps.setInt(i++, o.matcherVersion());
                     ps.setString(i++, o.reading().vehicle());
                     ps.setTimestamp(i, Timestamp.from(o.reading().time()));
