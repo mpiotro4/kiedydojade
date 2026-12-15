@@ -6,8 +6,11 @@ import java.util.Locale;
 public enum Language {
     PL("pl"), EN("en");
 
-    /** The language of a request that names none we know (and of what is stored in the database). */
+    /** The language of a request that names none we know. */
     public static final Language DEFAULT = PL;
+
+    /** The language of the texts stored in the database: always English, whatever the pages speak. */
+    public static final Language STORED = EN;
 
     private final String code;
 

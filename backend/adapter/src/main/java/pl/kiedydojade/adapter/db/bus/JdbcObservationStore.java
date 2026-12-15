@@ -103,7 +103,7 @@ public final class JdbcObservationStore implements ObservationStore {
             ps.setString(i++, o.filter().code());
             ps.setString(i++, o.ourTripId());
             ps.setString(i++, st != null ? st.status().code() : null);
-            ps.setString(i++, st != null && !st.reason().isEmpty() ? st.reason().text(Language.DEFAULT) : null);
+            ps.setString(i++, st != null && !st.reason().isEmpty() ? st.reason().text(Language.STORED) : null);
             ps.setInt(i++, o.matcherVersion());
             ps.setString(i++, o.rtTripId());
             ps.setTimestamp(i, o.rt() != null ? ts(o.rt().time()) : null);
