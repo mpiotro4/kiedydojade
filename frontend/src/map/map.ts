@@ -20,7 +20,9 @@ export function createMap(el: HTMLElement): L.Map {
   const map = L.map(el, { zoomSnap: 0.25, scrollWheelZoom: false, smoothWheelZoom: true, smoothSensitivity: 6 })
     .setView([52.30, 21.02], 12);
   getJson<Basemap>('/api/map').then(b => {
-    L.tileLayer(b.url, { maxZoom: 19, subdomains: b.subdomains, attribution: b.attribution }).addTo(map);
+    // Past the provider's deepest zoom Leaflet enlarges its last tiles instead of asking for ones it refuses (CARTO: 403 past 18).
+    L.tileLayer(b.url, { maxZoom: 19, maxNativeZoom: b.max_native_zoom, subdomains: b.subdomains, attribution: b.attribution })
+      .addTo(map);
     el.classList.toggle('dimmed', b.dimmed);
   });
   return map;

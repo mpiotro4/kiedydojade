@@ -53,10 +53,11 @@ export interface TripDetail {
 
 export interface Route {
   line: string; direction_id: string; headsign: string; points: LatLon[];
+  variants: LatLon[][];   // the direction's other shapes (short, extended, depot trips), most used first
   stops: { name: string; lat: number; lon: number; request_stop: boolean }[];
 }
 
-export interface Basemap { url: string; subdomains: string; attribution: string; dimmed: boolean }
+export interface Basemap { url: string; subdomains: string; attribution: string; max_native_zoom: number; dimmed: boolean }
 
 // ---- timetable (ScheduleJson) ----
 

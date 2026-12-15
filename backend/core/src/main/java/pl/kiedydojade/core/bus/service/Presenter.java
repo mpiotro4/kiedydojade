@@ -118,8 +118,9 @@ final class Presenter {
     }
 
     /**
-     * One route per line and direction: the shape most trips use, with its stops. Short or depot variants are
-     * left out; they mostly overlap the main route anyway.
+     * One route per line and direction: the shape most trips use, with its stops, and the other shapes trips of
+     * that direction run as variants, most used first, so a bus on a short or extended trip is still on a drawn
+     * route (line 112's trips to Karolin are not on its main route to Nowe Bemowo).
      */
     static WebJson.Routes routes(Timetable tt) {
         Map<String, List<Trip>> groups = new TreeMap<>();
@@ -148,8 +149,13 @@ final class Presenter {
                 }
             }
             Trip first = main.getFirst();
+            List<List<double[]>> variants = count.entrySet().stream()
+                    .filter(e -> !e.getKey().equals(shapeId) && tt.shapes().get(e.getKey()) != null)
+                    .sorted(Map.Entry.<String, Integer>comparingByValue().reversed())
+                    .map(e -> latLons(tt.shapes().get(e.getKey())))
+                    .toList();
             routes.add(new WebJson.Route(first.line(), first.directionId(), headsign,
-                    latLons(tt.shapes().get(shapeId)),
+                    latLons(tt.shapes().get(shapeId)), variants,
                     first.stops().stream().map(s -> new WebJson.RouteStop(s.name(), s.lat(), s.lon(), s.requestStop()))
                             .toList()));
         }

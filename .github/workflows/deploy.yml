@@ -1,6 +1,8 @@
 name: Deploy
 
 # Push to the `prod` branch deploys to the VPS over SSH.
+# Also called by promote.yml after it merges main into prod (a push made with
+# GITHUB_TOKEN does not start other workflows, so the push trigger alone would miss it).
 # Secrets (Settings -> Secrets and variables -> Actions):
 #   DEPLOY_HOST      server address, e.g. 178.250.45.66
 #   DEPLOY_SSH_KEY   private half of a dedicated deploy key (see deploy/README.md)
@@ -9,6 +11,7 @@ on:
   push:
     branches: [prod]
   workflow_dispatch:
+  workflow_call:
 
 concurrency:
   group: deploy

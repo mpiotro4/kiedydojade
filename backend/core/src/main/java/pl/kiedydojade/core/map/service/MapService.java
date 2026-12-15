@@ -18,6 +18,6 @@ public class MapService {
         String key = b.cartoApiKey() == null ? "" : b.cartoApiKey().strip();
         var tiles = key.isEmpty() ? b.fallback() : b.keyed();
         return new WebJson.Basemap(tiles.url().replace("{key}", key), tiles.subdomains(), tiles.attribution(),
-                key.isEmpty());
+                tiles.maxNativeZoom(), key.isEmpty());
     }
 }

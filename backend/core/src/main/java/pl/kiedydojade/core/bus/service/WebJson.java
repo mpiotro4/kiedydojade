@@ -53,9 +53,11 @@ public final class WebJson {
 
     public record RouteStop(String name, double lat, double lon, boolean requestStop) {}
 
-    public record Route(String line, String directionId, String headsign, List<double[]> points, List<RouteStop> stops) {}
+    /** {@code points}: the main shape; {@code variants}: the direction's other shapes, most used first. */
+    public record Route(String line, String directionId, String headsign, List<double[]> points,
+                        List<List<double[]>> variants, List<RouteStop> stops) {}
 
     public record Routes(List<Route> routes) {}
 
-    public record Basemap(String url, String subdomains, String attribution, boolean dimmed) {}
+    public record Basemap(String url, String subdomains, String attribution, int maxNativeZoom, boolean dimmed) {}
 }

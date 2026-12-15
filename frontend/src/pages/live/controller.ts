@@ -55,12 +55,13 @@ async function loadRoutes() {
   drawRoutes();
 }
 
-/** the routes of the chosen lines, faint */
+/** the routes of the chosen lines, faint: each direction's main shape and its variants as one line, so where
+ *  they overlap it is not drawn darker; the map is fitted to the main shapes only */
 function drawRoutes() {
   routeLayer.clearLayers();
   const bounds = L.latLngBounds([]);
   for (const r of routes.value.filter(r => lineOn(r.line))) {
-    routeLayer.addLayer(L.polyline(r.points, { color: dirColor(r.direction_id), weight: 3, opacity: routesFaded ? 0 : .35, interactive: false }));
+    routeLayer.addLayer(L.polyline([r.points, ...(r.variants ?? [])], { color: dirColor(r.direction_id), weight: 3, opacity: routesFaded ? 0 : .35, interactive: false }));
     bounds.extend(r.points);
   }
   if (!fitted && shownLines.value && bounds.isValid()) { map.fitBounds(bounds, { padding: [40, 40] }); fitted = true; }
@@ -95,14 +96,14 @@ function drawSelectedRoute(d: TripDetail) {
 
 const LINES_KEY = 'kiedy.shownLines';
 
-/** lines: in the configured order, so with nothing remembered the first (the demo line) is shown alone */
+/** lines: in the configured order; with nothing remembered all of them are shown */
 function setLines(lines: string[]) {
   if (!lines?.length || String(lines) === String(allLines.value)) return;
   allLines.value = lines;
   let saved: unknown = null;
   try { saved = JSON.parse(localStorage.getItem(LINES_KEY) ?? 'null'); } catch { /* nothing usable remembered */ }
   const keep = Array.isArray(saved) ? saved.filter(l => lines.includes(l)) : [];
-  shownLines.value = new Set(Array.isArray(saved) && (keep.length || !saved.length) ? keep : [lines[0]]);   // [] = all hidden on purpose
+  shownLines.value = new Set(Array.isArray(saved) && (keep.length || !saved.length) ? keep : lines);   // [] = all hidden on purpose
   drawRoutes();
 }
 

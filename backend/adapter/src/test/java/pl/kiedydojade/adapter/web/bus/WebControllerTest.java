@@ -234,7 +234,10 @@ class WebControllerTest {
                 .andExpect(jsonPath("$.routes[0].stops.length()").value(31))
                 .andExpect(jsonPath("$.routes[0].stops[0].name").value("Olesin 01"))
                 .andExpect(jsonPath("$.routes[1].headsign").value("Olesin"))
-                .andExpect(jsonPath("$.routes[1].stops.length()").value(34));
+                .andExpect(jsonPath("$.routes[1].stops.length()").value(34))
+                // short and depot trips: their shapes come as variants, so a bus on one is on a drawn route
+                .andExpect(jsonPath("$.routes[0].variants.length()").value(org.hamcrest.Matchers.greaterThan(0)))
+                .andExpect(jsonPath("$.routes[0].variants[0][0].length()").value(2));
     }
 
     @Test
@@ -251,6 +254,7 @@ class WebControllerTest {
     void basemapFallsBackToDimmedOsmWithoutAKey() throws Exception {
         mvc.perform(get("/api/map")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.dimmed").value(true))
+                .andExpect(jsonPath("$.max_native_zoom").value(19))
                 .andExpect(jsonPath("$.url").value("https://tile.openstreetmap.org/{z}/{x}/{y}.png"));
     }
 

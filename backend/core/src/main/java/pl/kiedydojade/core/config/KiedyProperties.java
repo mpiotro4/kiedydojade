@@ -40,7 +40,8 @@ public record KiedyProperties(
 
     /** CARTO needs a key (the browser uses it, so it is visible in the page); without one the OSM fallback is shown dimmed. */
     public record Basemap(String cartoApiKey, Tiles keyed, Tiles fallback) {
-        public record Tiles(String url, String subdomains, String attribution) {}
+        /** maxNativeZoom: the deepest zoom the provider serves; Leaflet enlarges those tiles past it. */
+        public record Tiles(String url, String subdomains, String attribution, int maxNativeZoom) {}
     }
 
     public FilterSettings filterSettings() {

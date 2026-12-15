@@ -73,7 +73,7 @@ export const en: Texts = {
     bySchedule: 'by timetable',
     byScheduleTitle: 'where the buses should be now according to the timetable',
     linesTitle: 'which lines to show on the map and in the tables (remembered in this browser)',
-    onlyLine: (l: string) => `only ${l}`,
+    noLines: 'none',
     allLines: 'all',
     legend: 'Legend',
     noLineChosen: 'no line chosen',
