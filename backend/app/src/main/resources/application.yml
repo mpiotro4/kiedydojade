@@ -55,6 +55,16 @@ kiedy:
     sticky-post-min: 180         # the trip a bus is already on stays matched this long after its last arrival, so heavy delays
                                  # (post-min applies to choosing a new trip) do not drop it
 
+  # Arrival forecast, the segment model (PLAN.md, stage 3, "Model odcinków"). A segment is two consecutive stops;
+  # its typical crossing time is the median over all collected lines on earlier days.
+  forecast:
+    history-days: 28             # typical times come from this many days before the forecast day
+    min-crossings: 5             # fewer at day group + half hour: half hour of any day, then day group, then overall, then the timetable
+    live-window-min: 30          # crossings that ended this recently are live data
+    live-age-tau-min: 10         # a live crossing's weight: exp(-age / this)
+    horizon-tau-min: 15          # the live excess fades with how far ahead the segment is: exp(-minutes / this)
+    hold-early: true             # a bus ahead of the timetable waits for its scheduled departure
+
   # Limits that keep a burst of page requests from overloading the server (and from stopping the collection).
   web:
     heavy-requests: 4            # playback, a chosen moment, a stored trip, the timetable, parking chart, agreement: served at once; more get 503
