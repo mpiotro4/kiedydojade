@@ -17,7 +17,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 import pl.kiedydojade.domain.forecast.SegmentStats;
 
-/** The segment model's queries on the real PostgreSQL/PostGIS. Needs Docker. */
+/** The segment model's and the backtest's queries on the real PostgreSQL/PostGIS. Needs Docker. */
 @Testcontainers(disabledWithoutDocker = true)
 class JdbcSegmentHistoryTest {
     @Container
@@ -106,6 +106,17 @@ class JdbcSegmentHistoryTest {
         assertThat(c).hasSize(1);
         assertThat(c.getFirst().fromStop()).isEqualTo("a");
         assertThat(c.getFirst().travelS()).isEqualTo(150.0);
+    }
+
+    @Test
+    void measuredTripsOfADayWithTheirPassages() {
+        var trips = new JdbcMeasuredTrips(jdbc).ofDay(MONDAY);
+        assertThat(trips).hasSize(1);
+        var t = trips.getFirst();
+        assertThat(t.tripId()).isEqualTo("m1");
+        assertThat(t.stops()).extracting(s -> s.stopId()).containsExactly("a", "b", "c");
+        assertThat(t.stops().get(1).actual()).isEqualTo(MONDAY_8.plusSeconds(150));
+        assertThat(new JdbcMeasuredTrips(jdbc).ofDay(MONDAY.plusDays(1))).isEmpty();
     }
 
     @Test
