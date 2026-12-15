@@ -13,7 +13,7 @@ class NaiveForecasterTest {
 
     static TripSchedule.Stop stop(int seq, int schedMin, Integer actualMin) {
         Instant sched = T.plusSeconds(schedMin * 60L);
-        return new TripSchedule.Stop(seq, "S" + seq, false, 52.3, 21.0, sched,
+        return new TripSchedule.Stop(seq, "s" + seq, "S" + seq, false, 52.3, 21.0, sched,
                 actualMin == null ? null : T.plusSeconds(actualMin * 60L), actualMin == null ? null : "dwell",
                 actualMin == null ? null : (double) (actualMin - schedMin));
     }

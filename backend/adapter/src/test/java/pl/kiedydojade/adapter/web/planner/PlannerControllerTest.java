@@ -119,7 +119,7 @@ class PlannerControllerTest {
         }
 
         static TripSchedule.Stop stop(int seq, String name, Instant scheduled, Instant actual) {
-            return new TripSchedule.Stop(seq, name, false, 52.28 + seq * 0.01, 21.0 + seq * 0.01, scheduled, actual,
+            return new TripSchedule.Stop(seq, "s" + seq, name, false, 52.28 + seq * 0.01, 21.0 + seq * 0.01, scheduled, actual,
                     actual == null ? null : "dwell",
                     actual == null ? null : java.time.Duration.between(scheduled, actual).getSeconds() / 60.0);
         }

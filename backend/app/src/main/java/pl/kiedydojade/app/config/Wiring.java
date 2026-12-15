@@ -16,16 +16,20 @@ import pl.kiedydojade.adapter.db.bus.JdbcFleetHistory;
 import pl.kiedydojade.adapter.db.bus.JdbcObservationStore;
 import pl.kiedydojade.adapter.db.diagnostics.JdbcStoreStats;
 import pl.kiedydojade.adapter.logging.MemoryLogBook;
+import pl.kiedydojade.adapter.db.timetable.JdbcRideSearch;
 import pl.kiedydojade.adapter.db.timetable.JdbcTimetableView;
 import pl.kiedydojade.adapter.db.timetable.JdbcTimetableArchive;
 import pl.kiedydojade.adapter.gtfs.GtfsDownloader;
 import pl.kiedydojade.adapter.gtfs.GtfsTimetableSource;
+import pl.kiedydojade.core.forecast.SegmentForecaster;
+import pl.kiedydojade.adapter.db.forecast.JdbcSegmentHistory;
 import pl.kiedydojade.core.bus.port.FleetHistory;
 import pl.kiedydojade.core.forecast.port.Forecaster;
 import pl.kiedydojade.core.diagnostics.port.LogBook;
 import pl.kiedydojade.core.diagnostics.port.StoreStats;
 import pl.kiedydojade.core.bus.port.ObservationStore;
 import pl.kiedydojade.core.bus.port.PositionSource;
+import pl.kiedydojade.core.planner.port.RideSearch;
 import pl.kiedydojade.core.timetable.port.TimetableArchive;
 import pl.kiedydojade.core.timetable.port.TimetableSource;
 import pl.kiedydojade.core.timetable.port.TimetableView;
@@ -127,15 +131,9 @@ class Wiring {
      * Spring's pool, not the page pool: the day's typical times are one long query (cached for the day) that the page
      * pool's statement timeout could cancel on every request, and the model runs at most two queries at a time.
      */
-    /**
-     * The one place to plug in a model: return another Forecaster here (stage 3). Until the segment model exists,
-     * the naive baseline (the bus keeps its current delay); {@code NoForecaster} turns forecasts off.
-     */
     @Bean
     Forecaster forecaster(KiedyProperties p, JdbcTemplate jdbc) {
         return new SegmentForecaster(new JdbcSegmentHistory(jdbc), p.forecastSettings());
-    Forecaster forecaster() {
-        return new NaiveForecaster();
     }
 
     @Bean
