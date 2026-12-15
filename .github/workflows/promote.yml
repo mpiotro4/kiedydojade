@@ -1,0 +1,37 @@
+name: Promote main to prod
+
+# Run from the Actions tab ("Run workflow"): merges main into prod, pushes prod,
+# then deploys it with deploy.yml.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: promote
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: prod
+          fetch-depth: 0
+      - name: Merge main into prod
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898341+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          # Fast-forward when prod has nothing of its own, otherwise a merge commit.
+          # Stops here on a conflict, with prod left untouched.
+          git merge --no-edit origin/main
+          git push origin HEAD:prod
+          echo "prod is now $(git rev-parse --short HEAD)" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    needs: merge
+    uses: ./.github/workflows/deploy.yml
+    secrets: inherit
