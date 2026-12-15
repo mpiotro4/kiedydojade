@@ -21,6 +21,8 @@ import pl.kiedydojade.adapter.gtfs.GtfsTimetableSource;
 import pl.kiedydojade.domain.bus.FilterSettings;
 import pl.kiedydojade.domain.bus.Observation;
 import pl.kiedydojade.domain.bus.TrackerSettings;
+import pl.kiedydojade.domain.enums.Language;
+import pl.kiedydojade.domain.enums.Message;
 import pl.kiedydojade.core.bus.tracking.Processor;
 import pl.kiedydojade.core.bus.tracking.ReadingFilter;
 import pl.kiedydojade.support.TestData;
@@ -64,6 +66,9 @@ class JdbcObservationStoreTest {
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM positions WHERE ST_Y(geom) BETWEEN 52 AND 53 AND ST_X(geom) BETWEEN 20 AND 22",
                 Integer.class)).isEqualTo(44);
+        // texts are stored in English only, whatever language the pages speak
+        assertThat(jdbc.queryForList("SELECT DISTINCT match_reason FROM positions WHERE match_reason IS NOT NULL",
+                String.class)).containsExactly(Message.DIRECTION_UNCONFIRMED.text(Language.EN));
 
         var stats = store.agreement(null);
         // as in the Python reference: 43 matched readings with a GTFS-RT trip, 2 of them disagree (bus 1918)

@@ -39,8 +39,13 @@ public final class JdbcObservationStore implements ObservationStore {
     private final TransactionTemplate tx;
 
     public JdbcObservationStore(JdbcTemplate jdbc) {
+        this(jdbc, jdbc);
+    }
+
+    /** {@code reads}: the connections of page requests, for {@link #agreement}; the writes go through {@code jdbc}. */
+    public JdbcObservationStore(JdbcTemplate jdbc, JdbcTemplate reads) {
         this.jdbc = jdbc;
-        this.sql = JdbcClient.create(jdbc);
+        this.sql = JdbcClient.create(reads);
         this.tx = new TransactionTemplate(new DataSourceTransactionManager(jdbc.getDataSource()));
     }
 
@@ -98,7 +103,7 @@ public final class JdbcObservationStore implements ObservationStore {
             ps.setString(i++, o.filter().code());
             ps.setString(i++, o.ourTripId());
             ps.setString(i++, st != null ? st.status().code() : null);
-            ps.setString(i++, st != null && !st.reason().isEmpty() ? st.reason().text(Language.DEFAULT) : null);
+            ps.setString(i++, st != null && !st.reason().isEmpty() ? st.reason().text(Language.STORED) : null);
             ps.setInt(i++, o.matcherVersion());
             ps.setString(i++, o.rtTripId());
             ps.setTimestamp(i, o.rt() != null ? ts(o.rt().time()) : null);

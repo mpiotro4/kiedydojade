@@ -11,9 +11,16 @@ import pl.kiedydojade.core.parking.port.ParkingStore;
 
 public final class JdbcParkingStore implements ParkingStore {
     private final JdbcTemplate jdbc;
+    private final JdbcTemplate reads;
 
     public JdbcParkingStore(JdbcTemplate jdbc) {
+        this(jdbc, jdbc);
+    }
+
+    /** {@code reads}: the connections of page requests, for everything but {@link #save}. */
+    public JdbcParkingStore(JdbcTemplate jdbc, JdbcTemplate reads) {
         this.jdbc = jdbc;
+        this.reads = reads;
     }
 
     @Override
@@ -32,7 +39,7 @@ public final class JdbcParkingStore implements ParkingStore {
 
     @Override
     public List<Latest> latest() {
-        return jdbc.query("""
+        return reads.query("""
                 SELECT l.lot_id, l.name, l.capacity, l.lat, l.lon, r.free, r.observed_at
                 FROM parking_lots l
                 JOIN LATERAL (SELECT free, observed_at FROM parking_readings WHERE lot_id = l.lot_id
@@ -44,7 +51,7 @@ public final class JdbcParkingStore implements ParkingStore {
 
     @Override
     public List<ParkingSample> samples(String lotId, Instant from, Instant to) {
-        return jdbc.query("SELECT observed_at, free FROM parking_readings WHERE lot_id = ? AND observed_at >= ? "
+        return reads.query("SELECT observed_at, free FROM parking_readings WHERE lot_id = ? AND observed_at >= ? "
                         + "AND observed_at < ? ORDER BY observed_at",
                 (rs, i) -> new ParkingSample(rs.getTimestamp(1).toInstant(), rs.getInt(2)), lotId, Timestamp.from(from),
                 Timestamp.from(to));
@@ -52,7 +59,7 @@ public final class JdbcParkingStore implements ParkingStore {
 
     @Override
     public List<ParkingProfilePoint> profile(String lotId, int isoWeekday, int bucketMin) {
-        return jdbc.query("""
+        return reads.query("""
                 WITH r AS (SELECT free, observed_at AT TIME ZONE 'Europe/Warsaw' AS local FROM parking_readings WHERE lot_id = ?)
                 SELECT (extract(hour FROM local)::int * 60 + extract(minute FROM local)::int) / ? * ? AS slot,
                        avg(free) AS avg, percentile_cont(0.1) WITHIN GROUP (ORDER BY free) AS p10,
@@ -64,7 +71,7 @@ public final class JdbcParkingStore implements ParkingStore {
 
     @Override
     public int daysOf(String lotId, int isoWeekday) {
-        Integer n = jdbc.queryForObject("""
+        Integer n = reads.queryForObject("""
                 SELECT count(DISTINCT (observed_at AT TIME ZONE 'Europe/Warsaw')::date) FROM parking_readings
                 WHERE lot_id = ? AND extract(isodow FROM observed_at AT TIME ZONE 'Europe/Warsaw')::int = ?""",
                 Integer.class, lotId, isoWeekday);

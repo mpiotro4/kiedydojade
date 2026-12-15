@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
 import java.time.Instant;
+import java.util.List;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -115,5 +116,29 @@ class JdbcFleetHistoryTest {
         var trip = history.tripAt("t2", Instant.parse("2026-12-07T11:30:00Z")).orElseThrow();
         assertThat(trip.shape()).hasSize(4);
         assertThat(history.tripAt("t1", Instant.parse("2026-12-06T11:30:00Z")).orElseThrow().shape()).isEmpty();
+    }
+
+    /** Playback asks for many moments at once: the batch must answer each exactly as a single question would. */
+    @Test
+    void manyMomentsAtOnceAnswerAsOneAtATime() {
+        // 30 s apart across the recorded readings, the trip's stops and the second day's trip, crossing midnight
+        List<Instant> moments = new java.util.ArrayList<>();
+        for (Instant t = Instant.parse("2026-12-06T10:58:00Z"); t.isBefore(Instant.parse("2026-12-06T11:22:00Z")); t = t.plusSeconds(30)) {
+            moments.add(t);
+        }
+        moments.add(Instant.parse("2026-12-06T22:59:30Z"));   // 23:59:30 in Warsaw
+        moments.add(Instant.parse("2026-12-07T11:15:00Z"));
+        var recorded = history.recordedAt(moments);
+        var scheduled = history.scheduledAt(moments);
+        assertThat(recorded).hasSize(moments.size());
+        assertThat(scheduled).hasSize(moments.size());
+        for (int i = 0; i < moments.size(); i++) {
+            assertThat(recorded.get(i)).as("recorded at %s", moments.get(i)).isEqualTo(history.recordedAt(moments.get(i)));
+            assertThat(scheduled.get(i)).as("scheduled at %s", moments.get(i)).isEqualTo(history.scheduledAt(moments.get(i)));
+        }
+        assertThat(recorded.stream().mapToInt(List::size).sum()).isPositive();
+        assertThat(scheduled.stream().mapToInt(List::size).sum()).isPositive();
+        assertThat(history.recordedAt(List.<Instant>of())).isEmpty();
+        assertThat(history.scheduledAt(List.<Instant>of())).isEmpty();
     }
 }
