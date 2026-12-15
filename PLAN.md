@@ -350,8 +350,8 @@ w zbieraniu albo utrata bazy to dane stracone na zawsze), potem trzy widoki z ty
 - Obraz i pliki: Trivy w CI na zbudowanym obrazie `kiedy-app` (podatności systemu i bibliotek w jarze) oraz na
   repo (`trivy fs`: zależności, sekrety, błędy w Dockerfile/compose). Na start raport bez blokowania,
   potem blokowanie PR przy podatnościach CRITICAL/HIGH, dla których jest poprawka.
-- Kod: CodeQL dla Javy i TypeScriptu (darmowy dla publicznego repo; dla prywatnego wymaga GitHub Advanced
-  Security, wtedy pominąć albo zastąpić np. Semgrepem).
+- Kod: CodeQL dla Javy i TypeScriptu (repo jest publiczne, więc darmowy; gdyby stało się prywatne,
+  wymaga GitHub Advanced Security, wtedy zastąpić np. Semgrepem).
 - Wyniki w zakładce Security repo (SARIF), żeby nie ginęły w logach CI.
 - Okresowo (np. co tydzień, zaplanowany workflow) skan obrazu działającego na prod, bo nowe podatności
   pojawiają się bez zmian w kodzie; wynik przez alert z punktu 1.
