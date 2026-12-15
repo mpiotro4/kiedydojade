@@ -96,14 +96,14 @@ function drawSelectedRoute(d: TripDetail) {
 
 const LINES_KEY = 'kiedy.shownLines';
 
-/** lines: in the configured order, so with nothing remembered the first (the demo line) is shown alone */
+/** lines: in the configured order; with nothing remembered all of them are shown */
 function setLines(lines: string[]) {
   if (!lines?.length || String(lines) === String(allLines.value)) return;
   allLines.value = lines;
   let saved: unknown = null;
   try { saved = JSON.parse(localStorage.getItem(LINES_KEY) ?? 'null'); } catch { /* nothing usable remembered */ }
   const keep = Array.isArray(saved) ? saved.filter(l => lines.includes(l)) : [];
-  shownLines.value = new Set(Array.isArray(saved) && (keep.length || !saved.length) ? keep : [lines[0]]);   // [] = all hidden on purpose
+  shownLines.value = new Set(Array.isArray(saved) && (keep.length || !saved.length) ? keep : lines);   // [] = all hidden on purpose
   drawRoutes();
 }
 
