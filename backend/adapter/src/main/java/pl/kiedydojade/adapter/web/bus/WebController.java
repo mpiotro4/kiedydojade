@@ -37,7 +37,8 @@ class WebController {
         this.maxFrames = props.web().maxFrames();
     }
 
-    @GetMapping("/")
+    /** The live map: the developer's view (the main page "/" is the trip planner for riders). */
+    @GetMapping("/dev")
     ResponseEntity<Resource> index() {
         return Pages.html("index.html");
     }

@@ -268,7 +268,7 @@ class WebControllerTest {
         mvc.perform(get("/api/agreement")).andExpect(status().isOk()).andExpect(jsonPath("$.counts.total").value(0))
                 .andExpect(jsonPath("$.by_status").isEmpty());
         mvc.perform(get("/api/agreement").param("since", "2026-12-06T11:00:00+00:00")).andExpect(status().isOk());
-        for (String path : List.of("/", "/agreement", "/static/logo.png", "/static/favicon.png")) {
+        for (String path : List.of("/dev", "/agreement", "/static/logo.png", "/static/favicon.png")) {
             mvc.perform(get(path)).andExpect(status().isOk());
         }
     }

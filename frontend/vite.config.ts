@@ -4,7 +4,8 @@ import preact from '@preact/preset-vite';
 // Spring serves the build from the jar as /static/** and maps the page URLs to its HTML files
 // (WebController, ScheduleController, ...). The dev server does the same, and passes /api to the backend.
 const pages: Record<string, string> = {
-  '/': 'index.html',
+  '/': 'planner.html',
+  '/dev': 'index.html',
   '/rozklad': 'schedule.html',
   '/parkingi': 'parking.html',
   '/diagnostyka': 'diagnostics.html',

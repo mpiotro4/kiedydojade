@@ -25,7 +25,7 @@ export const pl = {
     delay: 'Opóźnienie',
     scheduled: 'Rozkład',
     forecast: 'Prognoza',
-    forecastTitle: 'przewidywana godzina; modelu prognozy jeszcze nie ma',
+    forecastTitle: 'przewidywana godzina: autobus zachowuje bieżące opóźnienie',
     reason: 'Powód',
     warsawTime: 'czas Warszawy',
     refreshedEvery: (s: number) => `odświeżane co ${s} s`,
@@ -33,13 +33,38 @@ export const pl = {
 
   header: {
     titles: {
-      live: 'na żywo', schedule: 'rozkład jazdy', parking: 'parkingi', diagnostics: 'diagnostyka', agreement: 'zgodność z GTFS-RT',
+      planner: 'planer podróży', live: 'mapa na żywo (dev)', schedule: 'rozkład jazdy', parking: 'parkingi', diagnostics: 'diagnostyka', agreement: 'zgodność z GTFS-RT',
     },
     nav: {
-      live: 'mapa na żywo', schedule: 'rozkład jazdy', parking: 'parkingi', diagnostics: 'diagnostyka', agreement: 'zgodność z GTFS-RT',
+      planner: 'planer podróży', live: 'mapa na żywo', schedule: 'rozkład jazdy', parking: 'parkingi', diagnostics: 'diagnostyka', agreement: 'zgodność z GTFS-RT',
     },
     devTitle: 'strony o samym kolektorze danych',
     language: 'język',
+  },
+
+  planner: {
+    from: 'Skąd', to: 'Dokąd', when: 'kiedy', now: 'Teraz', otherTime: 'Inna godzina',
+    swap: 'zamień przystanki',
+    swapTip: 'zamień: skąd ↔ dokąd',
+    noWayBack: 'linia nie jedzie w drugą stronę między tymi przystankami',
+    stopsError: (e: string) => `Nie można pobrać listy przystanków (${e}).`,
+    ridesError: (e: string) => `Nie można pobrać połączeń (${e}).`,
+    nextBuses: 'Najbliższe autobusy',
+    nextBusesFrom: (time: string, day: string) => `Najbliższe autobusy od ${time} (${day})`,
+    chooseStops: 'Wybierz przystanki',
+    refreshing: 'odświeżanie',
+    noRides: 'Brak bezpośrednich autobusów w najbliższym czasie. Rozkład może nie być zapisany dla tego dnia.',
+    note: (line: string) => `Na razie tylko linia ${line} i tylko połączenia bez przesiadek. `
+      + 'Prognoza: autobus utrzyma opóźnienie zmierzone na ostatnim przystanku; zanim kurs ruszy, pokazujemy rozkład.',
+    refreshed: (s: number) => `Odświeżane co ${s} s.`,
+    leavingNow: 'odjeżdża teraz',
+    inMinutes: (n: number) => `za ${n} min`,
+    departure: 'odjazd', arrival: 'przyjazd', perTimetable: 'według rozkładu',
+    stops: (n: number) => `${n} ${plural(n, 'przystanek', 'przystanki', 'przystanków')}`,
+    live: 'na żywo',
+    lastSeen: (stop: string, ago: string) => `ostatnio ${stop}, ${ago} temu`,
+    notMeasured: 'wg rozkładu · autobus jeszcze nie wyruszył lub nie ma pomiaru',
+    positionAge: (ago: string) => `pozycja sprzed ${ago}`,
   },
 
   liveToggle: {
@@ -142,7 +167,7 @@ export const pl = {
     helpTitle: 'Jak czytać.',
     help: '„Rozkład” to godzina odjazdu z wybranego przystanku według rozkładu (na ostatnim przystanku: przyjazdu). '
       + '„Rzeczywiście” to godzina, o której autobus faktycznie odjechał, ustalona z jego pozycji GPS; puste oznacza, że nic nie zmierzono '
-      + '(kurs jeszcze się nie odbył albo kolektor go nie zarejestrował). „Prognoza” pokaże przewidywaną godzinę z zakresem, gdy powstanie model. '
+      + '(kurs jeszcze się nie odbył albo kolektor go nie zarejestrował). „Prognoza” to przewidywana godzina: na razie autobus zachowuje opóźnienie zmierzone na ostatnim przystanku (gdy kurs już jedzie). '
       + 'Godziny po północy mają przy sobie „+1 dzień”. Rozkład pochodzi z zapisanych kopii dnia: dla dat spoza zapisanego okresu nie ma danych.',
     choose: 'Wybierz linię, kierunek i przystanek',
     nearest: '▶ najbliższy kurs',

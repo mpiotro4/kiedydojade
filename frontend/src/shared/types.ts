@@ -1,5 +1,5 @@
-// The JSON the backend sends (Jackson, snake_case). Mirrors WebJson, ScheduleJson, DiagJson, ParkingJson
-// and AgreementStats in backend/*/src/main/java/pl/kiedydojade; keep the two in step.
+// The JSON the backend sends (Jackson, snake_case). Mirrors WebJson, ScheduleJson, PlanJson, DiagJson,
+// ParkingJson and AgreementStats in backend/*/src/main/java/pl/kiedydojade; keep the two in step.
 
 export type LatLon = [number, number];
 
@@ -144,3 +144,24 @@ export interface Agreement {
   unmatched_reasons: { match_reason: string; n: number }[];
   filter_counts: { filter_status: string; n: number }[];
 }
+
+// ---- trip planner (PlanJson) ----
+
+export interface PlanStopName { name: string; reachable: string[] }
+
+export interface PlanStops { line: string; date: string; stops: PlanStopName[] }
+
+export interface PlanPathStop { name: string; lat: number; lon: number; scheduled: string }
+
+/** source: 'live' when the expected times come from the bus's measured delay, 'schedule' otherwise */
+export interface PlanRide {
+  trip_id: string; line: string; brigade: string; headsign: string; from_stop: string; to_stop: string;
+  departure_scheduled: string; departure_expected: string; departure_at: number; departure_delay_min: number | null;
+  arrival_scheduled: string; arrival_expected: string; arrival_at: number; arrival_delay_min: number | null;
+  duration_min: number; stop_count: number; source: 'live' | 'schedule'; model: string | null;
+  last_seen: { stop: string; delay_min: number | null; ago_s: number } | null;
+  bus: { lat: number; lon: number; age_s: number } | null;
+  stops: PlanPathStop[]; path: LatLon[];
+}
+
+export interface Plan { at: string; at_epoch: number; live: boolean; line: string; from: string; to: string; rides: PlanRide[] }
