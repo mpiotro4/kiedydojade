@@ -124,7 +124,11 @@ class Wiring {
         return new JdbcObservationStore(jdbc, web.jdbc());
     }
 
-    /** The one place to plug in a model: the segment model of stage 3 (PLAN.md, "Model odcinków"). */
+    /**
+     * The one place to plug in a model: the segment model of stage 3 (PLAN.md, "Model odcinków"). It reads through
+     * Spring's pool, not the page pool: the day's typical times are one long query (cached for the day) that the page
+     * pool's statement timeout could cancel on every request, and the model runs at most two queries at a time.
+     */
     @Bean
     Forecaster forecaster(KiedyProperties p, JdbcTemplate jdbc) {
         return new SegmentForecaster(new JdbcSegmentHistory(jdbc), p.forecastSettings());
