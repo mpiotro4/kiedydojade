@@ -55,12 +55,13 @@ async function loadRoutes() {
   drawRoutes();
 }
 
-/** the routes of the chosen lines, faint */
+/** the routes of the chosen lines, faint: each direction's main shape and its variants as one line, so where
+ *  they overlap it is not drawn darker; the map is fitted to the main shapes only */
 function drawRoutes() {
   routeLayer.clearLayers();
   const bounds = L.latLngBounds([]);
   for (const r of routes.value.filter(r => lineOn(r.line))) {
-    routeLayer.addLayer(L.polyline(r.points, { color: dirColor(r.direction_id), weight: 3, opacity: routesFaded ? 0 : .35, interactive: false }));
+    routeLayer.addLayer(L.polyline([r.points, ...(r.variants ?? [])], { color: dirColor(r.direction_id), weight: 3, opacity: routesFaded ? 0 : .35, interactive: false }));
     bounds.extend(r.points);
   }
   if (!fitted && shownLines.value && bounds.isValid()) { map.fitBounds(bounds, { padding: [40, 40] }); fitted = true; }
