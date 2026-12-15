@@ -102,9 +102,9 @@ class WebControllerTest {
                     if (!tripId.equals("t1")) {
                         return java.util.Optional.empty();
                     }
-                    var stop = new pl.kiedydojade.domain.timetable.TripSchedule.Stop(1, "Żerań FSO 03", false, 52.3, 21.0,
+                    var stop = new pl.kiedydojade.domain.timetable.TripSchedule.Stop(1, "s1", "Żerań FSO 03", false, 52.3, 21.0,
                             at, at.plusSeconds(90), "dwell", 1.5);
-                    var later = new pl.kiedydojade.domain.timetable.TripSchedule.Stop(2, "Metro", true, 52.31, 21.01,
+                    var later = new pl.kiedydojade.domain.timetable.TripSchedule.Stop(2, "s2", "Metro", true, 52.31, 21.01,
                             at.plusSeconds(600), null, null, null);
                     return java.util.Optional.of(new pl.kiedydojade.domain.timetable.TripSchedule("t1", "134", "Olesin", "0",
                             "004", List.of(stop, later)));

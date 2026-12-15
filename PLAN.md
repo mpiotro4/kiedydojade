@@ -11,7 +11,7 @@ Legenda: ✅ zrobione · 🟡 zrobione częściowo lub niezweryfikowane · ⬜ d
 | Etap 1: opóźnienia na żywo (linia 134) | ✅ czeka na akceptację | druga linia: wpis w `application.yml` |
 | Refaktoryzacja | 🟡 kroki 1 i 2 ✅, krok 3 (opcjonalny) ⬜ | |
 | Etap 2: zbieranie i przechowywanie danych | 🟡 w trakcie | patrz lista przy etapie 2; brakuje raportu pokrycia i retencji `positions` (rozkład zapisywany także 14 dni w przód) |
-| Etap 3: prognoza A → B | ⬜ szkielet gotowy (port `Forecaster`, tabela `forecasts`, kolumna „Prognoza"), brak modelu; 🟡 model odcinków: widoki `segments` i `segment_traversals` (V7) | wymaga danych z etapu 2 (min. 3 tygodnie); patrz „Model odcinków" w etapie 3 |
+| Etap 3: prognoza A → B | 🟡 model odcinków `SegmentForecaster` (historia + poprawka na żywo) wpięty w miejsce `NoForecaster`; brak oceny (backtest), zapisu do `forecasts` i widoku A → B | wymaga danych z etapu 2 (min. 3 tygodnie); patrz „Model odcinków" w etapie 3 |
 | Etap 4: widok czasu (rozkład + prognoza + accuracy) | 🟡 widok czasu ✅ (selektor, odtwarzanie, rozkład kursu, wybór linii), prognoza i accuracy ⬜ | znane problemy: pętla, luki w danych, autobusy na żywo bez numeru linii; patrz etap 4 |
 | Poza planem: wolne miejsca na parkingach | 🟡 zbieranie i strona `/parkingi` | patrz „Poza planem: parkingi" niżej |
 
@@ -19,8 +19,8 @@ Legenda: ✅ zrobione · 🟡 zrobione częściowo lub niezweryfikowane · ⬜ d
 
 1. 🟡 **Pilne:** zbierać linie dzielące odcinki z 134 (326, 226, 132, 112). Dane przybywają tylko z czasem, a każdy tydzień zwłoki przepada. Wpisane w `kiedy.lines`; zacznie działać po wdrożeniu.
 2. 🟡 Widok `segment_traversals` i przegląd prawdziwych danych: czy idea się sprawdza. Widoki `segments` i `segment_traversals` gotowe (migracja V7); przegląd danych ⬜.
-3. ⬜ Tabela `segment_baseline` po kilku tygodniach danych (liczona w całości ze `stop_passages`, więc czekanie nic nie traci).
-4. ⬜ Warstwa na żywo i prognoza; porównanie z naiwną prognozą (autobus zachowuje bieżące opóźnienie do końca).
+3. 🟡 Typowe czasy odcinków: zamiast tabeli `segment_baseline` liczone zapytaniem z `segment_traversals` raz na dzień prognozy i trzymane w pamięci (`JdbcSegmentHistory.typicalTimes`). Tabela, jeśli zapytanie okaże się wolne.
+4. 🟡 Warstwa na żywo i prognoza: `SegmentForecaster` ✅; porównanie z naiwną prognozą (autobus zachowuje bieżące opóźnienie do końca) ⬜.
 
 **Odstępstwo od planu:** projekt jest w **Javie (Spring Boot) i PostgreSQL/PostGIS**, a nie w Pythonie z SQLite, jak
 mówią „Zasady pracy" niżej. Implementacja w Pythonie jest zamrożona w `reference/python/` jako wzorzec
@@ -166,7 +166,7 @@ Znane pułapki API:
 
 ## Etap 3: prognoza czasu przyjazdu A → B
 
-**Status: ⬜ brak modelu; ✅ szkielet gotowy.** Szkielet: port `Forecaster` (`core.forecast.port`, jedyna metoda: kurs + przystanek + „as of" → prognoza), `NoForecaster` jako placeholder (podmiana w `Wiring.forecaster()`), tabela `forecasts` (migracja V4, jeszcze nic do niej nie pisze), pole `forecast` przy przystankach w `/api/trip` i kolumna „Prognoza" w tabeli kursu. Dane wejściowe (`stop_passages`, `timetable_*`, `service_id`, `match_status`) są przygotowane; brakuje modelu, skryptu oceny (backtest), widoku A → B i 3 tygodni zebranych danych.
+**Status: 🟡 model odcinków gotowy (`SegmentForecaster`), bez oceny.** Szkielet: port `Forecaster` (`core.forecast.port`, jedyna metoda: kurs + przystanek + „as of" → prognoza), `NoForecaster` jako placeholder (podmiana w `Wiring.forecaster()`), tabela `forecasts` (migracja V4, jeszcze nic do niej nie pisze), pole `forecast` przy przystankach w `/api/trip` i kolumna „Prognoza" w tabeli kursu. Dane wejściowe (`stop_passages`, `timetable_*`, `service_id`, `match_status`) są przygotowane; brakuje modelu, skryptu oceny (backtest), widoku A → B i 3 tygodni zebranych danych.
 
 Dla autobusu danej linii jadącego (lub mającego odjechać) z A do B prognozuj czas przyjazdu do B. Model **deterministyczny**, bez ML:
 

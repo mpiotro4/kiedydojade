@@ -81,7 +81,7 @@ class ScheduleControllerTest {
 
                 @Override
                 public Optional<TripSchedule> tripAt(String tripId, Instant at) {
-                    var stop = new TripSchedule.Stop(2, "Metro", false, 52.3, 21.0, at.plusSeconds(3600), null, null, null);
+                    var stop = new TripSchedule.Stop(2, "s2", "Metro", false, 52.3, 21.0, at.plusSeconds(3600), null, null, null);
                     return Optional.of(new TripSchedule(tripId, "134", "Olesin", "0", "005", List.of(stop)));
                 }
             };

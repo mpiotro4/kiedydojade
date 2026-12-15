@@ -19,7 +19,8 @@ import pl.kiedydojade.adapter.db.timetable.JdbcTimetableView;
 import pl.kiedydojade.adapter.db.timetable.JdbcTimetableArchive;
 import pl.kiedydojade.adapter.gtfs.GtfsDownloader;
 import pl.kiedydojade.adapter.gtfs.GtfsTimetableSource;
-import pl.kiedydojade.core.forecast.NoForecaster;
+import pl.kiedydojade.core.forecast.SegmentForecaster;
+import pl.kiedydojade.adapter.db.forecast.JdbcSegmentHistory;
 import pl.kiedydojade.core.bus.port.FleetHistory;
 import pl.kiedydojade.core.forecast.port.Forecaster;
 import pl.kiedydojade.core.diagnostics.port.LogBook;
@@ -114,10 +115,10 @@ class Wiring {
         return new JdbcObservationStore(jdbc);
     }
 
-    /** The one place to plug in a model: return another Forecaster here (stage 3). */
+    /** The one place to plug in a model: the segment model of stage 3 (PLAN.md, "Model odcinków"). */
     @Bean
-    Forecaster forecaster() {
-        return new NoForecaster();
+    Forecaster forecaster(KiedyProperties p, JdbcTemplate jdbc) {
+        return new SegmentForecaster(new JdbcSegmentHistory(jdbc), p.forecastSettings());
     }
 
     @Bean

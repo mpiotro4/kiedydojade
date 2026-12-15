@@ -6,6 +6,7 @@ import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import pl.kiedydojade.domain.bus.FilterSettings;
 import pl.kiedydojade.domain.bus.TrackerSettings;
+import pl.kiedydojade.domain.forecast.ForecastSettings;
 import pl.kiedydojade.core.bus.tracking.LiveTracking;
 
 /** Everything configurable, from application.yml. The API keys come from the environment or a .env file. */
@@ -25,7 +26,18 @@ public record KiedyProperties(
         Filters filters,
         Matching matching,
         Basemap basemap,
-        Parking parking) {
+        Parking parking,
+        Forecast forecast) {
+
+    /** The segment model's parameters (see {@link ForecastSettings}); missing from the configuration: the defaults. */
+    public record Forecast(int historyDays, int minCrossings, double liveWindowMin, double liveAgeTauMin,
+                           double horizonTauMin, boolean holdEarly) {}
+
+    public ForecastSettings forecastSettings() {
+        return forecast == null ? ForecastSettings.DEFAULTS
+                : new ForecastSettings(forecast.historyDays(), forecast.minCrossings(), forecast.liveWindowMin(),
+                        forecast.liveAgeTauMin(), forecast.horizonTauMin(), forecast.holdEarly());
+    }
 
     /** Free parking spaces: the city dataset URL (without the key), whether to collect it, and how often. */
     public record Parking(boolean enabled, String url, Duration pollInterval) {}
