@@ -2,6 +2,8 @@
 
 Push to the `prod` branch -> GitHub Actions (`.github/workflows/deploy.yml`) -> SSH to the VPS -> `deploy/deploy.sh`.
 
+To ship main: Actions -> "Promote main to prod" -> Run workflow. It merges main into prod, pushes prod and runs the deploy.
+
 One-time setup:
 
 1. Server: `git fetch origin && git checkout prod` in `~/kiedydojade` (the branch must exist on GitHub).
