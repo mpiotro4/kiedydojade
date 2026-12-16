@@ -391,6 +391,11 @@ Rzeczy, które mają sens, ale nie są pilne. Zrobić, gdy będą potrzebne albo
 - Warstwa mapy: odcinki kolorowane wg bieżącej nadwyżki (od zielonego do czerwonego), do sprawdzenia warstwy na żywo przed zaufaniem prognozom.
 - Dłuższa retencja `positions` (lub jej skrót): cechy wymyślone później da się policzyć tylko z zachowanych surowych danych.
 
+**Wdrożenie** (2026-12-16):
+
+- Budowanie obrazu Dockera w GitHub Actions zamiast na VPS. Dziś `deploy.sh` robi `docker compose up -d --build` na serwerze z 1,7 GB RAM i bez swapu. Obok działającej aplikacji (~760 MB) build Mavena wyczerpuje pamięć, serwer się zawiesza (load ~19, `docker stats` nie odpowiada) i deploy wisi na kroku `mvn package`. Plan: workflow buduje obraz (cache warstw i `~/.m2`), wypycha do GHCR, a serwer tylko robi `docker compose pull && up -d`. Wtedy deploy jest szybszy, a build nie dotyka produkcji.
+- Doraźnie: 2 GB swapu na VPS (`/swapfile` w `/etc/fstab`) i limit sterty Mavena (`MAVEN_OPTS=-Xmx512m`), jeśli build zostaje na serwerze.
+
 Znane problemy widoku czasu (znikanie autobusu na pętli, luki w danych, ponawianie pobierania klatek) są opisane w etapie 4.
 
 ## Zasady pracy
