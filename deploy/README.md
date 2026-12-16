@@ -24,3 +24,6 @@ timeout). On the server:
 1. `docker run --rm caddy:2 caddy hash-password` (type the password, copy the `$2a$...` line)
 2. In `.env`: `AUTH_USER=<login>` and `AUTH_HASH='<hash>'` (single quotes)
 3. `docker compose up -d` (a deploy does this as well)
+
+If deploy.sh changed, reinstall it on the server (`install -m 755 deploy/deploy.sh /usr/local/bin/kiedy-deploy`);
+the installed copy is not updated by a deploy.

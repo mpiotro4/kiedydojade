@@ -6,5 +6,7 @@ cd /root/kiedydojade
 git fetch origin prod
 git reset --hard origin/prod
 docker compose up -d --build
+# pick up a changed Caddyfile without recreating the container
+docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile
 docker image prune -f
 docker compose ps

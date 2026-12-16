@@ -61,7 +61,9 @@ services:
       - "80:80"
       - "443:443"
     volumes:
-      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro,Z
+      # the folder, not the file: `git reset --hard` in a deploy replaces the file (new inode), and a single-file
+      # bind mount would keep serving the old Caddyfile
+      - ./deploy:/etc/caddy:ro,Z
       - caddy_data:/data
       - caddy_config:/config
 
