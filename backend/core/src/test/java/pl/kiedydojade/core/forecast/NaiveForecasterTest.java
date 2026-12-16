@@ -27,8 +27,18 @@ class NaiveForecasterTest {
         var trip = trip(stop(1, 0, 2), stop(2, 5, 8), stop(3, 10, null), stop(4, 20, null));
         var at = f.forecast(trip, 4, T.plusSeconds(9 * 60)).orElseThrow();
         assertThat(at.at()).isEqualTo(T.plusSeconds(23 * 60));     // 20 + 3 min late at stop 2
-        assertThat(at.p10()).isNull();
         assertThat(at.model()).isEqualTo("naive-keep-delay-v1");
+        // 14 min ahead: MAE 2.30 - (1/10) of the way back to 1.21 = 2.191 min, times 1.6 = 3.5 min either side
+        assertThat(at.p90().toEpochMilli() - at.at().toEpochMilli()).isEqualTo(Math.round(2.191 * 1.6 * 60_000));
+        assertThat(at.at().toEpochMilli() - at.p10().toEpochMilli()).isEqualTo(Math.round(2.191 * 1.6 * 60_000));
+    }
+
+    @Test
+    void theRangeWidensWithTheLeadTimeFromTheBacktestError() {
+        assertThat(NaiveForecaster.halfRangeMin(0)).isEqualTo(1.21 * 1.6, org.assertj.core.data.Offset.offset(1e-9));
+        assertThat(NaiveForecaster.halfRangeMin(15)).isEqualTo(2.30 * 1.6, org.assertj.core.data.Offset.offset(1e-9));
+        assertThat(NaiveForecaster.halfRangeMin(45)).isEqualTo((3.18 + 3.41) / 2 * 1.6, org.assertj.core.data.Offset.offset(1e-9));
+        assertThat(NaiveForecaster.halfRangeMin(120)).isEqualTo(3.41 * 1.6, org.assertj.core.data.Offset.offset(1e-9));
     }
 
     @Test

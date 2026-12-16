@@ -21,15 +21,24 @@ public final class PlanJson {
     public record Bus(double lat, double lon, long ageS) {}
 
     /**
-     * One bus from A to B. {@code *Expected}: the forecast where there is one, otherwise the timetable;
-     * {@code *DelayMin} null when there is no forecast ({@code source} "schedule"), {@code source} "live" when
-     * the expected times come from the bus's measured delay. {@code departureAt}/{@code arrivalAt}: the expected
+     * The delay at B (minutes, positive: late) as one model estimates it, and how far either side the actual delay
+     * may be: half the model's p10-p90 range ({@code null} when the model gives none).
+     */
+    public record Estimate(String model, double delayMin, Double plusMinusMin) {}
+
+    /**
+     * One bus from A to B. {@code *Expected}: the app's forecast where there is one, otherwise the timetable;
+     * {@code *DelayMin} null when there is no forecast. {@code source}: "live" when the tracker has real data on the
+     * bus (on the map now, or measured at a stop in the last 20 min), "forecast" when there is only the model's
+     * estimate (e.g. the trip has not started), "schedule" when there is neither. {@code estimates}: the delay at B
+     * by each model the page compares, side by side. {@code departureAt}/{@code arrivalAt}: the expected
      * times in epoch seconds, for counting down. {@code path}: the route from A to B as [lat, lon] points.
      */
     public record Ride(String tripId, String line, String brigade, String headsign, String fromStop, String toStop,
                        String departureScheduled, String departureExpected, long departureAt, Double departureDelayMin,
                        String arrivalScheduled, String arrivalExpected, long arrivalAt, Double arrivalDelayMin,
-                       int durationMin, int stopCount, String source, String model, LastSeen lastSeen, Bus bus,
+                       int durationMin, int stopCount, String source, String model, List<Estimate> estimates,
+                       LastSeen lastSeen, Bus bus,
                        List<PathStop> stops, List<double[]> path) {}
 
     /** {@code at}: the moment asked about (local, yyyy-MM-ddTHH:mm); {@code live}: it is now. */
