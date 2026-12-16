@@ -256,6 +256,14 @@ class WebControllerTest {
     }
 
     @Test
+    void aLiveVehicleGetsAForecastForTheStopsAheadOnly() throws Exception {
+        mvc.perform(get("/api/vehicle/1710")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.stops[?(@.actual != null)]").isNotEmpty())
+                .andExpect(jsonPath("$.stops[?(@.actual != null && @.forecast != null)]").isEmpty())
+                .andExpect(jsonPath("$.stops[-1:].forecast.model").value(org.hamcrest.Matchers.hasItem("test-model")));
+    }
+
+    @Test
     void basemapFallsBackToDimmedOsmWithoutAKey() throws Exception {
         mvc.perform(get("/api/map")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.dimmed").value(true))

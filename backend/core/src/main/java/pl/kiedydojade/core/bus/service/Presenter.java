@@ -101,7 +101,24 @@ final class Presenter {
                 f.p90() == null ? null : Times.hm(f.p90()), f.model());
     }
 
-    static WebJson.VehicleDetail detail(TripProgress p, Language lang) {
+    /** A live trip as the forecast reads it: its timetable with the passages measured so far. */
+    static TripSchedule schedule(TripProgress p) {
+        Trip t = p.trip();
+        Map<Integer, Passage> passed = new LinkedHashMap<>();
+        p.passages().forEach(x -> passed.put(x.index(), x));
+        List<TripSchedule.Stop> stops = new ArrayList<>();
+        for (int i = 0; i < t.stops().size(); i++) {
+            StopTime s = t.stops().get(i);
+            Passage x = passed.get(i);
+            stops.add(new TripSchedule.Stop(s.seq(), s.stopId(), s.name(), s.requestStop(), s.lat(), s.lon(), s.dep(),
+                    x != null ? x.actual() : null, x != null ? x.method().name().toLowerCase(java.util.Locale.ROOT) : null,
+                    x != null ? x.delayMin() : null));
+        }
+        return new TripSchedule(t.tripId(), t.line(), t.headsign(), t.directionId(), t.brigade(), stops);
+    }
+
+    /** A live trip as the page's trip table; {@code forecasts} is asked only for the stops not passed yet. */
+    static WebJson.VehicleDetail detail(TripProgress p, java.util.function.IntFunction<Forecast> forecasts, Language lang) {
         Trip t = p.trip();
         Map<Integer, Passage> passed = new LinkedHashMap<>();
         p.passages().forEach(x -> passed.put(x.index(), x));
@@ -111,7 +128,7 @@ final class Presenter {
             Passage x = passed.get(i);
             stops.add(new WebJson.StopDetail(s.seq(), s.name(), s.requestStop(), s.lat(), s.lon(), Times.hm(s.dep()),
                     x != null ? Times.hms(x.actual()) : null, x != null ? x.method().label(lang) : null,
-                    x != null ? Precision.TENTH.round(x.delayMin()) : null, null));   // live trips: no forecast yet
+                    x != null ? Precision.TENTH.round(x.delayMin()) : null, x != null ? null : forecast(forecasts.apply(s.seq()))));
         }
         return new WebJson.VehicleDetail(t.tripId(), t.line(), t.headsign(), t.directionId(), t.brigade(),
                 latLons(p.shapes().get(t.shapeId())), stops);
