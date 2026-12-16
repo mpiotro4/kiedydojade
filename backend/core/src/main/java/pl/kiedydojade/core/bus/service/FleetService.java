@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import pl.kiedydojade.core.config.KiedyProperties;
 import pl.kiedydojade.core.bus.port.FleetHistory;
 import pl.kiedydojade.core.forecast.port.Forecaster;
+import pl.kiedydojade.domain.timetable.TripSchedule;
 import pl.kiedydojade.core.bus.tracking.LiveTracking;
 import pl.kiedydojade.domain.bus.FleetBus;
 import pl.kiedydojade.domain.enums.FleetSource;
@@ -85,9 +86,13 @@ public class FleetService {
         return tt == null ? new WebJson.Routes(List.of()) : Presenter.routes(tt);
     }
 
-    /** Empty when the vehicle is not matched to a trip. */
+    /** Empty when the vehicle is not matched to a trip. The stops it has not passed yet get a forecast from now. */
     public Optional<WebJson.VehicleDetail> vehicle(String vehicle, Language lang) {
-        return tracking.progress(vehicle).map(p -> Presenter.detail(p, lang));
+        Instant now = clock.instant();
+        return tracking.progress(vehicle).map(p -> {
+            TripSchedule trip = Presenter.schedule(p);
+            return Presenter.detail(p, seq -> forecaster.forecast(trip, seq, now).orElse(null), lang);
+        });
     }
 
     /** A stored trip's stops with the passages measured up to {@code at}; empty when the trip is not stored. */
