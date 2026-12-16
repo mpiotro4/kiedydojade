@@ -154,15 +154,32 @@ function RideCard({ r, on, clock, onPick }: { r: PlanRide; on: boolean; clock: n
       </div>
       <div class="ride-foot">
         {r.source === 'live'
-          ? <>
-              <DelayPill d={r.arrival_delay_min} />
-              <span class="ride-live"><span class="livedot" />{t.planner.live}
-                {r.last_seen && <span class="muted"> · {t.planner.lastSeen(r.last_seen.stop, ago(r.last_seen.ago_s))}</span>}
-              </span>
-            </>
-          : <span class="muted">{t.planner.notMeasured}</span>}
+          ? <span class="ride-live"><span class="livedot" />{t.planner.live}
+              {r.last_seen && <span class="muted"> · {t.planner.lastSeen(r.last_seen.stop, ago(r.last_seen.ago_s))}</span>}
+            </span>
+          : <span class="muted">{r.source === 'forecast' ? t.planner.notOnTheRoad : t.planner.notMeasured}</span>}
       </div>
+      {r.estimates.length > 0 && <Estimates r={r} />}
     </button>
+  );
+}
+
+/** The delay at B as each model estimates it, side by side, each with its ± range; hover a name for how it works. */
+function Estimates({ r }: { r: PlanRide }) {
+  return (
+    <div class="ride-est">
+      <small>{t.planner.estimatesTitle(r.to_stop)}</small>
+      {r.estimates.map(e => {
+        const m = t.planner.models[e.model];
+        return (
+          <div class="est-row" key={e.model}>
+            <span class="est-name" title={m ? `${m.how} (${e.model})` : undefined}>{m?.name ?? e.model}</span>
+            <DelayPill d={e.delay_min} />
+            {e.plus_minus_min != null && <span class="est-pm" title={t.planner.plusMinusTip}>± {e.plus_minus_min.toFixed(1)} min</span>}
+          </div>
+        );
+      })}
+    </div>
   );
 }
 

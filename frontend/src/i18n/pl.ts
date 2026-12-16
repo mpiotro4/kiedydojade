@@ -55,7 +55,7 @@ export const pl = {
     refreshing: 'odświeżanie',
     noRides: 'Brak bezpośrednich autobusów w najbliższym czasie. Rozkład może nie być zapisany dla tego dnia.',
     note: (line: string) => `Na razie tylko linia ${line} i tylko połączenia bez przesiadek. `
-      + 'Prognoza: autobus utrzyma opóźnienie zmierzone na ostatnim przystanku; zanim kurs ruszy, pokazujemy rozkład.',
+      + 'Przewidywane godziny pochodzą z modelu czasów przejazdu. W zakresie ± powinno się mieścić ok. 8 na 10 autobusów.',
     refreshed: (s: number) => `Odświeżane co ${s} s.`,
     leavingNow: 'odjeżdża teraz',
     inMinutes: (n: number) => `za ${n} min`,
@@ -64,6 +64,19 @@ export const pl = {
     live: 'na żywo',
     lastSeen: (stop: string, ago: string) => `ostatnio ${stop}, ${ago} temu`,
     notMeasured: 'wg rozkładu · autobus jeszcze nie wyruszył lub nie ma pomiaru',
+    notOnTheRoad: 'jeszcze nie wyruszył: brak danych na żywo',
+    estimatesTitle: (stop: string) => `Przewidywane opóźnienie: ${stop}`,
+    plusMinusTip: 'zakres, w którym powinno się mieścić ok. 8 na 10 autobusów',
+    models: {
+      'naive-keep-delay-v1': {
+        name: 'Utrzyma obecne opóźnienie',
+        how: 'Opóźnienie zmierzone na ostatnim przystanku zostaje do końca. ± to o ile ta metoda myliła się w tygodniu danych z przeszłości przy takim wyprzedzeniu.',
+      },
+      'segments-v1': {
+        name: 'Model czasów przejazdu',
+        how: 'Sumuje typowe czasy przejazdu między przystankami (ostatnie 4 tygodnie, ten sam typ dnia i pora) i uwzględnia, jak jadą autobusy tuż przed nim. ± wynika z tego, jak bardzo te czasy się wahają.',
+      },
+    } as Record<string, { name: string; how: string }>,
     positionAge: (ago: string) => `pozycja sprzed ${ago}`,
   },
 
