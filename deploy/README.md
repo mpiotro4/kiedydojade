@@ -1,6 +1,8 @@
 # Deploy
 
-Push to the `prod` branch -> GitHub Actions (`.github/workflows/deploy.yml`) -> SSH to the VPS -> `deploy/deploy.sh`.
+Push to the `prod` branch -> GitHub Actions (`.github/workflows/deploy.yml`) builds the image and pushes it to
+GHCR (`ghcr.io/mpiotro4/kiedydojade:prod`) -> SSH to the VPS -> `deploy/deploy.sh` pulls the image and restarts.
+The server never builds (1.7 GB RAM, no swap: a Maven build next to the running app froze it).
 
 To ship main: Actions -> "Promote main to prod" -> Run workflow. It merges main into prod, pushes prod and runs the deploy.
 
@@ -13,6 +15,9 @@ One-time setup:
    `command="/usr/local/bin/kiedy-deploy",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty ssh-ed25519 AAAA... github-deploy`
 5. GitHub repo secrets: `DEPLOY_HOST`, `DEPLOY_SSH_KEY` (contents of `gh-deploy`), `DEPLOY_KNOWN_HOSTS` (output of `ssh-keyscan -t ed25519 <host>`).
 6. Delete the local `gh-deploy` files afterwards.
+7. The server must be able to pull the image. Either make the package public (GitHub -> your profile -> Packages ->
+   kiedydojade -> Package settings -> Change visibility; appears after the first deploy has pushed it), or log in once
+   on the server: `echo <PAT with read:packages> | docker login ghcr.io -u mpiotro4 --password-stdin`.
 
 ## Diagnostics password
 
