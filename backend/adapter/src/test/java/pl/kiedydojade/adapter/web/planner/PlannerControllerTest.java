@@ -22,6 +22,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import pl.kiedydojade.core.config.KiedyProperties;
 import pl.kiedydojade.core.forecast.NaiveForecaster;
 import pl.kiedydojade.domain.bus.FleetBus;
+import pl.kiedydojade.domain.forecast.Forecast;
 import pl.kiedydojade.domain.timetable.Ride;
 import pl.kiedydojade.domain.timetable.ScheduleView;
 import pl.kiedydojade.domain.timetable.TripSchedule;
@@ -33,7 +34,8 @@ import pl.kiedydojade.core.timetable.port.TimetableView;
 
 /**
  * The trip planner on a stubbed timetable, at 09:30 local: three buses from Żerań FSO to Metro Bródno. The 09:20 one
- * already left, the 09:28 one is 4 min late (measured at its first stop), the 09:45 one has not started.
+ * already left, the 09:28 one is 4 min late (measured at its first stop), the 09:45 one has not started. The app's
+ * forecaster is a stub that, like the segment model, also forecasts trips that have not started.
  */
 @WebMvcTest(PlannerController.class)
 @EnableConfigurationProperties(KiedyProperties.class)
@@ -124,9 +126,25 @@ class PlannerControllerTest {
                     actual == null ? null : java.time.Duration.between(scheduled, actual).getSeconds() / 60.0);
         }
 
+        /** Keep-delay where it has a forecast, otherwise the timetable + 1 min, ±0.5 min; always has an answer. */
         @Bean
         Forecaster forecaster() {
-            return new NaiveForecaster();
+            var naive = new NaiveForecaster();
+            return new Forecaster() {
+                @Override
+                public String version() {
+                    return "stub-v1";
+                }
+
+                @Override
+                public Optional<Forecast> forecast(TripSchedule trip, int stopSeq, Instant asOf) {
+                    return naive.forecast(trip, stopSeq, asOf).map(f -> new Forecast(f.at(), f.p10(), f.p90(), version()))
+                            .or(() -> trip.stops().stream().filter(s -> s.seq() == stopSeq).findFirst().map(s -> {
+                                Instant at = s.scheduled().plusSeconds(60);
+                                return new Forecast(at, at.minusSeconds(30), at.plusSeconds(30), version());
+                            }));
+                }
+            };
         }
     }
 
@@ -157,13 +175,25 @@ class PlannerControllerTest {
                 .andExpect(jsonPath("$.rides[0].arrival_expected").value("09:42"))
                 .andExpect(jsonPath("$.rides[0].arrival_delay_min").value(4.0))
                 .andExpect(jsonPath("$.rides[0].source").value("live"))
+                .andExpect(jsonPath("$.rides[0].estimates.length()").value(2))
+                .andExpect(jsonPath("$.rides[0].estimates[0].model").value("naive-keep-delay-v1"))
+                .andExpect(jsonPath("$.rides[0].estimates[0].delay_min").value(4.0))
+                // 12 min ahead: keep-delay's backtest MAE 1.97 min, times 1.6
+                .andExpect(jsonPath("$.rides[0].estimates[0].plus_minus_min").value(3.2))
+                .andExpect(jsonPath("$.rides[0].estimates[1].model").value("stub-v1"))
                 .andExpect(jsonPath("$.rides[0].last_seen.stop").value("Annopol"))
                 .andExpect(jsonPath("$.rides[0].bus.age_s").value(20))
                 .andExpect(jsonPath("$.rides[0].stops.length()").value(2))
                 .andExpect(jsonPath("$.rides[0].path[0].length()").value(2))
                 .andExpect(jsonPath("$.rides[1].trip_id").value("t45"))
-                .andExpect(jsonPath("$.rides[1].source").value("schedule"))
-                .andExpect(jsonPath("$.rides[1].arrival_delay_min").doesNotExist())
+                // a forecast, but no tracker data: not live
+                .andExpect(jsonPath("$.rides[1].source").value("forecast"))
+                .andExpect(jsonPath("$.rides[1].arrival_delay_min").value(1.0))
+                .andExpect(jsonPath("$.rides[1].estimates.length()").value(1))
+                .andExpect(jsonPath("$.rides[1].estimates[0].model").value("stub-v1"))
+                .andExpect(jsonPath("$.rides[1].estimates[0].delay_min").value(1.0))
+                .andExpect(jsonPath("$.rides[1].estimates[0].plus_minus_min").value(0.5))
+                .andExpect(jsonPath("$.rides[1].last_seen").doesNotExist())
                 .andExpect(jsonPath("$.rides[1].bus").doesNotExist());
     }
 

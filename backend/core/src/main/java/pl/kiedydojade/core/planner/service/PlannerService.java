@@ -24,6 +24,7 @@ import pl.kiedydojade.domain.enums.TimeFormat;
 import pl.kiedydojade.domain.time.Times;
 import pl.kiedydojade.domain.timetable.TripSchedule;
 import pl.kiedydojade.core.bus.port.FleetHistory;
+import pl.kiedydojade.core.forecast.NaiveForecaster;
 import pl.kiedydojade.core.forecast.port.Forecaster;
 import pl.kiedydojade.core.planner.port.RideSearch;
 import pl.kiedydojade.core.timetable.port.TimetableView;
@@ -32,6 +33,10 @@ import pl.kiedydojade.core.timetable.port.TimetableView;
  * What the trip planner (the app's main page, for riders) shows: pick where you get on and off, see the next buses that go
  * there directly with the expected departure, arrival and delay. One line for now (the first of
  * {@code kiedy.lines}); no changes between lines.
+ *
+ * <p>The expected times come from the app's forecaster. Next to them each bus carries the delay at B as estimated by
+ * every model the page compares (the naive keep-delay and the app's forecaster), each with its p10-p90 range. A bus is
+ * "live" only when the tracker has real data on it: it is on the fleet map now, or was measured at a stop recently.
  */
 @Service
 public class PlannerService {
@@ -46,6 +51,8 @@ public class PlannerService {
     private final RideSearch search;
     private final FleetHistory history;
     private final Forecaster forecaster;
+    /** The models whose estimates the page shows side by side: the naive one first, then the app's own. */
+    private final List<Forecaster> compared;
     private final KiedyProperties props;
     private final Clock clock;
 
@@ -55,6 +62,8 @@ public class PlannerService {
         this.search = search;
         this.history = history;
         this.forecaster = forecaster;
+        Forecaster naive = new NaiveForecaster();
+        this.compared = naive.version().equals(forecaster.version()) ? List.of(forecaster) : List.of(naive, forecaster);
         this.props = props;
         this.clock = clock;
     }
@@ -110,7 +119,7 @@ public class PlannerService {
                 arrival = departure.plus(java.time.Duration.between(ride.fromScheduled(), ride.toScheduled()));
             }
             FleetBus bus = null;
-            if (dep.isPresent() && !moment.isAfter(now)) {
+            if (trip != null && !moment.isAfter(now)) {
                 if (buses == null) {
                     buses = new HashMap<>();
                     for (FleetBus b : history.recordedAt(moment)) {
@@ -135,6 +144,7 @@ public class PlannerService {
         boolean measured = dep.isPresent();
         List<PlanJson.PathStop> stops = new ArrayList<>();
         PlanJson.LastSeen lastSeen = null;
+        boolean recent = false;
         if (trip != null) {
             for (TripSchedule.Stop s : trip.stops()) {
                 if (s.seq() >= r.fromSeq() && s.seq() <= r.toSeq()) {
@@ -142,21 +152,38 @@ public class PlannerService {
                             Times.hm(s.seq() == r.toSeq() ? r.toScheduled() : s.scheduled())));
                 }
                 if (s.actual() != null && !s.actual().isAfter(moment)) {
+                    recent = !s.actual().isBefore(moment.minus(NaiveForecaster.MAX_AGE));
                     lastSeen = new PlanJson.LastSeen(StopNames.base(s.name()),
                             s.delayMin() == null ? null : Precision.TENTH.round(s.delayMin()), Times.seconds(s.actual(), moment) < 0
                             ? 0 : Math.round(Times.seconds(s.actual(), moment)));
                 }
             }
         }
+        boolean live = bus != null || recent;
         return new PlanJson.Ride(r.tripId(), r.line(), r.brigade(), r.headsign(), StopNames.base(r.fromStop()),
                 StopNames.base(r.toStop()), Times.hm(r.fromScheduled()), Times.hm(departure), departure.getEpochSecond(),
                 measured ? minutes(r.fromScheduled(), departure) : null, Times.hm(r.toScheduled()), Times.hm(arrival),
                 arrival.getEpochSecond(), measured ? minutes(r.toScheduled(), arrival) : null,
                 (int) Math.round(Times.seconds(departure, arrival) / 60), Math.max(0, stops.size() - 1),
-                measured ? "live" : "schedule", dep.map(Forecast::model).orElse(null), lastSeen,
+                live ? "live" : measured ? "forecast" : "schedule", dep.map(Forecast::model).orElse(null),
+                estimates(r, trip, moment), lastSeen,
                 bus == null ? null : new PlanJson.Bus(bus.lat(), bus.lon(),
                         Math.max(0, Math.round(Times.seconds(bus.time(), moment)))),
                 stops, path(trip, stops));
+    }
+
+    /** The delay at B by each compared model that has a forecast, with half its p10-p90 range. */
+    private List<PlanJson.Estimate> estimates(Ride r, TripSchedule trip, Instant moment) {
+        if (trip == null) {
+            return List.of();
+        }
+        List<PlanJson.Estimate> out = new ArrayList<>();
+        for (Forecaster m : compared) {
+            m.forecast(trip, r.toSeq(), moment).ifPresent(f -> out.add(new PlanJson.Estimate(m.version(),
+                    minutes(r.toScheduled(), f.at()), f.p10() == null || f.p90() == null ? null
+                    : Precision.TENTH.round(Times.seconds(f.p10(), f.p90()) / 120))));
+        }
+        return out;
     }
 
     /** The route shape from A to B; straight between the stops when the shape was not stored. */

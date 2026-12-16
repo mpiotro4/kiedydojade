@@ -158,7 +158,9 @@ export interface PlanRide {
   trip_id: string; line: string; brigade: string; headsign: string; from_stop: string; to_stop: string;
   departure_scheduled: string; departure_expected: string; departure_at: number; departure_delay_min: number | null;
   arrival_scheduled: string; arrival_expected: string; arrival_at: number; arrival_delay_min: number | null;
-  duration_min: number; stop_count: number; source: 'live' | 'schedule'; model: string | null;
+  duration_min: number; stop_count: number; source: 'live' | 'forecast' | 'schedule'; model: string | null;
+  /** the delay at B by each model the page compares, ± half its p10-p90 range */
+  estimates: { model: string; delay_min: number; plus_minus_min: number | null }[];
   last_seen: { stop: string; delay_min: number | null; ago_s: number } | null;
   bus: { lat: number; lon: number; age_s: number } | null;
   stops: PlanPathStop[]; path: LatLon[];

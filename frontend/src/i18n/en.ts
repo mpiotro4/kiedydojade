@@ -50,7 +50,7 @@ export const en: Texts = {
     refreshing: 'refreshing',
     noRides: 'No direct buses in the near future. The timetable may not be stored for this day.',
     note: (line: string) => `Only line ${line} for now, and only connections without changes. `
-      + 'Forecast: the bus keeps the delay measured at its last stop; before the trip starts we show the timetable.',
+      + 'The expected times come from the travel-time model. The ± range should hold about 8 in 10 buses.',
     refreshed: (s: number) => `Refreshed every ${s} s.`,
     leavingNow: 'leaving now',
     inMinutes: (n: number) => `in ${n} min`,
@@ -59,6 +59,19 @@ export const en: Texts = {
     live: 'live',
     lastSeen: (stop: string, ago: string) => `last at ${stop}, ${ago} ago`,
     notMeasured: 'per timetable · the bus has not set off yet or has no measurement',
+    notOnTheRoad: 'not on the road yet: no live data',
+    estimatesTitle: (stop: string) => `Estimated delay at ${stop}`,
+    plusMinusTip: 'range that should hold about 8 in 10 buses',
+    models: {
+      'naive-keep-delay-v1': {
+        name: 'Keeps current delay',
+        how: 'The delay measured at the last stop stays to the end. The ± is how far this method missed in a week of past data, at this lead time.',
+      },
+      'segments-v1': {
+        name: 'Travel-time model',
+        how: 'Adds up the typical travel times between stops (past 4 weeks, same kind of day and time) and how the buses just ahead are doing. The ± comes from how much those times vary.',
+      },
+    } as Record<string, { name: string; how: string }>,
     positionAge: (ago: string) => `position from ${ago} ago`,
   },
 
