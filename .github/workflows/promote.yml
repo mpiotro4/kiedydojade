@@ -34,4 +34,7 @@ jobs:
   deploy:
     needs: merge
     uses: ./.github/workflows/deploy.yml
+    permissions:
+      contents: read
+      packages: write
     secrets: inherit

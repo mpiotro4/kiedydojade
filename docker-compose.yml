@@ -25,6 +25,8 @@ services:
       retries: 10
 
   app:
+    # prod pulls this image (built in GitHub Actions, see deploy/README.md); `docker compose build app` builds it locally
+    image: ghcr.io/mpiotro4/kiedydojade:prod
     build:
       context: .
       dockerfile: backend/Dockerfile

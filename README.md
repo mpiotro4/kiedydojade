@@ -40,7 +40,7 @@ Pominięcie budowania strony w Mavenie: `-Dskip.installnodenpm -Dskip.npm`.
 
 ```bash
 cp .env.example .env              # jak wyżej
-docker compose up -d --build      # baza + aplikacja, restart: unless-stopped
+docker compose up -d --build      # baza + aplikacja (lokalnie buduje obraz; prod go pobiera z GHCR), restart: unless-stopped
 docker compose logs -f app
 ```
 
