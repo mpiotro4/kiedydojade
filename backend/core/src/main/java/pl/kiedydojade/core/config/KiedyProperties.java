@@ -6,6 +6,7 @@ import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import pl.kiedydojade.domain.bus.FilterSettings;
 import pl.kiedydojade.domain.bus.TrackerSettings;
+import pl.kiedydojade.domain.forecast.ErrorBand;
 import pl.kiedydojade.domain.forecast.ForecastSettings;
 import pl.kiedydojade.core.bus.tracking.LiveTracking;
 
@@ -52,12 +53,14 @@ public record KiedyProperties(
 
     /** The segment model's parameters (see {@link ForecastSettings}); missing from the configuration: the defaults. */
     public record Forecast(int historyDays, int minCrossings, double liveWindowMin, double liveAgeTauMin,
-                           double horizonTauMin, boolean holdEarly) {}
+                           double horizonTauMin, boolean holdEarly,
+                           List<ErrorBand> rangeBands) {}
 
     public ForecastSettings forecastSettings() {
         return forecast == null ? ForecastSettings.DEFAULTS
                 : new ForecastSettings(forecast.historyDays(), forecast.minCrossings(), forecast.liveWindowMin(),
-                        forecast.liveAgeTauMin(), forecast.horizonTauMin(), forecast.holdEarly());
+                        forecast.liveAgeTauMin(), forecast.horizonTauMin(), forecast.holdEarly(),
+                        forecast.rangeBands());
     }
 
     /** Free parking spaces: the city dataset URL (without the key), whether to collect it, and how often. */

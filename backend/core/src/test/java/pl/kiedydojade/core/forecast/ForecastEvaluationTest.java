@@ -85,5 +85,8 @@ class ForecastEvaluationTest {
         assertThat(r.coverage()).isCloseTo(0.5, within(1e-9));
         assertThat(r.meanWidthMin()).isCloseTo(3, within(1e-9));
         assertThat(r.tooEarly()).isCloseTo(0.5, within(1e-9));
+        // actual - forecast: 0 min at b, 3 min at c
+        assertThat(r.lowMin()).isCloseTo(0.3, within(1e-9));
+        assertThat(r.highMin()).isCloseTo(2.7, within(1e-9));
     }
 }

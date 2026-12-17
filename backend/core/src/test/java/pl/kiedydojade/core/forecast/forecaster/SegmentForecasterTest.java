@@ -101,6 +101,33 @@ class SegmentForecasterTest {
     }
 
     @Test
+    void theRangeIsAtLeastAsWideAsTheBacktestMeasured() {
+        var h = new FakeHistory();
+        h.stats.add(overall("a", "b", 480, 470, 490));   // a narrow spread of its own: 10 s
+        h.stats.add(overall("b", "c", 720, 710, 730));
+        var settings = new ForecastSettings(28, 5, 30, 10, 15, true,
+                List.of(new pl.kiedydojade.domain.forecast.ErrorBand(5, -3, 4)));
+        var out = new SegmentForecaster(h, settings).forecastTrip(trip(0.0), min(1));
+        double below = (out.get(3).at().toEpochMilli() - out.get(3).p10().toEpochMilli()) / 1000.0;
+        double above = (out.get(3).p90().toEpochMilli() - out.get(3).at().toEpochMilli()) / 1000.0;
+        assertThat(below).isCloseTo(180, within(0.01));
+        assertThat(above).isCloseTo(240, within(0.01));
+        assertThat(minutesOf(out.get(3))).isCloseTo(20, within(1e-6));   // the forecast itself does not move
+    }
+
+    @Test
+    void theMeasuredErrorIsInterpolatedBetweenLeadTimes() {
+        var s = new ForecastSettings(28, 5, 30, 10, 15, true, List.of(
+                new pl.kiedydojade.domain.forecast.ErrorBand(30, -6, 8),
+                new pl.kiedydojade.domain.forecast.ErrorBand(10, -2, 4)));   // given out of order
+        assertThat(s.bandAt(5).lowMin()).isEqualTo(-2);
+        assertThat(s.bandAt(20).lowMin()).isCloseTo(-4, within(1e-9));
+        assertThat(s.bandAt(20).highMin()).isCloseTo(6, within(1e-9));
+        assertThat(s.bandAt(90).highMin()).isEqualTo(8);
+        assertThat(ForecastSettings.DEFAULTS.bandAt(10)).isNull();
+    }
+
+    @Test
     void historyComesOnlyFromTheDaysBefore() {
         var h = new FakeHistory();
         new SegmentForecaster(h, SETTINGS).forecastTrip(trip(0.0), min(1));

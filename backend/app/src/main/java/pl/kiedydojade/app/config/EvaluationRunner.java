@@ -11,6 +11,7 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import pl.kiedydojade.core.forecast.ForecastEvaluation;
 import pl.kiedydojade.core.forecast.PreloadedSegmentHistory;
+import pl.kiedydojade.core.forecast.forecaster.SegmentForecaster;
 import pl.kiedydojade.core.forecast.port.Forecaster;
 import pl.kiedydojade.core.forecast.port.MeasuredTrips;
 import pl.kiedydojade.core.forecast.port.SegmentHistory;
@@ -66,11 +67,24 @@ final class EvaluationRunner implements ApplicationRunner {
         rows = eval.rows();
         log.info("Backtest over {} trips. Error = forecast - actual, in minutes; early: forecast more than 2 min "
                 + "before the bus came (a wait), late: more than 2 min after it (a missed bus); p10-p90: share of "
-                + "actual times within the range (right if about 80%).\n{}", total, table(rows));
+                + "actual times within the range (right if about 80%).\n{}\n{}", total, table(rows), bands(rows));
     }
 
     List<ForecastEvaluation.Row> rows() {
         return rows;
+    }
+
+    /**
+     * The measured error of the segment model over all lines, as the {@code range-bands} for application.yml: pasting
+     * it makes the model's range at least that wide at each lead time.
+     */
+    static String bands(List<ForecastEvaluation.Row> rows) {
+        var sb = new StringBuilder("Paste under kiedy.forecast in application.yml (p10 and p90 of actual - forecast, "
+                + "minutes, all lines):\nrange-bands:\n");
+        rows.stream().filter(r -> r.model().equals(SegmentForecaster.VERSION)
+                && r.line().equals(ForecastEvaluation.ALL_LINES)).forEach(r -> sb.append(String.format(Locale.ROOT,
+                "  - {lead-min: %d, low-min: %.2f, high-min: %.2f}%n", r.horizonMin(), r.lowMin(), r.highMin())));
+        return sb.toString();
     }
 
     static String table(List<ForecastEvaluation.Row> rows) {
