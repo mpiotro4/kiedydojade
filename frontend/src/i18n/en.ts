@@ -21,6 +21,7 @@ export const en: Texts = {
     scheduled: 'Scheduled',
     forecast: 'Forecast',
     forecastTitle: 'predicted time: the bus keeps its current delay',
+    forecastRangeTitle: 'predicted arrival range: the bus arrives within it in about 80% of cases',
     reason: 'Reason',
     warsawTime: 'Warsaw time',
     refreshedEvery: (s: number) => `refreshed every ${s} s`,
