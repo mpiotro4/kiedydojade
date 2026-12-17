@@ -6,6 +6,7 @@ import { shortTrip } from '../../shared/format';
 import { t } from '../../shared/i18n';
 import type { StopDetail } from '../../shared/types';
 import { dirVar } from '../../map/busLayer';
+import { DelayChart, type ChartPoint } from './DelayChart';
 import * as ctl from './controller';
 import * as playback from './playback';
 import {
@@ -357,6 +358,17 @@ const STOP_COLS: Col<StopDetail>[] = [
   { id: 'fchit', label: '✓', title: t.common.forecastHitTitle, cell: s => <HitCell s={s} /> },
 ];
 
+/** a stop as the delay chart draws it: the same delay and forecast as the table's columns */
+function chartPoint(s: StopDetail): ChartPoint {
+  const shown = shownForecast(s);
+  const f = shown?.f;
+  const late = (hm: string | null | undefined) => (hm ? minutesLate(hm, s.scheduled) : null);
+  return {
+    seq: s.seq, name: s.name, scheduled: s.scheduled, actual: s.actual, delay: s.delay_min,
+    lo: late(f?.p10), hi: late(f?.p90), mid: late(f?.at), hit: shown?.hit ?? null,
+  };
+}
+
 /** the selected trip's stops: timetable, forecast and what was measured */
 function TripDetailView() {
   const d = detail.value;
@@ -375,6 +387,7 @@ function TripDetailView() {
         </div>
         <button class="close" title={t.live.close} onClick={ctl.clearSelection}>✕</button>
       </div>
+      <DelayChart points={trip.stops.map(chartPoint)} />
       <DataTable cols={STOP_COLS} rows={trip.stops} rowKey={s => String(s.seq)}
                  rowClass={s => (s.seq === lastMeasured ? 'cur' : s.actual ? '' : 'future')} />
     </>
