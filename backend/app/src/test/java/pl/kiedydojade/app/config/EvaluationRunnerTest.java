@@ -25,7 +25,7 @@ class EvaluationRunnerTest {
         int[] actual = {2, 8, 20};
         for (int i = 0; i < 3; i++) {
             stops.add(new TripSchedule.Stop(i + 1, "s" + i, "S" + i, false, 52, 21, T0.plusSeconds(60L * sched[i]),
-                    T0.plusSeconds(60L * actual[i]), "dwell", null));
+                    T0.plusSeconds(60L * actual[i]), "dwell", (double) (actual[i] - sched[i])));   // the naive model needs the delay
         }
         return new TripSchedule(id, line, "X", "0", "1", stops);
     }
