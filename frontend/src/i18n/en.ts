@@ -32,10 +32,10 @@ export const en: Texts = {
 
   header: {
     titles: {
-      planner: 'trip planner', live: 'live map (dev)', schedule: 'timetable', parking: 'car parks', diagnostics: 'diagnostics', agreement: 'agreement with GTFS-RT',
+      planner: 'trip planner', live: 'live map (dev)', schedule: 'timetable', parking: 'car parks', heatmap: 'hot segments (dev)', diagnostics: 'diagnostics', agreement: 'agreement with GTFS-RT',
     },
     nav: {
-      planner: 'trip planner', live: 'live map', schedule: 'timetable', parking: 'car parks', diagnostics: 'diagnostics', agreement: 'agreement with GTFS-RT',
+      planner: 'trip planner', live: 'live map', schedule: 'timetable', parking: 'car parks', heatmap: 'heatmap', diagnostics: 'diagnostics', agreement: 'agreement with GTFS-RT',
     },
     devTitle: 'pages about the data collector itself',
     language: 'language',
@@ -222,6 +222,43 @@ export const en: Texts = {
     range: (p10: number, p90: number, n: number) => `(range ${p10}–${p90}, from ${n} readings)`,
     noProfile: 'No stored data for this time – the collector has not gathered any yet.',
     chartLabel: 'Free spaces during the day',
+  },
+
+  heatmap: {
+    title: 'Hot segments',
+    days: 'Days',
+    dayNames: { weekday: 'Mon–Fri', saturday: 'Saturdays', sunday: 'Sundays and holidays', all: 'all' } as Record<string, string>,
+    hours: 'Hours',
+    from: 'From day',
+    to: 'To day',
+    line: 'Line',
+    allLines: 'all',
+    reference: 'Compared with',
+    typical: 'the typical time (whole day)',
+    schedule: 'the timetable',
+    legend: { faster: 'over 10% faster', ok: '±10%', d1: '10–25% slower', d3: '25–50% slower', d6: 'over 50% slower' },
+    unsure: (n: number) => `dashed: fewer than ${n} crossings`,
+    noData: 'grey: no crossings in the window',
+    worst: 'Most time lost',
+    worstSub: 'median minus the reference, segments with enough crossings',
+    none: 'No measured crossings in the chosen window.',
+    withData: (n: number, all: number) => `${n} of ${all} segments crossed`,
+    loading: 'computing…',
+    segmentsError: (e: string) => `segments: ${e}`,
+    heatError: (e: string) => `data: ${e}`,
+    noSegments: 'The timetable is still loading…',
+    crossings: (n: number) => `${n} ${plural(n, 'crossing', 'crossings')}`,
+    median: 'median',
+    range: 'p10–p90',
+    typicalTip: 'typical (whole day)',
+    scheduleTip: 'timetable',
+    excess: 'excess',
+    lines: 'lines',
+    segment: 'Segment',
+    help: 'A segment is two consecutive stops of a trip, shared by every collected line (congestion belongs to the road, not the line). '
+      + 'The crossing time is between the measured departures from both stops, so it includes the stop at the second one. The colour compares '
+      + 'the median of the chosen hours with the segment\'s whole-day median on the same days, or with the timetable. Short segments are noisy '
+      + '(positions every 15 s). Segments are drawn from today\'s timetable; one nobody drives today is not shown.',
   },
 
   diagnostics: {

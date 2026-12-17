@@ -37,10 +37,10 @@ export const pl = {
 
   header: {
     titles: {
-      planner: 'planer podróży', live: 'mapa na żywo (dev)', schedule: 'rozkład jazdy', parking: 'parkingi', diagnostics: 'diagnostyka', agreement: 'zgodność z GTFS-RT',
+      planner: 'planer podróży', live: 'mapa na żywo (dev)', schedule: 'rozkład jazdy', parking: 'parkingi', heatmap: 'gorące odcinki (dev)', diagnostics: 'diagnostyka', agreement: 'zgodność z GTFS-RT',
     },
     nav: {
-      planner: 'planer podróży', live: 'mapa na żywo', schedule: 'rozkład jazdy', parking: 'parkingi', diagnostics: 'diagnostyka', agreement: 'zgodność z GTFS-RT',
+      planner: 'planer podróży', live: 'mapa na żywo', schedule: 'rozkład jazdy', parking: 'parkingi', heatmap: 'heatmapa', diagnostics: 'diagnostyka', agreement: 'zgodność z GTFS-RT',
     },
     devTitle: 'strony o samym kolektorze danych',
     language: 'język',
@@ -233,6 +233,43 @@ export const pl = {
     range: (p10: number, p90: number, n: number) => `(zakres ${p10}–${p90}, z ${n} odczytów)`,
     noProfile: 'Brak zapisanych danych dla tej pory – kolektor jeszcze ich nie zebrał.',
     chartLabel: 'Wolne miejsca w ciągu dnia',
+  },
+
+  heatmap: {
+    title: 'Gorące odcinki',
+    days: 'Dni',
+    dayNames: { weekday: 'pn–pt', saturday: 'soboty', sunday: 'niedziele i święta', all: 'wszystkie' } as Record<string, string>,
+    hours: 'Godziny',
+    from: 'Od dnia',
+    to: 'Do dnia',
+    line: 'Linia',
+    allLines: 'wszystkie',
+    reference: 'Porównanie z',
+    typical: 'typowym czasem (cała doba)',
+    schedule: 'rozkładem',
+    legend: { faster: 'szybciej o ponad 10%', ok: '±10%', d1: '10–25% wolniej', d3: '25–50% wolniej', d6: 'ponad 50% wolniej' },
+    unsure: (n: number) => `przerywana: mniej niż ${n} przejazdów`,
+    noData: 'szara: brak przejazdów w oknie',
+    worst: 'Najwięcej traconego czasu',
+    worstSub: 'mediana minus odniesienie, odcinki z wystarczającą liczbą przejazdów',
+    none: 'Brak zmierzonych przejazdów w wybranym oknie.',
+    withData: (n: number, all: number) => `${n} z ${all} odcinków z przejazdami`,
+    loading: 'liczę…',
+    segmentsError: (e: string) => `odcinki: ${e}`,
+    heatError: (e: string) => `dane: ${e}`,
+    noSegments: 'Rozkład jeszcze się wczytuje…',
+    crossings: (n: number) => `${n} ${plural(n, 'przejazd', 'przejazdy', 'przejazdów')}`,
+    median: 'mediana',
+    range: 'p10–p90',
+    typicalTip: 'typowo (cała doba)',
+    scheduleTip: 'rozkład',
+    excess: 'nadwyżka',
+    lines: 'linie',
+    segment: 'Odcinek',
+    help: 'Każdy odcinek to dwa kolejne przystanki kursu, wspólny dla wszystkich zbieranych linii (korki to cecha drogi, nie linii). '
+      + 'Czas przejazdu to różnica zmierzonych chwil odjazdu z obu przystanków, więc zawiera postój na drugim. Kolor porównuje medianę '
+      + 'z wybranych godzin z medianą tego odcinka z całej doby w tych samych dniach albo z czasem z rozkładu. Krótkie odcinki są zaszumione '
+      + '(pozycje co 15 s). Odcinki rysowane są z dzisiejszego rozkładu; odcinek, którego dziś nikt nie jedzie, nie jest pokazany.',
   },
 
   diagnostics: {

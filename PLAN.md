@@ -302,7 +302,7 @@ w zbieraniu albo utrata bazy to dane stracone na zawsze), potem trzy widoki z ty
 |---|---|---|---|
 | 1 | Alert, gdy kolektor nie zbiera | ⬜ | mały |
 | 2 | Kopia zapasowa bazy | ⬜ | mały |
-| 3 | Mapa gorących odcinków (heatmapa) | ⬜ | średni |
+| 3 | Mapa gorących odcinków (heatmapa) | 🟡 | średni |
 | 4 | Punktualność kursów | ⬜ | średni |
 | 5 | Rozkład kontra rzeczywistość | ⬜ | średni |
 | 6 | Skaner podatności | ⬜ | mały |
@@ -345,6 +345,22 @@ w zbieraniu albo utrata bazy to dane stracone na zawsze), potem trzy widoki z ty
   Ta funkcja pokazuje historię, tamta stan na żywo; mogą dzielić kod rysowania.
 - Uwaga: przy małej liczbie przejazdów pokazywać to wprost (np. przygaszony kolor), żeby jeden autobus w korku
   nie robił czerwonego odcinka.
+
+**Stan z 2026-12-17 (krok 1, historia):**
+
+- Strona `/heatmapa` (w grupie dev): odcinki z dzisiejszego rozkładu w pamięci (`SegmentShapes`, kształt trasy
+  wycięty między `along_m` przystanków; bez kształtu linia prosta), kolor wg mediany z wybranych godzin względem
+  całodobowej mediany tych samych dni (domyślnie) albo czasu z rozkładu. Skala jak opóźnienia: ±10% zielony,
+  10–25% żółty, 25–50% pomarańczowy, ponad 50% czerwony, szybciej o ponad 10% niebieski. Mniej niż
+  `kiedy.forecast.min-crossings` przejazdów: linia przerywana. Lista 15 odcinków z największą stratą w sekundach.
+  Filtr w adresie strony.
+- `GET /api/segments` (geometria i linie) i `GET /api/segments/heat?from&to&days&slot_from&slot_to&line`
+  (jedno zapytanie na `segment_traversals` z `FILTER`, liczone w puli stron, w `HeavyRequestLimit`, wynik
+  w pamięci na 10 min, okres do 92 dni).
+- Dalej: (2) tryb „Teraz” z bieżącą nadwyżką (`SegmentForecaster.live()` wydzielone do wspólnej klasy),
+  (3) siatka „odcinek × godzina”. Do sprawdzenia na prodzie: czas zapytania dla 28 dni (EXPLAIN); jeśli wolne,
+  tabela `segment_baseline` liczona co noc. Znane ograniczenia: odcinek, którego dziś nikt nie jedzie, nie jest
+  rysowany; odcinki A→B i B→A po tej samej jezdni nakładają się.
 
 ### 4. Punktualność kursów
 
