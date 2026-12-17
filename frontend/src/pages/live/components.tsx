@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { delayVar } from '../../shared/delay';
+import { delayVar, textOnDelay } from '../../shared/delay';
 import { DelayPill, Dot, LiveToggle, StatusItem } from '../../shared/components';
 import { DataTable, type Col } from '../../shared/table';
 import { shortTrip } from '../../shared/format';
@@ -324,16 +324,20 @@ const minutesLate = (time: string, scheduled: string) => {
   if (d > 720) d -= 1440;
   return d;
 };
-const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
+const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 
-/** The forecast as a delay against the timetable (a range), with ✓ or ✗ for a passed stop: did the bus come within it. */
+/**
+ * The forecast as a delay against the timetable: a pill in the delay's colour (of the forecast time itself) that says
+ * how far from the timetable the range reaches, e.g. −1/+2 min. For a passed stop ✓ or ✗: did the bus come within it.
+ */
 function ForecastDelayCell({ s }: { s: StopDetail }) {
   const shown = shownForecast(s);
   if (!shown) return <span class="muted">–</span>;
   const { f, hit } = shown;
-  const text = f.p10 && f.p90 ? `${signed(minutesLate(f.p10, s.scheduled))}…${signed(minutesLate(f.p90, s.scheduled))}`
-    : signed(minutesLate(f.at, s.scheduled));
-  return <span>{text}<Check hit={hit} /></span>;
+  const mid = minutesLate(f.at, s.scheduled);
+  const text = f.p10 && f.p90 ? `${signed(minutesLate(f.p10, s.scheduled))}/${signed(minutesLate(f.p90, s.scheduled))} min`
+    : `${signed(mid)} min`;
+  return <span><span class="pill" style={{ background: delayVar(mid), color: textOnDelay(mid) }}>{text}</span><Check hit={hit} /></span>;
 }
 
 const STOP_COLS: Col<StopDetail>[] = [
