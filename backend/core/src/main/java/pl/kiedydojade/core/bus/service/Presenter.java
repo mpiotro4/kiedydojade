@@ -103,18 +103,7 @@ final class Presenter {
 
     /** A live trip as the forecast reads it: its timetable with the passages measured so far. */
     static TripSchedule schedule(TripProgress p) {
-        Trip t = p.trip();
-        Map<Integer, Passage> passed = new LinkedHashMap<>();
-        p.passages().forEach(x -> passed.put(x.index(), x));
-        List<TripSchedule.Stop> stops = new ArrayList<>();
-        for (int i = 0; i < t.stops().size(); i++) {
-            StopTime s = t.stops().get(i);
-            Passage x = passed.get(i);
-            stops.add(new TripSchedule.Stop(s.seq(), s.stopId(), s.name(), s.requestStop(), s.lat(), s.lon(), s.dep(),
-                    x != null ? x.actual() : null, x != null ? x.method().name().toLowerCase(java.util.Locale.ROOT) : null,
-                    x != null ? x.delayMin() : null));
-        }
-        return new TripSchedule(t.tripId(), t.line(), t.headsign(), t.directionId(), t.brigade(), stops);
+        return p.schedule();
     }
 
     /** A live trip as the page's trip table; {@code forecasts} is asked only for the stops not passed yet. */

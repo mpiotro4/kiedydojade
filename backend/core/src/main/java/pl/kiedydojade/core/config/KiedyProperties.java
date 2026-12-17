@@ -54,7 +54,20 @@ public record KiedyProperties(
     /** The segment model's parameters (see {@link ForecastSettings}); missing from the configuration: the defaults. */
     public record Forecast(int historyDays, int minCrossings, double liveWindowMin, double liveAgeTauMin,
                            double horizonTauMin, boolean holdEarly,
-                           List<ErrorBand> rangeBands) {}
+                           List<ErrorBand> rangeBands, Recording recording) {}
+
+    /**
+     * Which forecasts are kept in {@code forecasts}: every {@code interval} the stops ahead are forecast, and those
+     * about {@code horizonsMin} minutes away are stored.
+     */
+    public record Recording(boolean enabled, Duration interval, List<Integer> horizonsMin) {}
+
+    public Recording forecastRecording() {
+        var r = forecast == null ? null : forecast.recording();
+        return new Recording(r == null || r.enabled(), r == null || r.interval() == null ? Duration.ofMinutes(5)
+                : r.interval(), r == null || r.horizonsMin() == null || r.horizonsMin().isEmpty()
+                ? List.of(5, 15, 30, 60) : r.horizonsMin());
+    }
 
     public ForecastSettings forecastSettings() {
         return forecast == null ? ForecastSettings.DEFAULTS

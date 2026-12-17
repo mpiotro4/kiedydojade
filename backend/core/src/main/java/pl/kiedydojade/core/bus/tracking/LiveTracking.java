@@ -20,7 +20,9 @@ import pl.kiedydojade.domain.geo.Polyline;
 import pl.kiedydojade.domain.timetable.Timetable;
 import pl.kiedydojade.domain.time.Times;
 import pl.kiedydojade.domain.bus.TrackerSettings;
+import pl.kiedydojade.domain.timetable.StopTime;
 import pl.kiedydojade.domain.timetable.Trip;
+import pl.kiedydojade.domain.timetable.TripSchedule;
 import pl.kiedydojade.domain.bus.VehicleView;
 import pl.kiedydojade.core.bus.port.ObservationStore;
 import pl.kiedydojade.core.bus.port.PositionSource;
@@ -40,7 +42,24 @@ public final class LiveTracking {
                         Instant lastPoll, String lastError) {}
 
     /** The trip a vehicle is on and the stops it has passed. */
-    public record TripProgress(Trip trip, List<Passage> passages, Map<String, Polyline> shapes) {}
+    public record TripProgress(Trip trip, List<Passage> passages, Map<String, Polyline> shapes) {
+        /** The trip as the forecast reads it: its timetable with the passages measured so far. */
+        public TripSchedule schedule() {
+            Map<Integer, Passage> passed = new java.util.LinkedHashMap<>();
+            passages.forEach(x -> passed.put(x.index(), x));
+            List<TripSchedule.Stop> stops = new java.util.ArrayList<>();
+            for (int i = 0; i < trip.stops().size(); i++) {
+                StopTime s = trip.stops().get(i);
+                Passage x = passed.get(i);
+                stops.add(new TripSchedule.Stop(s.seq(), s.stopId(), s.name(), s.requestStop(), s.lat(), s.lon(),
+                        s.dep(), x != null ? x.actual() : null,
+                        x != null ? x.method().name().toLowerCase(java.util.Locale.ROOT) : null,
+                        x != null ? x.delayMin() : null));
+            }
+            return new TripSchedule(trip.tripId(), trip.line(), trip.headsign(), trip.directionId(), trip.brigade(),
+                    stops);
+        }
+    }
 
     private final TimetableSource timetables;
     private final PositionSource positions;
@@ -206,6 +225,17 @@ public final class LiveTracking {
             }
             return new State(processor.views(), processor.timetable().shapes(), processor.timetable(), lastPoll,
                     lastError);
+        }
+    }
+
+    /** Every vehicle that is on a trip now, with the stops it has passed. */
+    public List<TripProgress> activeTrips() {
+        synchronized (lock) {
+            if (processor == null) {
+                return List.of();
+            }
+            return processor.trackers().values().stream().filter(tr -> tr.trip() != null)
+                    .map(tr -> new TripProgress(tr.trip(), tr.passages(), processor.timetable().shapes())).toList();
         }
     }
 
