@@ -307,7 +307,8 @@ function shownForecast(s: StopDetail): { f: { at: string; p10: string | null; p9
 /** ✓ when the bus came within the forecast range, ✗ when it did not; nothing for a stop ahead or a forecast without a range */
 function HitCell({ s }: { s: StopDetail }) {
   const hit = shownForecast(s)?.hit ?? null;
-  return hit === null ? null : <span class={hit ? 'muted' : ''}>{hit ? '✓' : '✗'}</span>;
+  return hit === null ? null
+    : <span class={hit ? 'muted' : ''} title={hit ? t.common.forecastHitYes : t.common.forecastHitNo}>{hit ? '✓' : '✗'}</span>;
 }
 
 /** The forecast cell: the arrival range. Hovering lists every forecast kept for the stop. */
@@ -327,19 +328,22 @@ const minutesLate = (time: string, scheduled: string) => {
   if (d > 720) d -= 1440;
   return d;
 };
-const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
+/** 5, 2.5, −1 (a real minus sign) */
+const num = (n: number) => (n < 0 ? '−' : '') + (Number.isInteger(n) ? Math.abs(n) : Math.abs(n).toFixed(1));
 
 /**
  * The forecast as a delay against the timetable: a pill in the delay's colour (of the forecast time itself) that says
- * how far from the timetable the range reaches, e.g. −1/+2 min.
+ * the middle of the range and half its width against the timetable, e.g. 5 ± 2 min.
  */
 function ForecastDelayCell({ s }: { s: StopDetail }) {
   const shown = shownForecast(s);
   if (!shown) return <span class="muted">–</span>;
   const { f } = shown;
   const mid = minutesLate(f.at, s.scheduled);
-  const text = f.p10 && f.p90 ? `${signed(minutesLate(f.p10, s.scheduled))}/${signed(minutesLate(f.p90, s.scheduled))} min`
-    : `${signed(mid)} min`;
+  // the range's middle and half its width: 5 ± 2 min is the same range as 3 to 7 min late
+  const text = f.p10 && f.p90
+    ? `${num((minutesLate(f.p10, s.scheduled) + minutesLate(f.p90, s.scheduled)) / 2)} ± ${num((minutesLate(f.p90, s.scheduled) - minutesLate(f.p10, s.scheduled)) / 2)} min`
+    : `${num(mid)} min`;
   return <span class="pill" style={{ background: delayVar(mid), color: textOnDelay(mid) }}>{text}</span>;
 }
 
@@ -354,7 +358,7 @@ const STOP_COLS: Col<StopDetail>[] = [
   { id: 'delay', label: t.common.delay, num: true, value: s => s.delay_min, cell: s => <DelayPill d={s.delay_min} empty="" /> },
   { id: 'fcdelay', label: t.common.forecastDelay, title: t.common.forecastDelayTitle, num: true,
     cell: s => <ForecastDelayCell s={s} /> },
-  { id: 'fchit', label: '✓', title: t.common.forecastHitTitle, cell: s => <HitCell s={s} /> },
+  { id: 'fchit', label: t.common.forecastHit, title: t.common.forecastHitTitle, cell: s => <HitCell s={s} /> },
 ];
 
 /** the selected trip's stops: timetable, forecast and what was measured */
