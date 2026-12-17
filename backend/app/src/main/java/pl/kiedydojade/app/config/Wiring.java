@@ -22,8 +22,10 @@ import pl.kiedydojade.adapter.db.timetable.JdbcTimetableArchive;
 import pl.kiedydojade.adapter.gtfs.GtfsDownloader;
 import pl.kiedydojade.adapter.gtfs.GtfsTimetableSource;
 import pl.kiedydojade.core.forecast.forecaster.SegmentForecaster;
+import pl.kiedydojade.adapter.db.forecast.JdbcForecastStore;
 import pl.kiedydojade.adapter.db.forecast.JdbcSegmentHistory;
 import pl.kiedydojade.core.bus.port.FleetHistory;
+import pl.kiedydojade.core.forecast.port.ForecastStore;
 import pl.kiedydojade.core.forecast.port.Forecaster;
 import pl.kiedydojade.core.diagnostics.port.LogBook;
 import pl.kiedydojade.core.diagnostics.port.StoreStats;
@@ -134,6 +136,11 @@ class Wiring {
     @Bean
     Forecaster forecaster(KiedyProperties p, JdbcTemplate jdbc) {
         return new SegmentForecaster(new JdbcSegmentHistory(jdbc), p.forecastSettings());
+    }
+
+    @Bean
+    ForecastStore forecastStore(JdbcTemplate jdbc) {
+        return new JdbcForecastStore(jdbc);
     }
 
     @Bean

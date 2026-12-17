@@ -230,7 +230,7 @@ Cel: na jednej mapie i jednej liście widać **naraz** rozkład, prognozę i to,
 | Tabela kursu: rozkład obok rzeczywistości i opóźnienia | ✅ | kolumny Rozkład, Prognoza, Rzecz., Metoda, Opóźnienie |
 | Wybór linii na mapie (2026-12-11) | ✅ | przełączniki „linie" w nagłówku strony głównej: filtrują trasy, autobusy i obie tabele (na żywo, w wybranej chwili, przy odtwarzaniu); wybór zapamiętany w przeglądarce (`localStorage`), domyślnie tylko pierwsza linia z `kiedy.lines`; ukrycie linii zaznaczonego autobusu zamyka jego kurs; kolor trasy wg kierunku. Sprawdzone w przeglądarce na widoku rozkładu (API ZTM było niedostępne z tej maszyny), nie na danych na żywo |
 | Kolumna „Prognoza" i miejsce na model | 🟡 | szkielet (patrz etap 3); kolumna pusta, dopóki model nic nie zwraca; w widoku „na żywo" pole `forecast` zawsze puste |
-| Tabela `forecasts` | 🟡 | migracja V4 gotowa, nic jeszcze do niej nie pisze |
+| Tabela `forecasts` | ✅ | `ForecastRecordingService` co 5 min zapisuje prognozy na horyzonty 5/15/30/60 min (`kiedy.forecast.recording`); widok `forecast_errors` i pokazanie ich w UI jeszcze nie |
 | Prognoza na mapie i w liście autobusów (trzecia warstwa) | ⬜ | po etapie 3 |
 | Accuracy (MAE, % w ±2 min, kalibracja p90, rozkład vs prognoza) | ⬜ | decyzja: **nie osobna tabela**, tylko widok SQL `forecast_errors` łączący `forecasts` ze `stop_passages` (błąd, horyzont, trafienie); backtest z etapu 3 jako raport, `evaluation_runs` tylko jeśli potrzebna historia porównań; odłożone |
 | Retencja `positions` (~30 dni) | ⬜ | ogranicza odtwarzanie ruchu; `stop_passages` i `forecasts` trzymać dłużej |
