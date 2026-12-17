@@ -1,4 +1,4 @@
-package pl.kiedydojade.core.forecast;
+package pl.kiedydojade.core.forecast.forecaster;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -13,7 +13,7 @@ import pl.kiedydojade.core.forecast.port.Forecaster;
  * yet, or the bus was lost), so the pages fall back to the timetable.
  *
  * <p>The range (p10 to p90) does not come from the model, which has no idea of its own spread, but from how far
- * keep-delay missed in the backtest ({@link ForecastEvaluation}, line 134, 8-14 Dec 2026, 11 076 passages): the mean
+ * keep-delay missed in the backtest ({@link pl.kiedydojade.core.forecast.ForecastEvaluation}, line 134, 8-14 Dec 2026, 11 076 passages): the mean
  * absolute error at the forecast's lead time (interpolated between the measured horizons), times
  * {@link #MAE_TO_P90}. For errors spread normally, MAE is 0.80 sigma and p90 is 1.28 sigma above the middle, so
  * the range is the middle 80%, comparable with the segment model's p10-p90. It is symmetric although keep-delay is

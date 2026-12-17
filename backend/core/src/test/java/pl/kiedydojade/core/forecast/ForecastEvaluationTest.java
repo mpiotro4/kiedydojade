@@ -8,6 +8,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import pl.kiedydojade.core.forecast.forecaster.NaiveForecaster;
+import pl.kiedydojade.core.forecast.forecaster.TimetableForecaster;
 import pl.kiedydojade.core.forecast.port.Forecaster;
 import pl.kiedydojade.domain.forecast.Forecast;
 import pl.kiedydojade.domain.timetable.TripSchedule;
@@ -37,7 +39,7 @@ class ForecastEvaluationTest {
 
     @Test
     void judgesEachModelAgainstWhatHappened() {
-        var eval = new ForecastEvaluation(List.of(ForecastEvaluation.timetable(), ForecastEvaluation.keepDelay()),
+        var eval = new ForecastEvaluation(List.of(new TimetableForecaster(), new NaiveForecaster()),
                 List.of(5));
         eval.add(trip());
         var rows = eval.rows();
@@ -52,7 +54,7 @@ class ForecastEvaluationTest {
         assertThat(tt.tooEarly()).isCloseTo(1, within(1e-9));
         assertThat(Double.isNaN(tt.coverage())).isTrue();
 
-        var naive = row(rows, "keep-delay", "134");
+        var naive = row(rows, "naive-keep-delay-v1", "134");
         assertThat(naive.maeMin()).isCloseTo(1.5, within(1e-9));   // 1 and 2 min too early
         assertThat(naive.within2()).isCloseTo(1, within(1e-9));
     }

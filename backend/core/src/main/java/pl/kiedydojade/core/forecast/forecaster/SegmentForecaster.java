@@ -1,4 +1,4 @@
-package pl.kiedydojade.core.forecast;
+package pl.kiedydojade.core.forecast.forecaster;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -7,6 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import pl.kiedydojade.core.forecast.SegmentBaseline;
 import pl.kiedydojade.core.forecast.port.Forecaster;
 import pl.kiedydojade.core.forecast.port.SegmentHistory;
 import pl.kiedydojade.domain.forecast.Forecast;

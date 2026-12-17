@@ -12,7 +12,9 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import pl.kiedydojade.core.forecast.ForecastEvaluation;
 import pl.kiedydojade.core.forecast.PreloadedSegmentHistory;
-import pl.kiedydojade.core.forecast.SegmentForecaster;
+import pl.kiedydojade.core.forecast.forecaster.NaiveForecaster;
+import pl.kiedydojade.core.forecast.forecaster.SegmentForecaster;
+import pl.kiedydojade.core.forecast.forecaster.TimetableForecaster;
 import pl.kiedydojade.core.forecast.port.MeasuredTrips;
 import pl.kiedydojade.core.forecast.port.SegmentHistory;
 import pl.kiedydojade.domain.forecast.ForecastSettings;
@@ -48,8 +50,8 @@ final class EvaluationRunner implements ApplicationRunner {
         }
         log.info("Forecast backtest {} .. {}, lines: {}, settings: {}", from, to, lines.isEmpty() ? "all" : lines, settings);
         // one forecaster for the run (it caches typical times per day); each day's crossings are read once, up front
-        var timetable = ForecastEvaluation.timetable();
-        var keepDelay = ForecastEvaluation.keepDelay();
+        var timetable = new TimetableForecaster();
+        var keepDelay = new NaiveForecaster();   // the same naive model the planner shows
         var preload = new SwitchingHistory();
         var segments = new SegmentForecaster(preload, settings);
         var eval = new ForecastEvaluation(List.of(timetable, keepDelay, segments));
@@ -74,10 +76,10 @@ final class EvaluationRunner implements ApplicationRunner {
     }
 
     static String table(List<ForecastEvaluation.Row> rows) {
-        var sb = new StringBuilder(String.format(Locale.ROOT, "%-11s %-5s %4s %8s %6s %6s %6s %6s %6s %8s %7s%n",
+        var sb = new StringBuilder(String.format(Locale.ROOT, "%-19s %-5s %4s %8s %6s %6s %6s %6s %6s %8s %7s%n",
                 "model", "line", "h", "n", "MAE", "bias", "±2min", "early", "late", "p10-p90", "width"));
         for (var r : rows) {
-            sb.append(String.format(Locale.ROOT, "%-11s %-5s %4d %8d %6.2f %6.2f %5.0f%% %5.0f%% %5.0f%% %s %s%n",
+            sb.append(String.format(Locale.ROOT, "%-19s %-5s %4d %8d %6.2f %6.2f %5.0f%% %5.0f%% %5.0f%% %s %s%n",
                     r.model(), r.line(), r.horizonMin(), r.n(), r.maeMin(), r.biasMin(), 100 * r.within2(),
                     100 * r.tooEarly(), 100 * r.tooLate(),
                     Double.isNaN(r.coverage()) ? "       -" : String.format(Locale.ROOT, "%7.0f%%", 100 * r.coverage()),

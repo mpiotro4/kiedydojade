@@ -14,7 +14,7 @@ import pl.kiedydojade.domain.timetable.TripSchedule;
 
 /**
  * The backtest (PLAN.md, stage 3, "Ewaluacja"): forecasts made for moments in the past, judged against what then
- * happened. For every measured stop of a trip and every horizon h, the models are asked at (actual time - h) about
+ * happened. The models are {@link Forecaster}s (see {@code core.forecast.forecaster}). For every measured stop of a trip and every horizon h, the models are asked at (actual time - h) about
  * that stop, given only the passages measured by then, and the answer is compared with the actual time.
  *
  * <p>Metrics per model, line and horizon: mean absolute error, mean error (positive: forecast too late), share
@@ -90,47 +90,6 @@ public final class ForecastEvaluation {
                 : new TripSchedule.Stop(s.seq(), s.stopId(), s.name(), s.requestStop(), s.lat(), s.lon(), s.scheduled(),
                         null, null, null)).toList();
         return new TripSchedule(t.tripId(), t.line(), t.headsign(), t.directionId(), t.brigade(), stops, t.shape());
-    }
-
-    /** The timetable alone, as the reference every model has to beat. */
-    public static Forecaster timetable() {
-        return new Forecaster() {
-            @Override
-            public String version() {
-                return "timetable";
-            }
-
-            @Override
-            public Optional<Forecast> forecast(TripSchedule trip, int stopSeq, Instant asOf) {
-                return stop(trip, stopSeq).map(s -> new Forecast(s.scheduled(), null, null, version()));
-            }
-        };
-    }
-
-    /** The naive forecast: the delay at the last stop passed stays to the end (none passed: the timetable). */
-    public static Forecaster keepDelay() {
-        return new Forecaster() {
-            @Override
-            public String version() {
-                return "keep-delay";
-            }
-
-            @Override
-            public Optional<Forecast> forecast(TripSchedule trip, int stopSeq, Instant asOf) {
-                Duration delay = Duration.ZERO;
-                for (TripSchedule.Stop s : trip.stops()) {
-                    if (s.actual() != null && !s.actual().isAfter(asOf)) {
-                        delay = Duration.between(s.scheduled(), s.actual());
-                    }
-                }
-                Duration d = delay;
-                return stop(trip, stopSeq).map(s -> new Forecast(s.scheduled().plus(d), null, null, version()));
-            }
-        };
-    }
-
-    private static Optional<TripSchedule.Stop> stop(TripSchedule trip, int seq) {
-        return trip.stops().stream().filter(s -> s.seq() == seq).findFirst();
     }
 
     private void merge(String model, String line, int h, Acc a) {

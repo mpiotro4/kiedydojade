@@ -57,7 +57,7 @@ class EvaluationRunnerTest {
         runner.run(null);
         assertThat(asked).containsExactly(DAY, DAY.plusDays(1));
         var rows = runner.rows();
-        assertThat(rows).extracting(r -> r.model()).contains("timetable", "keep-delay", "segments-v1");
+        assertThat(rows).extracting(r -> r.model()).contains("timetable", "naive-keep-delay-v1", "segments-v1");
         assertThat(rows).extracting(r -> r.line()).containsOnly("*", "134");
         assertThat(EvaluationRunner.table(rows)).contains("keep-delay").contains("p10-p90");
     }

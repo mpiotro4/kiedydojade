@@ -1,4 +1,4 @@
-package pl.kiedydojade.core.forecast;
+package pl.kiedydojade.core.forecast.forecaster;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import pl.kiedydojade.core.forecast.SegmentBaseline;
 import pl.kiedydojade.core.forecast.port.SegmentHistory;
 import pl.kiedydojade.domain.forecast.Forecast;
 import pl.kiedydojade.domain.forecast.ForecastSettings;

@@ -21,7 +21,7 @@ import pl.kiedydojade.adapter.db.timetable.JdbcTimetableView;
 import pl.kiedydojade.adapter.db.timetable.JdbcTimetableArchive;
 import pl.kiedydojade.adapter.gtfs.GtfsDownloader;
 import pl.kiedydojade.adapter.gtfs.GtfsTimetableSource;
-import pl.kiedydojade.core.forecast.SegmentForecaster;
+import pl.kiedydojade.core.forecast.forecaster.SegmentForecaster;
 import pl.kiedydojade.adapter.db.forecast.JdbcSegmentHistory;
 import pl.kiedydojade.core.bus.port.FleetHistory;
 import pl.kiedydojade.core.forecast.port.Forecaster;

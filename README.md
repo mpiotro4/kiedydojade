@@ -104,7 +104,7 @@ Jednorazowe uruchomienie tego samego jara, jak backfill (tylko baza, tylko odczy
 java -jar kiedy.jar --kiedy.evaluate.from=2026-12-08 --kiedy.evaluate.to=2026-12-14 [--kiedy.evaluate.lines=134]
 ```
 
-Dla każdego przystanku zmierzonego z pewnym dopasowaniem i dla horyzontów 5, 15, 30 i 60 min przed rzeczywistym przejazdem pyta trzy modele, co by wtedy prognozowały (widzą tylko przejazdy zmierzone do tej chwili): rozkład (`timetable`), naiwny (`keep-delay`: opóźnienie z ostatniego przystanku zostaje do końca) i model odcinków (`segments-v1`, z parametrami z `kiedy.forecast`). Raport: MAE, średni błąd (dodatni = prognoza za późna), odsetek w ±2 min, za wcześnie (czekasz) i za późno (autobus ucieka), a dla modelu z zakresem: jaki odsetek rzeczywistych czasów mieści się w p10–p90 (dobrze, gdy ok. 80%) i średnia szerokość zakresu. Wiersze dla wszystkich linii (`*`) i dla każdej osobno.
+Dla każdego przystanku zmierzonego z pewnym dopasowaniem i dla horyzontów 5, 15, 30 i 60 min przed rzeczywistym przejazdem pyta trzy modele z `core.forecast.forecaster`, co by wtedy prognozowały (widzą tylko przejazdy zmierzone do tej chwili): rozkład (`timetable`), naiwny (`naive-keep-delay-v1`, ten sam `NaiveForecaster` co w planerze: opóźnienie z ostatniego przystanku zostaje do końca; nie prognozuje, gdy autobus nie minął jeszcze żadnego przystanku albo ostatni pomiar jest starszy niż 20 min, więc ma mniej prognoz niż pozostałe) i model odcinków (`segments-v1`, z parametrami z `kiedy.forecast`). Raport: MAE, średni błąd (dodatni = prognoza za późna), odsetek w ±2 min, za wcześnie (czekasz) i za późno (autobus ucieka), a dla modelu z zakresem: jaki odsetek rzeczywistych czasów mieści się w p10–p90 (dobrze, gdy ok. 80%) i średnia szerokość zakresu. Wiersze dla wszystkich linii (`*`) i dla każdej osobno.
 
 ## Dopasowanie wsteczne (backfill)
 
@@ -149,7 +149,8 @@ Wewnątrz modułów pakiety są pogrupowane według funkcji: `bus` (autobusy na 
 | `core.<funkcja>.port` | porty, np. `core.bus.port.PositionSource`, `core.parking.port.ParkingStore`, `core.timetable.port.TimetableSource`, `core.forecast.port.Forecaster` |
 | `core.<funkcja>.service` | logika stron: klasy `*Service` i modele odpowiedzi, np. `core.bus.service.FleetService` (`WebJson` = dokładnie to, co czyta frontend), `core.parking.service.ParkingService` |
 | `core.timetable` | `TimetableAhead` (rozkład na dziś i kolejne dni) |
-| `core.forecast` | `NaiveForecaster`, `NoForecaster` |
+| `core.forecast.forecaster` | wszystkie modele prognozy, każdy implementuje `core.forecast.port.Forecaster`: `TimetableForecaster` (sam rozkład), `NaiveForecaster` (opóźnienie zostaje), `SegmentForecaster` (model odcinków) |
+| `core.forecast` | to, czego modele potrzebują i czym są oceniane: `SegmentBaseline` (typowe czasy odcinków), `ForecastEvaluation` (backtest), `PreloadedSegmentHistory` |
 | `core.config` | `KiedyProperties` (`application.yml` → właściwości) |
 | `adapter.cityapi.{bus,parking}` | API ZTM + GTFS-RT (na żywo) oraz nagrania; API parkingów |
 | `adapter.gtfs` | rozkład z plików GTFS |
