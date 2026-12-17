@@ -304,8 +304,11 @@ function shownForecast(s: StopDetail): { f: { at: string; p10: string | null; p9
   return s.forecast ? { f: s.forecast, hit: null } : null;
 }
 
-const Check = ({ hit }: { hit: boolean | null }) =>
-  hit === null ? null : <span class={hit ? 'muted' : ''}> {hit ? '✓' : '✗'}</span>;
+/** ✓ when the bus came within the forecast range, ✗ when it did not; nothing for a stop ahead or a forecast without a range */
+function HitCell({ s }: { s: StopDetail }) {
+  const hit = shownForecast(s)?.hit ?? null;
+  return hit === null ? null : <span class={hit ? 'muted' : ''}>{hit ? '✓' : '✗'}</span>;
+}
 
 /** The forecast cell: the arrival range. Hovering lists every forecast kept for the stop. */
 function ForecastCell({ s }: { s: StopDetail }) {
@@ -328,16 +331,16 @@ const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 
 /**
  * The forecast as a delay against the timetable: a pill in the delay's colour (of the forecast time itself) that says
- * how far from the timetable the range reaches, e.g. −1/+2 min. For a passed stop ✓ or ✗: did the bus come within it.
+ * how far from the timetable the range reaches, e.g. −1/+2 min.
  */
 function ForecastDelayCell({ s }: { s: StopDetail }) {
   const shown = shownForecast(s);
   if (!shown) return <span class="muted">–</span>;
-  const { f, hit } = shown;
+  const { f } = shown;
   const mid = minutesLate(f.at, s.scheduled);
   const text = f.p10 && f.p90 ? `${signed(minutesLate(f.p10, s.scheduled))}/${signed(minutesLate(f.p90, s.scheduled))} min`
     : `${signed(mid)} min`;
-  return <span><span class="pill" style={{ background: delayVar(mid), color: textOnDelay(mid) }}>{text}</span><Check hit={hit} /></span>;
+  return <span class="pill" style={{ background: delayVar(mid), color: textOnDelay(mid) }}>{text}</span>;
 }
 
 const STOP_COLS: Col<StopDetail>[] = [
@@ -351,6 +354,7 @@ const STOP_COLS: Col<StopDetail>[] = [
   { id: 'delay', label: t.common.delay, num: true, value: s => s.delay_min, cell: s => <DelayPill d={s.delay_min} empty="" /> },
   { id: 'fcdelay', label: t.common.forecastDelay, title: t.common.forecastDelayTitle, num: true,
     cell: s => <ForecastDelayCell s={s} /> },
+  { id: 'fchit', label: '✓', title: t.common.forecastHitTitle, cell: s => <HitCell s={s} /> },
 ];
 
 /** the selected trip's stops: timetable, forecast and what was measured */
