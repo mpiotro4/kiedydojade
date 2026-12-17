@@ -45,8 +45,12 @@ public final class WebJson {
     /** A predicted time for a stop (local display times); null in StopDetail while there is no model. */
     public record ForecastJson(String at, String p10, String p90, String model) {}
 
+    /** A forecast made earlier for a stop, kept in {@code forecasts}: when it was made, and what it said. */
+    public record IssuedJson(String issued, String at, String p10, String p90, String model) {}
+
     public record StopDetail(int seq, String name, boolean requestStop, double lat, double lon, String scheduled,
-                             String actual, String method, Double delayMin, ForecastJson forecast) {}
+                             String actual, String method, Double delayMin, ForecastJson forecast,
+                             List<IssuedJson> issued) {}
 
     public record VehicleDetail(String tripId, String line, String direction, String directionId, String brigade,
                                 List<double[]> points, List<StopDetail> stops) {}

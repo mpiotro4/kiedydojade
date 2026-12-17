@@ -41,9 +41,13 @@ export interface Frames { step_s: number; note: string; frames: Frame[] }
 
 export interface Forecast { at: string; p10: string | null; p90: string | null; model: string }
 
+/** A forecast made earlier for a stop (kept in the forecasts table): when, and what it said. */
+export interface IssuedForecast { issued: string; at: string; p10: string | null; p90: string | null; model: string }
+
 export interface StopDetail {
   seq: number; name: string; request_stop: boolean; lat: number; lon: number; scheduled: string;
   actual: string | null; method: string | null; delay_min: number | null; forecast: Forecast | null;
+  issued: IssuedForecast[];
 }
 
 export interface TripDetail {

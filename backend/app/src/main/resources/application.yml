@@ -72,6 +72,12 @@ kiedy:
       - {lead-min: 15, low-min: -1.95, high-min: 2.43}
       - {lead-min: 30, low-min: -1.94, high-min: 4.52}
       - {lead-min: 60, low-min: -1.88, high-min: 6.88}
+    # The forecasts kept in `forecasts` (to compare with what happened): every interval, the stops ahead of every bus
+    # on a trip are forecast, and those about these many minutes away are stored (about one forecast per stop and horizon).
+    recording:
+      enabled: true
+      interval: 5m
+      horizons-min: [5, 15, 30, 60]
 
   # Limits that keep a burst of page requests from overloading the server (and from stopping the collection).
   web:
