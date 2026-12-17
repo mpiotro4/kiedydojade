@@ -164,6 +164,7 @@ export const pl = {
     colRtTrip: 'GTFS-RT kurs',
     noVehicles: 'brak pojazdów',
     colStop: 'Przystanek',
+    delayChartLegend: { actual: 'opóźnienie rzeczywiste', range: 'przedział prognozy', forecast: 'prognoza dla przystanków przed autobusem', timetable: 'zero = rozkład' },
     requestStopShort: ' (n/ż)',
     forecastIssuedTitle: 'zapisane prognozy (godzina wydania: przedział przyjazdu); przy minionych przystankach pokazana jest ta sprzed ok. 15 min',
     colMethod: 'Metoda',

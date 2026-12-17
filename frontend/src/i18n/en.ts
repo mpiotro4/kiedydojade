@@ -153,6 +153,7 @@ export const en: Texts = {
     colRtTrip: 'GTFS-RT trip',
     noVehicles: 'no vehicles',
     colStop: 'Stop',
+    delayChartLegend: { actual: 'measured delay', range: 'forecast range', forecast: 'forecast for the stops ahead', timetable: 'zero = timetable' },
     requestStopShort: ' (req.)',
     forecastIssuedTitle: 'stored forecasts (time issued: arrival range); a passed stop shows the one from about 15 min before',
     colMethod: 'Method',

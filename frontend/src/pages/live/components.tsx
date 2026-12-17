@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { delayVar, textOnDelay } from '../../shared/delay';
 import { DelayPill, Dot, LiveToggle, StatusItem } from '../../shared/components';
 import { DataTable, type Col } from '../../shared/table';
-import { shortTrip } from '../../shared/format';
+import { fmtDelay, shortTrip } from '../../shared/format';
 import { t } from '../../shared/i18n';
 import type { StopDetail } from '../../shared/types';
 import { dirVar } from '../../map/busLayer';
+import { DelayChart, type ChartPoint } from './delayChart';
 import * as ctl from './controller';
 import * as playback from './playback';
 import {
@@ -338,13 +339,29 @@ const num = (n: number) => (n < 0 ? '−' : '') + (Number.isInteger(n) ? Math.ab
 function ForecastDelayCell({ s }: { s: StopDetail }) {
   const shown = shownForecast(s);
   if (!shown) return <span class="muted">–</span>;
-  const { f } = shown;
-  const mid = minutesLate(f.at, s.scheduled);
-  // the range's middle and half its width: 5 ± 2 min is the same range as 3 to 7 min late
-  const text = f.p10 && f.p90
-    ? `${num((minutesLate(f.p10, s.scheduled) + minutesLate(f.p90, s.scheduled)) / 2)} ± ${num((minutesLate(f.p90, s.scheduled) - minutesLate(f.p10, s.scheduled)) / 2)} min`
-    : `${num(mid)} min`;
-  return <span class="pill" style={{ background: delayVar(mid), color: textOnDelay(mid) }}>{text}</span>;
+  const mid = minutesLate(shown.f.at, s.scheduled);
+  return <span class="pill" style={{ background: delayVar(mid), color: textOnDelay(mid) }}>{plusMinus(shown.f, s.scheduled)}</span>;
+}
+
+/** the range's middle and half its width against the timetable: 5 ± 2 min is the same range as 3 to 7 min late */
+function plusMinus(f: { at: string; p10: string | null; p90: string | null }, scheduled: string): string {
+  if (!(f.p10 && f.p90)) return `${num(minutesLate(f.at, scheduled))} min`;
+  const lo = minutesLate(f.p10, scheduled), hi = minutesLate(f.p90, scheduled);
+  return `${num((lo + hi) / 2)} ± ${num((hi - lo) / 2)} min`;
+}
+
+/** The delay along the trip (see DelayChart): the measured delay and what was or is forecast for each stop. */
+function tripChart(stops: StopDetail[]): ChartPoint[] {
+  return stops.map(s => {
+    const shown = shownForecast(s);
+    const f = shown?.f;
+    const lo = f?.p10 ? minutesLate(f.p10, s.scheduled) : null;
+    const hi = f?.p90 ? minutesLate(f.p90, s.scheduled) : null;
+    const lines = [s.name];
+    if (s.delay_min != null) lines.push(`${t.live.colActual}: ${fmtDelay(s.delay_min)}`);
+    if (f) lines.push(`${t.common.forecastDelay}: ${plusMinus(f, s.scheduled)}${shown?.hit == null ? '' : shown.hit ? ' ✓' : ' ✗'}`);
+    return { name: s.name, actual: s.delay_min, fc: f ? minutesLate(f.at, s.scheduled) : null, lo, hi, tip: lines.join('\n') };
+  });
 }
 
 const STOP_COLS: Col<StopDetail>[] = [
@@ -379,6 +396,7 @@ function TripDetailView() {
         </div>
         <button class="close" title={t.live.close} onClick={ctl.clearSelection}>✕</button>
       </div>
+      <DelayChart points={tripChart(trip.stops)} legend={t.live.delayChartLegend} />
       <DataTable cols={STOP_COLS} rows={trip.stops} rowKey={s => String(s.seq)}
                  rowClass={s => (s.seq === lastMeasured ? 'cur' : s.actual ? '' : 'future')} />
     </>

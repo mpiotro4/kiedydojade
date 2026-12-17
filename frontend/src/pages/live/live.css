@@ -75,6 +75,13 @@
 .stale { color: var(--d3); font-weight: 600; }
 .panel-hint { padding: var(--s4); margin: 0; }
 
+.delay-chart { padding: 0 var(--s3) var(--s2); }
+.delay-chart svg { display: block; }
+.delay-chart-legend { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); font-size: var(--fs-xs); }
+.delay-chart-legend .swatch { display: inline-block; width: 14px; height: 0; vertical-align: middle; margin-right: 4px; }
+.delay-chart-legend .swatch.line { border-top: 2px solid var(--fg); }
+.delay-chart-legend .swatch.dash { border-top: 2px dashed var(--muted); }
+.delay-chart-legend .swatch.band { height: 8px; background: var(--soft); opacity: .3; }
 .detail-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s2); padding: var(--s3) var(--s3) var(--s2); }
 .detail-title { font-size: 15px; font-weight: 600; }
 .detail-sub { font-size: var(--fs-sm); margin-top: 2px; }
