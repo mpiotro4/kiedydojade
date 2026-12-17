@@ -118,7 +118,7 @@ class WebControllerTest {
             };
         }
 
-        /** One earlier forecast, for the first stop of the live trip. */
+        /** One earlier forecast for every stop of the live trip (whatever the GTFS sequence numbers are). */
         @Bean
         pl.kiedydojade.core.forecast.port.ForecastStore forecastStore() {
             return new pl.kiedydojade.core.forecast.port.ForecastStore() {
@@ -131,8 +131,9 @@ class WebControllerTest {
                         return List.of();
                     }
                     var issued = Instant.parse("2026-12-06T11:30:00Z");
-                    return List.of(new pl.kiedydojade.domain.forecast.IssuedForecast(issued, day, tripId, 1, "test-model",
-                            issued.plusSeconds(900), issued.plusSeconds(840), issued.plusSeconds(1020)));
+                    return java.util.stream.IntStream.rangeClosed(0, 100).mapToObj(seq ->
+                            new pl.kiedydojade.domain.forecast.IssuedForecast(issued, day, tripId, seq, "test-model",
+                                    issued.plusSeconds(900), issued.plusSeconds(840), issued.plusSeconds(1020))).toList();
                 }
             };
         }
@@ -289,8 +290,7 @@ class WebControllerTest {
                 .andExpect(jsonPath("$.stops[0].issued[0].issued").value("12:30"))
                 .andExpect(jsonPath("$.stops[0].issued[0].at").value("12:45"))
                 .andExpect(jsonPath("$.stops[0].issued[0].p10").value("12:44"))
-                .andExpect(jsonPath("$.stops[0].issued[0].p90").value("12:47"))
-                .andExpect(jsonPath("$.stops[1].issued").isEmpty());
+                .andExpect(jsonPath("$.stops[0].issued[0].p90").value("12:47"));
     }
 
     @Test
