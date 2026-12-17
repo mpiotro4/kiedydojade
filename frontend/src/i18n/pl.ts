@@ -28,7 +28,7 @@ export const pl = {
     forecastTitle: 'przewidywana godzina: autobus zachowuje bieżące opóźnienie',
     forecastDelay: 'Opóźn. (prognoza)',
     forecastHitTitle: 'przy minionych przystankach: ✓ gdy autobus zmieścił się w zakresie prognozy sprzed ok. 15 min, ✗ gdy nie',
-    forecastDelayTitle: 'prognozowane opóźnienie względem rozkładu (zakres w minutach)',
+    forecastDelayTitle: 'prognozowane opóźnienie względem rozkładu: środek zakresu ± połowa jego szerokości (80% przypadków), w minutach',
     forecastRangeTitle: 'przewidywany przedział przyjazdu: autobus mieści się w nim w ok. 80% przypadków',
     reason: 'Powód',
     warsawTime: 'czas Warszawy',

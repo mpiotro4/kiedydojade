@@ -23,7 +23,7 @@ export const en: Texts = {
     forecastTitle: 'predicted time: the bus keeps its current delay',
     forecastDelay: 'Delay (forecast)',
     forecastHitTitle: 'for passed stops: ✓ when the bus came within the range forecast about 15 min before, ✗ when not',
-    forecastDelayTitle: 'forecast delay against the timetable (range, minutes)',
+    forecastDelayTitle: 'forecast delay against the timetable: middle of the range ± half its width (80% of cases), in minutes',
     forecastRangeTitle: 'predicted arrival range: the bus arrives within it in about 80% of cases',
     reason: 'Reason',
     warsawTime: 'Warsaw time',

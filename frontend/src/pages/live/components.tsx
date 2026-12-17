@@ -327,19 +327,22 @@ const minutesLate = (time: string, scheduled: string) => {
   if (d > 720) d -= 1440;
   return d;
 };
-const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
+/** 5, 2.5, −1 (a real minus sign) */
+const num = (n: number) => (n < 0 ? '−' : '') + (Number.isInteger(n) ? Math.abs(n) : Math.abs(n).toFixed(1));
 
 /**
  * The forecast as a delay against the timetable: a pill in the delay's colour (of the forecast time itself) that says
- * how far from the timetable the range reaches, e.g. −1/+2 min.
+ * the middle of the range and half its width against the timetable, e.g. 5 ± 2 min.
  */
 function ForecastDelayCell({ s }: { s: StopDetail }) {
   const shown = shownForecast(s);
   if (!shown) return <span class="muted">–</span>;
   const { f } = shown;
   const mid = minutesLate(f.at, s.scheduled);
-  const text = f.p10 && f.p90 ? `${signed(minutesLate(f.p10, s.scheduled))}/${signed(minutesLate(f.p90, s.scheduled))} min`
-    : `${signed(mid)} min`;
+  // the range's middle and half its width: 5 ± 2 min is the same range as 3 to 7 min late
+  const text = f.p10 && f.p90
+    ? `${num((minutesLate(f.p10, s.scheduled) + minutesLate(f.p90, s.scheduled)) / 2)} ± ${num((minutesLate(f.p90, s.scheduled) - minutesLate(f.p10, s.scheduled)) / 2)} min`
+    : `${num(mid)} min`;
   return <span class="pill" style={{ background: delayVar(mid), color: textOnDelay(mid) }}>{text}</span>;
 }
 
