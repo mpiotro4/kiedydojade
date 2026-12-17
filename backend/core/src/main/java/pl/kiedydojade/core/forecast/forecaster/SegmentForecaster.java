@@ -26,7 +26,9 @@ import pl.kiedydojade.domain.timetable.TripSchedule;
  * is. A segment without enough history takes its time from the timetable. A bus ahead of the timetable waits at a
  * stop until the scheduled departure, and no stop it has not passed by {@code asOf} is forecast before {@code asOf}.
  *
- * <p>The range (p10 to p90) adds up the segments' spreads as if they were independent; it is not calibrated yet.
+ * <p>The range (p10 to p90) adds up the segments' spreads as if they were independent, which is too narrow: delays on
+ * neighbouring segments go together. So it is widened to at least the error the backtest measured for a forecast
+ * that far ahead ({@link ForecastSettings#errorBands()}), when those are configured.
  *
  * <p>Uses only what was known at {@code asOf}: history from the days before its day, live crossings up to it.
  */
@@ -113,7 +115,7 @@ public final class SegmentForecaster implements Forecaster {
         } else {
             // not on its way yet: it leaves the first stop on time, or now if that time is gone
             e = new Estimate(Math.max(now, seconds(stops.getFirst().scheduled())), 0, 0);
-            out.put(stops.getFirst().seq(), e.forecast());
+            out.put(stops.getFirst().seq(), widened(e, now).forecast());
             passed = 0;
         }
         for (int i = passed + 1; i < stops.size(); i++) {
@@ -124,9 +126,18 @@ public final class SegmentForecaster implements Forecaster {
             if (settings.holdEarly() && i < stops.size() - 1) {
                 e = e.atLeast(seconds(b.scheduled()));
             }
-            out.put(b.seq(), e.forecast());
+            out.put(b.seq(), widened(e, now).forecast());
         }
         return out;
+    }
+
+    /** The estimate with its range at least as wide as the backtest's error at this lead time (the running sum is left alone). */
+    private Estimate widened(Estimate e, double now) {
+        var band = settings.bandAt(Math.max(0, e.at() - now) / 60);
+        if (band == null) {
+            return e;
+        }
+        return new Estimate(e.at(), Math.max(e.below(), -band.lowMin() * 60), Math.max(e.above(), band.highMin() * 60));
     }
 
     /** The time to cross a -> b starting at {@code start} (epoch seconds), with its spread below and above. */

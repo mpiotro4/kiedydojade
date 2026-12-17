@@ -64,6 +64,10 @@ kiedy:
     live-age-tau-min: 10         # a live crossing's weight: exp(-age / this)
     horizon-tau-min: 15          # the live excess fades with how far ahead the segment is: exp(-minutes / this)
     hold-early: true             # a bus ahead of the timetable waits for its scheduled departure
+    # The range is at least as wide as the backtest measured (p10 and p90 of actual - forecast, minutes, by how far
+    # ahead the forecast is). The backtest prints this block ready to paste; empty = only the segments' own spread.
+    # range-bands:
+    #   - {lead-min: 5, low-min: -1.0, high-min: 1.5}
 
   # Limits that keep a burst of page requests from overloading the server (and from stopping the collection).
   web:
