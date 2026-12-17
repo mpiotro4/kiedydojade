@@ -26,6 +26,7 @@ export const pl = {
     scheduled: 'Rozkład',
     forecast: 'Prognoza',
     forecastTitle: 'przewidywana godzina: autobus zachowuje bieżące opóźnienie',
+    forecastRangeTitle: 'przewidywany przedział przyjazdu: autobus mieści się w nim w ok. 80% przypadków',
     reason: 'Powód',
     warsawTime: 'czas Warszawy',
     refreshedEvery: (s: number) => `odświeżane co ${s} s`,
