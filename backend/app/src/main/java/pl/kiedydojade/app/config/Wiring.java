@@ -24,6 +24,8 @@ import pl.kiedydojade.adapter.gtfs.GtfsTimetableSource;
 import pl.kiedydojade.core.forecast.forecaster.SegmentForecaster;
 import pl.kiedydojade.adapter.db.forecast.JdbcForecastStore;
 import pl.kiedydojade.adapter.db.forecast.JdbcSegmentHistory;
+import pl.kiedydojade.adapter.db.heatmap.JdbcSegmentHeat;
+import pl.kiedydojade.core.heatmap.port.SegmentHeatStore;
 import pl.kiedydojade.core.bus.port.FleetHistory;
 import pl.kiedydojade.core.forecast.port.ForecastStore;
 import pl.kiedydojade.core.forecast.port.Forecaster;
@@ -162,6 +164,11 @@ class Wiring {
     @Bean
     StoreStats storeStats(WebDatabase web) {
         return new JdbcStoreStats(web.jdbc());
+    }
+
+    @Bean
+    SegmentHeatStore segmentHeatStore(WebDatabase web) {
+        return new JdbcSegmentHeat(web.jdbc());
     }
 
     @Bean

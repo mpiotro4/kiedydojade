@@ -17,14 +17,14 @@ import pl.kiedydojade.core.config.KiedyProperties;
 
 /**
  * Caps the endpoints that query the database hard (playback, a chosen moment, a stored trip, the timetable, the
- * trip planner, the parking chart, agreement, diagnostics): at most {@code kiedy.web.heavy-requests} at once, more are answered 503
+ * trip planner, the parking chart, agreement, diagnostics, the heatmap): at most {@code kiedy.web.heavy-requests} at once, more are answered 503
  * at once instead of queueing for a connection; at most {@code heavy-requests-per-client} from one client address,
  * more are answered 429. Both with Retry-After. The cheap endpoints ({@code /api/live}, the pages) are not counted.
  */
 @Component
 public class HeavyRequestLimit extends OncePerRequestFilter {
     static final List<String> HEAVY = List.of("/api/frames", "/api/at", "/api/trip", "/api/schedule",
-            "/api/plan", "/api/parking/chart", "/api/agreement", "/api/diag");
+            "/api/plan", "/api/parking/chart", "/api/agreement", "/api/diag", "/api/segments/heat");
     static final String RETRY_AFTER_S = "3";
 
     private final Semaphore all;

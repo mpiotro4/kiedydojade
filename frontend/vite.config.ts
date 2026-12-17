@@ -8,6 +8,7 @@ const pages: Record<string, string> = {
   '/dev': 'index.html',
   '/rozklad': 'schedule.html',
   '/parkingi': 'parking.html',
+  '/heatmapa': 'heatmap.html',
   '/diagnostyka': 'diagnostics.html',
   '/agreement': 'agreement.html',
 };
