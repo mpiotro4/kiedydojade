@@ -55,6 +55,19 @@ export interface TripDetail {
   points: LatLon[]; stops: StopDetail[];
 }
 
+/** One stop of a vehicle's day: t = minutes since the service day's midnight; lo/hi/mid in minutes after the timetable */
+export interface DayStop {
+  seq: number; name: string; scheduled: string; actual: string; t: number; delay_min: number;
+  lo: number | null; hi: number | null; mid: number | null; hit: boolean | null;
+}
+
+export interface DayTrip { trip_id: string; line: string; direction: string; brigade: string; stops: DayStop[] }
+
+/** a vehicle's service day: its trips in the order it ran them */
+export interface VehicleDay { vehicle: string; date: string; trips: DayTrip[] }
+
+export interface DayVehicles { date: string; vehicles: { vehicle: string; lines: string[] }[] }
+
 export interface Route {
   line: string; direction_id: string; headsign: string; points: LatLon[];
   variants: LatLon[][];   // the direction's other shapes (short, extended, depot trips), most used first

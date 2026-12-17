@@ -1,0 +1,25 @@
+/* One bus through the day (/autobus). The chart takes the trip chart's look (live/DelayChart.css) and adds the trips. */
+.bus-page .controls { margin-bottom: var(--s2); }
+.bus-page .bus-lines { font-size: 13px; padding-bottom: 6px; }
+.bus-page .stats { margin-bottom: var(--s3); }
+.line-badge { display: inline-block; padding: 0 7px; border-radius: 5px; background: var(--fg); color: var(--bg); font-weight: 700; }
+
+.day-chart { position: relative; }
+.day-chart svg { display: block; overflow: visible; }
+.day-chart text { font-size: 10px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.day-chart .grid line { stroke: var(--row-line); }
+.day-chart .zero line { stroke: var(--soft); stroke-width: 1.2; }
+.day-chart .zero text { fill: var(--soft); font-weight: 600; }
+/* each trip on its own strip, a line where it starts and its line and direction on top */
+.day-chart .trip rect { fill: var(--link); opacity: .04; }
+.day-chart .trip.odd rect { opacity: .09; }
+.day-chart .trip.on rect { opacity: .2; }
+.day-chart .trip line { stroke: var(--soft); stroke-width: 1; stroke-dasharray: 2 3; opacity: .7; }
+.day-chart .trip text { fill: var(--soft); font-weight: 600; }
+.day-chart .trip.on text { fill: var(--fg); }
+.day-chart .band path, .day-chart .band rect { fill: var(--link); stroke: none; opacity: .18; }
+.day-chart .act { fill: none; stroke: var(--fg); stroke-width: 1.6; stroke-linejoin: round; }
+.day-chart circle { stroke: var(--bg); stroke-width: 1; }
+.day-chart circle.miss { stroke: var(--fg); stroke-width: 1.3; }
+.day-chart .cross { stroke: var(--muted); stroke-width: 1; pointer-events: none; }
+.delay-chart-legend .sw.trip { height: 9px; background: var(--link); opacity: .12; border-left: 1px dashed var(--soft); }

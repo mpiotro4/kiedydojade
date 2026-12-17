@@ -70,6 +70,16 @@ class ScheduleControllerTest {
         FleetHistory history() {
             return new FleetHistory() {
                 @Override
+                public List<pl.kiedydojade.domain.bus.VehiclePassage> vehicleDay(String vehicle, java.time.LocalDate day) {
+                    return List.of();
+                }
+
+                @Override
+                public List<VehicleLines> vehiclesOn(java.time.LocalDate day) {
+                    return List.of();
+                }
+
+                @Override
                 public List<FleetBus> recordedAt(Instant at) {
                     return List.of();
                 }

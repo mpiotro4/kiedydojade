@@ -24,6 +24,7 @@ import pl.kiedydojade.domain.timetable.Timetable;
 import pl.kiedydojade.domain.time.Times;
 import pl.kiedydojade.domain.timetable.Trip;
 import pl.kiedydojade.domain.timetable.TripSchedule;
+import pl.kiedydojade.domain.bus.VehiclePassage;
 import pl.kiedydojade.domain.bus.VehicleView;
 import pl.kiedydojade.core.bus.tracking.LiveTracking;
 import pl.kiedydojade.core.bus.tracking.LiveTracking.TripProgress;
@@ -182,6 +183,49 @@ final class Presenter {
     }
 
 
+
+    /**
+     * A vehicle's day as the day chart reads it: its passages grouped into the trips it ran, in the order it ran
+     * them. Each stop's {@code t} is minutes since the service day's local midnight (past 1440 after midnight); the
+     * forecast range is in minutes after the timetable, like the delay.
+     */
+    static WebJson.VehicleDay vehicleDay(String vehicle, java.time.LocalDate day, List<VehiclePassage> passages) {
+        Instant midnight = day.atStartOfDay(Times.LOCAL).toInstant();
+        List<WebJson.DayTrip> trips = new ArrayList<>();
+        List<WebJson.DayStop> stops = null;
+        String tripId = null;
+        for (VehiclePassage p : passages) {
+            if (!p.tripId().equals(tripId)) {
+                tripId = p.tripId();
+                stops = new ArrayList<>();
+                trips.add(new WebJson.DayTrip(p.tripId(), p.line(), p.headsign(), p.brigade(), stops));
+            }
+            stops.add(new WebJson.DayStop(p.seq(), p.stopName(), Times.hm(p.scheduled()), Times.hms(p.actual()),
+                    Precision.TENTH.round(Times.minutes(midnight, p.actual())), Precision.TENTH.round(p.delayMin()),
+                    late(p.scheduled(), p.p10()), late(p.scheduled(), p.p90()), late(p.scheduled(), p.predicted()),
+                    hit(p)));
+        }
+        return new WebJson.VehicleDay(vehicle, day.toString(), trips);
+    }
+
+    private static Double late(Instant scheduled, Instant t) {
+        return t == null ? null : Precision.TENTH.round(Times.minutes(scheduled, t));
+    }
+
+    /** Whether the bus came within the forecast range, to the minute as the trip panel judges it; null without a range. */
+    private static Boolean hit(VehiclePassage p) {
+        if (p.p10() == null || p.p90() == null) {
+            return null;
+        }
+        var m = java.time.temporal.ChronoUnit.MINUTES;
+        Instant came = p.actual().truncatedTo(m);
+        return !came.isBefore(p.p10().truncatedTo(m)) && !came.isAfter(p.p90().truncatedTo(m));
+    }
+
+    static WebJson.DayVehicles dayVehicles(java.time.LocalDate day, List<pl.kiedydojade.core.bus.port.FleetHistory.VehicleLines> vehicles) {
+        return new WebJson.DayVehicles(day.toString(), vehicles.stream()
+                .map(v -> new WebJson.DayVehicle(v.vehicle(), v.lines())).toList());
+    }
 
     private static String zfill(String s, int width) {
         return s.length() >= width ? s : "0".repeat(width - s.length()) + s;

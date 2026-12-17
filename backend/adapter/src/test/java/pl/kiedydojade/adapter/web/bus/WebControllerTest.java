@@ -86,6 +86,29 @@ class WebControllerTest {
         @Bean
         FleetHistory history() {
             return new FleetHistory() {
+                /** 1710 on 2026-12-06: two stops of t1 (the second with a forecast it missed), then one of t2. */
+                @Override
+                public List<pl.kiedydojade.domain.bus.VehiclePassage> vehicleDay(String vehicle, java.time.LocalDate day) {
+                    if (!vehicle.equals("1710") || !day.equals(java.time.LocalDate.of(2026, 12, 6))) {
+                        return List.of();
+                    }
+                    var d = day;
+                    Instant a = Instant.parse("2026-12-06T11:00:00Z"), b = Instant.parse("2026-12-06T11:10:00Z"),
+                            c = Instant.parse("2026-12-06T12:00:00Z");
+                    return List.of(
+                            new pl.kiedydojade.domain.bus.VehiclePassage(d, "t1", "134", "Olesin", "004", 1, "A 01", a,
+                                    a.plusSeconds(60), 1, null, null, null),
+                            new pl.kiedydojade.domain.bus.VehiclePassage(d, "t1", "134", "Olesin", "004", 2, "B 01", b,
+                                    b.plusSeconds(480), 8, b.plusSeconds(300), b.plusSeconds(180), b.plusSeconds(420)),
+                            new pl.kiedydojade.domain.bus.VehiclePassage(d, "t2", "134", "Żerań FSO", "004", 1, "C 01", c,
+                                    c.plusSeconds(120), 2, c.plusSeconds(120), c.plusSeconds(60), c.plusSeconds(240)));
+                }
+
+                @Override
+                public List<VehicleLines> vehiclesOn(java.time.LocalDate day) {
+                    return List.of(new VehicleLines("1710", List.of("134")));
+                }
+
                 private FleetBus bus(Instant at, String vehicle, Double delay) {
                     return new FleetBus("134", "004", vehicle, 52.3, 21.0, at, "t1", "Olesin", "0", "confirmed", delay,
                             "Żerań FSO 03", delay == null ? null : at.minusSeconds(60), delay == null ? null : at);
@@ -311,4 +334,39 @@ class WebControllerTest {
         }
     }
 
+
+    @Test
+    void aVehiclesDayGroupsItsPassagesIntoTripsOnOneTimeAxis() throws Exception {
+        mvc.perform(get("/api/vehicle/1710/day").param("date", "2026-12-06")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.vehicle").value("1710"))
+                .andExpect(jsonPath("$.date").value("2026-12-06"))
+                .andExpect(jsonPath("$.trips.length()").value(2))
+                .andExpect(jsonPath("$.trips[0].trip_id").value("t1"))
+                .andExpect(jsonPath("$.trips[0].direction").value("Olesin"))
+                .andExpect(jsonPath("$.trips[0].stops.length()").value(2))
+                .andExpect(jsonPath("$.trips[0].stops[0].t").value(721.0))          // 12:01 in Warsaw
+                .andExpect(jsonPath("$.trips[0].stops[0].actual").value("12:01:00"))
+                .andExpect(jsonPath("$.trips[0].stops[0].lo").doesNotExist())
+                .andExpect(jsonPath("$.trips[0].stops[1].delay_min").value(8.0))
+                .andExpect(jsonPath("$.trips[0].stops[1].lo").value(3.0))
+                .andExpect(jsonPath("$.trips[0].stops[1].hi").value(7.0))
+                .andExpect(jsonPath("$.trips[0].stops[1].mid").value(5.0))
+                .andExpect(jsonPath("$.trips[0].stops[1].hit").value(false))
+                .andExpect(jsonPath("$.trips[1].stops[0].hit").value(true));
+    }
+
+    @Test
+    void aVehicleThatDidNotRunHasNoTrips() throws Exception {
+        mvc.perform(get("/api/vehicle/1710/day").param("date", "2026-12-05")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.trips").isEmpty());
+        mvc.perform(get("/api/vehicle/1710/day").param("date", "6 grudnia")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void theVehiclesOfADayAreListedWithTheirLines() throws Exception {
+        mvc.perform(get("/api/vehicles")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.date").value("2026-12-06"))    // today by the fixed clock
+                .andExpect(jsonPath("$.vehicles[0].vehicle").value("1710"))
+                .andExpect(jsonPath("$.vehicles[0].lines[0]").value("134"));
+    }
 }

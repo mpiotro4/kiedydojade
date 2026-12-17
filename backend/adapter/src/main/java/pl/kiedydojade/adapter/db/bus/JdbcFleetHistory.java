@@ -15,6 +15,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import pl.kiedydojade.adapter.db.ShapeCodec;
 import pl.kiedydojade.domain.bus.FleetBus;
+import pl.kiedydojade.domain.bus.VehiclePassage;
 import pl.kiedydojade.domain.geo.Polyline;
 import pl.kiedydojade.domain.time.Times;
 import pl.kiedydojade.domain.timetable.TripSchedule;
@@ -211,6 +212,47 @@ public final class JdbcFleetHistory implements FleetHistory {
         List<double[]> line = shape == null ? List.of() : shape.latLons();
         return Optional.of(new TripSchedule(tripId, first.line(), first.headsign(), first.directionId(),
                 first.brigade(), rows.stream().map(Row::stop).toList(), line));
+    }
+
+    /**
+     * The vehicle's passages of the day with each trip's line and headsign, and per stop the kept forecast issued
+     * closest to 15 minutes before the bus came (what the trip panel compares the bus with).
+     */
+    @Override
+    public List<VehiclePassage> vehicleDay(String vehicle, LocalDate day) {
+        return sql.sql("""
+                SELECT sp.service_date, sp.trip_id, sp.line, sp.brigade, sp.seq, sp.scheduled, sp.actual, sp.delay_min,
+                       coalesce(t.headsign, '') AS headsign, coalesce(st.stop_name, sp.stop_id) AS stop_name,
+                       f.predicted, f.p10, f.p90
+                FROM stop_passages sp
+                LEFT JOIN timetable_trips t ON t.service_date = sp.service_date AND t.trip_id = sp.trip_id
+                LEFT JOIN timetable_stop_times st
+                       ON st.service_date = sp.service_date AND st.trip_id = sp.trip_id AND st.seq = sp.seq
+                LEFT JOIN LATERAL (SELECT predicted, p10, p90 FROM forecasts x
+                                   WHERE x.service_date = sp.service_date AND x.trip_id = sp.trip_id AND x.seq = sp.seq
+                                   ORDER BY abs(extract(epoch FROM (sp.actual - interval '15 minutes' - x.issued_at)))
+                                   LIMIT 1) f ON true
+                WHERE sp.vehicle = :vehicle AND sp.service_date = :day
+                ORDER BY sp.actual, sp.seq""")
+                .param("vehicle", vehicle).param("day", day)
+                .query((rs, n) -> new VehiclePassage(rs.getObject("service_date", LocalDate.class),
+                        rs.getString("trip_id"), rs.getString("line"), rs.getString("headsign"), rs.getString("brigade"),
+                        rs.getInt("seq"), rs.getString("stop_name"), rs.getTimestamp("scheduled").toInstant(),
+                        rs.getTimestamp("actual").toInstant(), rs.getDouble("delay_min"),
+                        instant(rs.getTimestamp("predicted")), instant(rs.getTimestamp("p10")),
+                        instant(rs.getTimestamp("p90"))))
+                .list();
+    }
+
+    @Override
+    public List<VehicleLines> vehiclesOn(LocalDate day) {
+        return sql.sql("""
+                SELECT vehicle, array_to_string(array_agg(DISTINCT line ORDER BY line), ',') AS lines
+                FROM stop_passages WHERE service_date = :day
+                GROUP BY vehicle ORDER BY length(vehicle), vehicle""")
+                .param("day", day)
+                .query((rs, n) -> new VehicleLines(rs.getString("vehicle"), List.of(rs.getString("lines").split(","))))
+                .list();
     }
 
     /** The stored shapes with these ids; one that is missing or unreadable is simply left out (callers draw straight lines). */

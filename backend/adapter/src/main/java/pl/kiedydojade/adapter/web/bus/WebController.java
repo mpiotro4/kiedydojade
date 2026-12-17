@@ -43,6 +43,12 @@ class WebController {
         return Pages.html("index.html");
     }
 
+    /** One bus's delay over its whole day, across its trips. */
+    @GetMapping("/autobus")
+    ResponseEntity<Resource> busPage() {
+        return Pages.html("bus.html");
+    }
+
     @GetMapping("/agreement")
     ResponseEntity<Resource> agreementPage() {
         return Pages.html("agreement.html");
@@ -92,6 +98,18 @@ class WebController {
     WebJson.VehicleDetail vehicle(@PathVariable String vehicle, @RequestHeader(name = HttpHeaders.ACCEPT_LANGUAGE, required = false) String acceptLanguage) {
         return fleet.vehicle(vehicle, Language.fromHeader(acceptLanguage))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "vehicle not matched to a trip"));
+    }
+
+    /** Every trip the vehicle ran on a service day ({@code date}: YYYY-MM-DD, by default today), stop by stop. */
+    @GetMapping("/api/vehicle/{vehicle}/day")
+    WebJson.VehicleDay vehicleDay(@PathVariable String vehicle, @RequestParam(required = false) String date) {
+        return fleet.vehicleDay(vehicle, Params.blank(date) ? null : Params.date(date));
+    }
+
+    /** The vehicles measured on a service day, with their lines, for the day chart's picker. */
+    @GetMapping("/api/vehicles")
+    WebJson.DayVehicles vehicles(@RequestParam(required = false) String date) {
+        return fleet.vehiclesOn(Params.blank(date) ? null : Params.date(date));
     }
 
     /** A stored trip's stops with the passages measured up to {@code time}, for the time selector. */
