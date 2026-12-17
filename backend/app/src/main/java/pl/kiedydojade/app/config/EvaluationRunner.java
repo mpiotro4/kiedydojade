@@ -5,21 +5,16 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import pl.kiedydojade.core.forecast.ForecastEvaluation;
 import pl.kiedydojade.core.forecast.PreloadedSegmentHistory;
-import pl.kiedydojade.core.forecast.forecaster.NaiveForecaster;
-import pl.kiedydojade.core.forecast.forecaster.SegmentForecaster;
-import pl.kiedydojade.core.forecast.forecaster.TimetableForecaster;
+import pl.kiedydojade.core.forecast.port.Forecaster;
 import pl.kiedydojade.core.forecast.port.MeasuredTrips;
 import pl.kiedydojade.core.forecast.port.SegmentHistory;
 import pl.kiedydojade.domain.forecast.ForecastSettings;
-import pl.kiedydojade.domain.forecast.SegmentStats;
-import pl.kiedydojade.domain.forecast.SegmentTraversal;
 import pl.kiedydojade.domain.time.Times;
 
 /** Goes through the requested days, judges the segment model against the timetable and the naive forecast, logs the report. */
@@ -28,15 +23,23 @@ final class EvaluationRunner implements ApplicationRunner {
 
     private final MeasuredTrips trips;
     private final SegmentHistory history;
+    private final SwitchingHistory preloaded;
+    private final List<Forecaster> models;
     private final ForecastSettings settings;
     private final LocalDate from, to;
     private final List<String> lines;
     private List<ForecastEvaluation.Row> rows = List.of();
 
-    EvaluationRunner(MeasuredTrips trips, SegmentHistory history, ForecastSettings settings, LocalDate from,
-                     LocalDate to, List<String> lines) {
+    /**
+     * {@code models}: the forecasters to judge, in the order of the report. {@code preloaded}: the history the segment
+     * model among them reads, which this runner points at each day's crossings, read once from {@code history}.
+     */
+    EvaluationRunner(MeasuredTrips trips, SegmentHistory history, SwitchingHistory preloaded, List<Forecaster> models,
+                     ForecastSettings settings, LocalDate from, LocalDate to, List<String> lines) {
         this.trips = trips;
         this.history = history;
+        this.preloaded = preloaded;
+        this.models = List.copyOf(models);
         this.settings = settings;
         this.from = from;
         this.to = to;
@@ -49,17 +52,12 @@ final class EvaluationRunner implements ApplicationRunner {
             throw new IllegalArgumentException("kiedy.evaluate.to is before kiedy.evaluate.from");
         }
         log.info("Forecast backtest {} .. {}, lines: {}, settings: {}", from, to, lines.isEmpty() ? "all" : lines, settings);
-        // one forecaster for the run (it caches typical times per day); each day's crossings are read once, up front
-        var timetable = new TimetableForecaster();
-        var keepDelay = new NaiveForecaster();   // the same naive model the planner shows
-        var preload = new SwitchingHistory();
-        var segments = new SegmentForecaster(preload, settings);
-        var eval = new ForecastEvaluation(List.of(timetable, keepDelay, segments));
+        var eval = new ForecastEvaluation(models);
         int total = 0;
         for (LocalDate d = from; !d.isAfter(to); d = d.plusDays(1)) {
             Instant start = d.atStartOfDay(Times.LOCAL).toInstant().minus(Duration.ofHours(2));
             Instant end = d.plusDays(1).atStartOfDay(Times.LOCAL).toInstant().plus(Duration.ofHours(4));
-            preload.use(new PreloadedSegmentHistory(history, start, end));
+            preloaded.use(new PreloadedSegmentHistory(history, start, end));   // each day's crossings read once, up front
             var dayTrips = trips.ofDay(d).stream().filter(t -> lines.isEmpty() || lines.contains(t.line())).toList();
             dayTrips.forEach(eval::add);
             total += dayTrips.size();
@@ -86,29 +84,5 @@ final class EvaluationRunner implements ApplicationRunner {
                     Double.isNaN(r.meanWidthMin()) ? "      -" : String.format(Locale.ROOT, "%7.1f", r.meanWidthMin())));
         }
         return sb.toString();
-    }
-
-    /** Lets one forecaster (and its per-day cache of typical times) read each day's preloaded crossings in turn. */
-    private static final class SwitchingHistory implements SegmentHistory {
-        private SegmentHistory current;
-
-        void use(SegmentHistory h) {
-            current = h;
-        }
-
-        @Override
-        public List<SegmentStats> typicalTimes(LocalDate a, LocalDate b) {
-            return current.typicalTimes(a, b);
-        }
-
-        @Override
-        public List<SegmentTraversal> crossings(Instant a, Instant b) {
-            return current.crossings(a, b);
-        }
-
-        @Override
-        public Optional<String> dayType(LocalDate day) {
-            return current.dayType(day);
-        }
     }
 }

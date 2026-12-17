@@ -9,6 +9,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import pl.kiedydojade.core.forecast.forecaster.NaiveForecaster;
+import pl.kiedydojade.core.forecast.forecaster.SegmentForecaster;
+import pl.kiedydojade.core.forecast.forecaster.TimetableForecaster;
+import pl.kiedydojade.core.forecast.port.MeasuredTrips;
 import pl.kiedydojade.core.forecast.port.SegmentHistory;
 import pl.kiedydojade.domain.forecast.ForecastSettings;
 import pl.kiedydojade.domain.forecast.SegmentStats;
@@ -47,13 +51,22 @@ class EvaluationRunnerTest {
         }
     };
 
+    /** The runner as the configuration wires it: the three models, the segment one reading the switching history. */
+    static EvaluationRunner runner(MeasuredTrips trips, LocalDate from, LocalDate to, List<String> lines) {
+        var preloaded = new SwitchingHistory();
+        return new EvaluationRunner(trips, EMPTY, preloaded,
+                List.of(new TimetableForecaster(), new NaiveForecaster(),
+                        new SegmentForecaster(preloaded, ForecastSettings.DEFAULTS)),
+                ForecastSettings.DEFAULTS, from, to, lines);
+    }
+
     @Test
     void judgesTheThreeModelsOnTheChosenLines() {
         List<LocalDate> asked = new ArrayList<>();
-        var runner = new EvaluationRunner(day -> {
+        var runner = runner(day -> {
             asked.add(day);
             return List.of(trip("t1", "134"), trip("t2", "326"));
-        }, EMPTY, ForecastSettings.DEFAULTS, DAY, DAY.plusDays(1), List.of("134"));
+        }, DAY, DAY.plusDays(1), List.of("134"));
         runner.run(null);
         assertThat(asked).containsExactly(DAY, DAY.plusDays(1));
         var rows = runner.rows();
@@ -64,8 +77,7 @@ class EvaluationRunnerTest {
 
     @Test
     void refusesABackwardsPeriod() {
-        var runner = new EvaluationRunner(day -> List.of(), EMPTY, ForecastSettings.DEFAULTS, DAY, DAY.minusDays(1),
-                List.of());
+        var runner = runner(day -> List.of(), DAY, DAY.minusDays(1), List.of());
         assertThatThrownBy(() -> runner.run(null)).isInstanceOf(IllegalArgumentException.class);
     }
 }
