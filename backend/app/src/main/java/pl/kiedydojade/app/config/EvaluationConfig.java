@@ -15,6 +15,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import pl.kiedydojade.adapter.db.forecast.JdbcMeasuredTrips;
 import pl.kiedydojade.adapter.db.forecast.JdbcSegmentHistory;
 import pl.kiedydojade.core.config.KiedyProperties;
+import pl.kiedydojade.core.forecast.forecaster.NaiveForecaster;
+import pl.kiedydojade.core.forecast.forecaster.SegmentForecaster;
+import pl.kiedydojade.core.forecast.forecaster.TimetableForecaster;
 
 /**
  * The one-off backtest of the forecast: {@code java -jar app.jar --kiedy.evaluate.from=2026-12-08 --kiedy.evaluate.to=2026-12-14}.
@@ -41,14 +44,38 @@ public class EvaluationConfig {
         return Arrays.stream(args).anyMatch(a -> a.startsWith("--kiedy.evaluate.from="));
     }
 
+    /** The history the segment model reads; the runner points it at each day's preloaded crossings. */
     @Bean
-    EvaluationRunner evaluationRunner(KiedyProperties p, JdbcTemplate jdbc, Environment env) {
+    SwitchingHistory switchingHistory() {
+        return new SwitchingHistory();
+    }
+
+    @Bean
+    TimetableForecaster timetableForecaster() {
+        return new TimetableForecaster();
+    }
+
+    /** The same naive model the planner shows. */
+    @Bean
+    NaiveForecaster naiveForecaster() {
+        return new NaiveForecaster();
+    }
+
+    /** One for the whole run: it caches the typical times per day. */
+    @Bean
+    SegmentForecaster segmentForecaster(SwitchingHistory history, KiedyProperties p) {
+        return new SegmentForecaster(history, p.forecastSettings());
+    }
+
+    @Bean
+    EvaluationRunner evaluationRunner(KiedyProperties p, JdbcTemplate jdbc, Environment env, SwitchingHistory preloaded,
+                                      TimetableForecaster timetable, NaiveForecaster naive, SegmentForecaster segments) {
         LocalDate from = LocalDate.parse(env.getRequiredProperty("kiedy.evaluate.from"));
         LocalDate to = env.containsProperty("kiedy.evaluate.to")
                 ? LocalDate.parse(env.getRequiredProperty("kiedy.evaluate.to")) : from;
         String lines = env.getProperty("kiedy.evaluate.lines", "");
         List<String> only = lines.isBlank() ? List.of() : Arrays.stream(lines.split(",")).map(String::trim).toList();
-        return new EvaluationRunner(new JdbcMeasuredTrips(jdbc), new JdbcSegmentHistory(jdbc), p.forecastSettings(),
-                from, to, only);
+        return new EvaluationRunner(new JdbcMeasuredTrips(jdbc), new JdbcSegmentHistory(jdbc), preloaded,
+                List.of(timetable, naive, segments), p.forecastSettings(), from, to, only);
     }
 }

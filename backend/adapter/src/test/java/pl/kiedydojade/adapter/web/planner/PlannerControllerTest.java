@@ -20,7 +20,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 import pl.kiedydojade.core.config.KiedyProperties;
-import pl.kiedydojade.core.forecast.NaiveForecaster;
+import pl.kiedydojade.core.forecast.forecaster.NaiveForecaster;
 import pl.kiedydojade.domain.bus.FleetBus;
 import pl.kiedydojade.domain.forecast.Forecast;
 import pl.kiedydojade.domain.timetable.Ride;

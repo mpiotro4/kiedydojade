@@ -14,7 +14,7 @@ import pl.kiedydojade.domain.timetable.TripSchedule;
 
 /**
  * The backtest (PLAN.md, stage 3, "Ewaluacja"): forecasts made for moments in the past, judged against what then
- * happened. For every measured stop of a trip and every horizon h, the models are asked at (actual time - h) about
+ * happened. The models are {@link Forecaster}s (see {@code core.forecast.forecaster}). For every measured stop of a trip and every horizon h, the models are asked at (actual time - h) about
  * that stop, given only the passages measured by then, and the answer is compared with the actual time.
  *
  * <p>Metrics per model, line and horizon: mean absolute error, mean error (positive: forecast too late), share
@@ -30,9 +30,11 @@ public final class ForecastEvaluation {
 
     /**
      * One row of the report. {@code coverage} and {@code meanWidthMin} are NaN for a model without a range.
+     * {@code lowMin} and {@code highMin} are the 10th and 90th percentile of (actual - forecast), in minutes.
      */
     public record Row(String model, String line, int horizonMin, int n, double maeMin, double biasMin,
-                      double within2, double tooEarly, double tooLate, double coverage, double meanWidthMin) {}
+                      double within2, double tooEarly, double tooLate, double coverage, double meanWidthMin,
+                      double lowMin, double highMin) {}
 
     private final List<Forecaster> models;
     private final List<Integer> horizons;
@@ -92,47 +94,6 @@ public final class ForecastEvaluation {
         return new TripSchedule(t.tripId(), t.line(), t.headsign(), t.directionId(), t.brigade(), stops, t.shape());
     }
 
-    /** The timetable alone, as the reference every model has to beat. */
-    public static Forecaster timetable() {
-        return new Forecaster() {
-            @Override
-            public String version() {
-                return "timetable";
-            }
-
-            @Override
-            public Optional<Forecast> forecast(TripSchedule trip, int stopSeq, Instant asOf) {
-                return stop(trip, stopSeq).map(s -> new Forecast(s.scheduled(), null, null, version()));
-            }
-        };
-    }
-
-    /** The naive forecast: the delay at the last stop passed stays to the end (none passed: the timetable). */
-    public static Forecaster keepDelay() {
-        return new Forecaster() {
-            @Override
-            public String version() {
-                return "keep-delay";
-            }
-
-            @Override
-            public Optional<Forecast> forecast(TripSchedule trip, int stopSeq, Instant asOf) {
-                Duration delay = Duration.ZERO;
-                for (TripSchedule.Stop s : trip.stops()) {
-                    if (s.actual() != null && !s.actual().isAfter(asOf)) {
-                        delay = Duration.between(s.scheduled(), s.actual());
-                    }
-                }
-                Duration d = delay;
-                return stop(trip, stopSeq).map(s -> new Forecast(s.scheduled().plus(d), null, null, version()));
-            }
-        };
-    }
-
-    private static Optional<TripSchedule.Stop> stop(TripSchedule trip, int seq) {
-        return trip.stops().stream().filter(s -> s.seq() == seq).findFirst();
-    }
-
     private void merge(String model, String line, int h, Acc a) {
         acc.computeIfAbsent(model + '|' + line + '|' + h, k -> new Acc()).merge(a);
     }
@@ -144,9 +105,11 @@ public final class ForecastEvaluation {
     private static final class Acc {
         int n, early, late, hit, rangeN, covered;
         double sumAbs, sum, widthSum;
+        final List<Double> errors = new ArrayList<>();   // forecast - actual
 
         void add(double err, Forecast f, Instant actual) {
             n++;
+            errors.add(err);
             sumAbs += Math.abs(err);
             sum += err;
             if (Math.abs(err) <= HIT_MIN) {
@@ -175,12 +138,21 @@ public final class ForecastEvaluation {
             sumAbs += o.sumAbs;
             sum += o.sum;
             widthSum += o.widthSum;
+            errors.addAll(o.errors);
+        }
+
+        /** The q-th quantile of (actual - forecast), interpolated between neighbours. */
+        double quantile(double q) {
+            double[] v = errors.stream().mapToDouble(x -> -x).sorted().toArray();
+            double pos = q * (v.length - 1);
+            int i = (int) Math.floor(pos);
+            return i + 1 < v.length ? v[i] + (pos - i) * (v[i + 1] - v[i]) : v[i];
         }
 
         Row row(String model, String line, int h) {
             return new Row(model, line, h, n, sumAbs / n, sum / n, (double) hit / n, (double) early / n,
                     (double) late / n, rangeN == 0 ? Double.NaN : (double) covered / rangeN,
-                    rangeN == 0 ? Double.NaN : widthSum / rangeN);
+                    rangeN == 0 ? Double.NaN : widthSum / rangeN, quantile(0.1), quantile(0.9));
         }
     }
 }

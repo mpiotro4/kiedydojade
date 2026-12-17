@@ -12,10 +12,10 @@ import pl.kiedydojade.domain.forecast.SegmentStats;
 import pl.kiedydojade.domain.time.Times;
 
 /**
- * Typical crossing times of the segments, looked up at the finest level of detail that has enough crossings:
+ * Typical crossing times of the segments (the history the segment model reads), looked up at the finest level of detail that has enough crossings:
  * day group and half hour, then half hour of any day, then day group at any hour, then the segment overall.
  */
-final class SegmentBaseline {
+public final class SegmentBaseline {
     static final String WEEKDAY = "weekday";
     static final String SATURDAY = "saturday";
     static final String SUNDAY = "sunday";
@@ -23,14 +23,14 @@ final class SegmentBaseline {
     private final Map<String, SegmentStats> byKey = new HashMap<>();
     private final int minCrossings;
 
-    SegmentBaseline(List<SegmentStats> rows, int minCrossings) {
+    public SegmentBaseline(List<SegmentStats> rows, int minCrossings) {
         this.minCrossings = minCrossings;
         for (var r : rows) {
             byKey.put(key(r.fromStop(), r.toStop(), r.dayGroup(), r.slot()), r);
         }
     }
 
-    Optional<SegmentStats> lookup(String from, String to, String dayGroup, Instant at) {
+    public Optional<SegmentStats> lookup(String from, String to, String dayGroup, Instant at) {
         Integer slot = slot(at);
         for (var k : List.of(key(from, to, dayGroup, slot), key(from, to, null, slot), key(from, to, dayGroup, null),
                 key(from, to, null, null))) {
@@ -42,18 +42,18 @@ final class SegmentBaseline {
         return Optional.empty();
     }
 
-    boolean isEmpty() {
+    public boolean isEmpty() {
         return byKey.isEmpty();
     }
 
     /** The half hour of the local day, 0 to 47. */
-    static int slot(Instant at) {
+    public static int slot(Instant at) {
         ZonedDateTime local = Times.local(at);
         return local.getHour() * 2 + local.getMinute() / 30;
     }
 
     /** The feed's kind of day as a day group; without it (timetable not stored), the day of the week decides. */
-    static String dayGroup(Optional<String> dayType, LocalDate day) {
+    public static String dayGroup(Optional<String> dayType, LocalDate day) {
         if (dayType.isPresent() && !dayType.get().isEmpty()) {
             return switch (dayType.get()) {
                 case "SbS" -> SATURDAY;

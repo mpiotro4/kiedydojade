@@ -24,7 +24,7 @@ import pl.kiedydojade.domain.enums.TimeFormat;
 import pl.kiedydojade.domain.time.Times;
 import pl.kiedydojade.domain.timetable.TripSchedule;
 import pl.kiedydojade.core.bus.port.FleetHistory;
-import pl.kiedydojade.core.forecast.NaiveForecaster;
+import pl.kiedydojade.core.forecast.forecaster.NaiveForecaster;
 import pl.kiedydojade.core.forecast.port.Forecaster;
 import pl.kiedydojade.core.planner.port.RideSearch;
 import pl.kiedydojade.core.timetable.port.TimetableView;
