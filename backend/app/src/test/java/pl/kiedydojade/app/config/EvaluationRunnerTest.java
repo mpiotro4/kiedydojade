@@ -9,6 +9,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import pl.kiedydojade.core.forecast.forecaster.NaiveForecaster;
+import pl.kiedydojade.core.forecast.forecaster.SegmentForecaster;
+import pl.kiedydojade.core.forecast.forecaster.TimetableForecaster;
+import pl.kiedydojade.core.forecast.port.MeasuredTrips;
 import pl.kiedydojade.core.forecast.port.SegmentHistory;
 import pl.kiedydojade.domain.forecast.ForecastSettings;
 import pl.kiedydojade.domain.forecast.SegmentStats;
@@ -25,7 +29,7 @@ class EvaluationRunnerTest {
         int[] actual = {2, 8, 20};
         for (int i = 0; i < 3; i++) {
             stops.add(new TripSchedule.Stop(i + 1, "s" + i, "S" + i, false, 52, 21, T0.plusSeconds(60L * sched[i]),
-                    T0.plusSeconds(60L * actual[i]), "dwell", null));
+                    T0.plusSeconds(60L * actual[i]), "dwell", (double) (actual[i] - sched[i])));   // the naive model needs the delay
         }
         return new TripSchedule(id, line, "X", "0", "1", stops);
     }
@@ -47,25 +51,33 @@ class EvaluationRunnerTest {
         }
     };
 
+    /** The runner as the configuration wires it: the three models, the segment one reading the switching history. */
+    static EvaluationRunner runner(MeasuredTrips trips, LocalDate from, LocalDate to, List<String> lines) {
+        var preloaded = new SwitchingHistory();
+        return new EvaluationRunner(trips, EMPTY, preloaded,
+                List.of(new TimetableForecaster(), new NaiveForecaster(),
+                        new SegmentForecaster(preloaded, ForecastSettings.DEFAULTS)),
+                ForecastSettings.DEFAULTS, from, to, lines);
+    }
+
     @Test
     void judgesTheThreeModelsOnTheChosenLines() {
         List<LocalDate> asked = new ArrayList<>();
-        var runner = new EvaluationRunner(day -> {
+        var runner = runner(day -> {
             asked.add(day);
             return List.of(trip("t1", "134"), trip("t2", "326"));
-        }, EMPTY, ForecastSettings.DEFAULTS, DAY, DAY.plusDays(1), List.of("134"));
+        }, DAY, DAY.plusDays(1), List.of("134"));
         runner.run(null);
         assertThat(asked).containsExactly(DAY, DAY.plusDays(1));
         var rows = runner.rows();
-        assertThat(rows).extracting(r -> r.model()).contains("timetable", "keep-delay", "segments-v1");
+        assertThat(rows).extracting(r -> r.model()).contains("timetable", "naive-keep-delay-v1", "segments-v1");
         assertThat(rows).extracting(r -> r.line()).containsOnly("*", "134");
         assertThat(EvaluationRunner.table(rows)).contains("keep-delay").contains("p10-p90");
     }
 
     @Test
     void refusesABackwardsPeriod() {
-        var runner = new EvaluationRunner(day -> List.of(), EMPTY, ForecastSettings.DEFAULTS, DAY, DAY.minusDays(1),
-                List.of());
+        var runner = runner(day -> List.of(), DAY, DAY.minusDays(1), List.of());
         assertThatThrownBy(() -> runner.run(null)).isInstanceOf(IllegalArgumentException.class);
     }
 }

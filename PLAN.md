@@ -11,7 +11,7 @@ Legenda: ✅ zrobione · 🟡 zrobione częściowo lub niezweryfikowane · ⬜ d
 | Etap 1: opóźnienia na żywo (linia 134) | ✅ czeka na akceptację | druga linia: wpis w `application.yml` |
 | Refaktoryzacja | 🟡 kroki 1 i 2 ✅, krok 3 (opcjonalny) ⬜ | |
 | Etap 2: zbieranie i przechowywanie danych | 🟡 w trakcie | patrz lista przy etapie 2; brakuje raportu pokrycia i retencji `positions` (rozkład zapisywany także 14 dni w przód) |
-| Etap 3: prognoza A → B | 🟡 model odcinków `SegmentForecaster` (historia + poprawka na żywo) wpięty w miejsce `NoForecaster`; brak oceny (backtest), zapisu do `forecasts` i widoku A → B | wymaga danych z etapu 2 (min. 3 tygodnie); patrz „Model odcinków" w etapie 3 |
+| Etap 3: prognoza A → B | 🟡 model odcinków `SegmentForecaster` (historia + poprawka na żywo) wpięty w `Wiring.forecaster()`; brak oceny (backtest), zapisu do `forecasts` i widoku A → B | wymaga danych z etapu 2 (min. 3 tygodnie); patrz „Model odcinków" w etapie 3 |
 | Etap 4: widok czasu (rozkład + prognoza + accuracy) | 🟡 widok czasu ✅ (selektor, odtwarzanie, rozkład kursu, wybór linii), prognoza i accuracy ⬜ | znane problemy: pętla, luki w danych, autobusy na żywo bez numeru linii; patrz etap 4 |
 | Poza planem: wolne miejsca na parkingach | 🟡 zbieranie i strona `/parkingi` | patrz „Poza planem: parkingi" niżej |
 | Nowe funkcje (2026-12-15): alert, kopia bazy, mapa odcinków, punktualność, rozkład kontra rzeczywistość, skaner podatności | ⬜ | patrz „Nowe funkcje” niżej |
@@ -198,7 +198,7 @@ Kroki 2–4 wyżej liczone na **odcinkach wspólnych dla wszystkich linii**, nie
 | `segment_traversals` | dwa kolejne (wg zapisanego rozkładu) zmierzone przystanki tego samego kursu w `stop_passages`: odcinek, chwila, czas przejazdu, czas z rozkładu, typ dnia, linia; tylko `match_status = 'confirmed'`. Ekspres pomijający B ma własny odcinek A → C. Dzień bez zapisanego rozkładu nie ma przejazdów | ✅ widok (V7); tabela, jeśli będzie wolny |
 | `segment_baseline` | odcinek + typ dnia (z `timetable_trips.service_id`) + przedział 30 min → mediana, p10, p90, liczba przejazdów; liczona co noc | **nowa tabela**, odtwarzalna od zera |
 | stan na żywo | odcinek → bieżąca nadwyżka, czas ostatniej aktualizacji, liczba świeżych przejazdów; aktualizowany przy każdym poll, pusty po restarcie | tylko w pamięci |
-| prognoza | implementacja portu `Forecaster` w miejsce `NoForecaster`, zapis do `forecasts` | kod |
+| prognoza | implementacja portu `Forecaster` (`core.forecast.forecaster`), zapis do `forecasts` | kod |
 
 **Znane ograniczenia danych:** przy poll co 15 s krótkie odcinki są zaszumione (błąd interpolacji to duża część czasu przejazdu); czas przejazdu zawiera postój na B, bo czas przejazdu przystanku to odjazd z niego (`dwell`) albo chwila mijania (przystanki na żądanie); luki po restartach po prostu wypadają.
 

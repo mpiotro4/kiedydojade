@@ -1,4 +1,4 @@
-package pl.kiedydojade.core.forecast;
+package pl.kiedydojade.core.forecast.forecaster;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
