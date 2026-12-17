@@ -66,8 +66,12 @@ kiedy:
     hold-early: true             # a bus ahead of the timetable waits for its scheduled departure
     # The range is at least as wide as the backtest measured (p10 and p90 of actual - forecast, minutes, by how far
     # ahead the forecast is). The backtest prints this block ready to paste; empty = only the segments' own spread.
-    # range-bands:
-    #   - {lead-min: 5, low-min: -1.0, high-min: 1.5}
+    # Measured by the backtest on line 134, 8-14 Dec 2026 (all lines pooled in the report); redo it when the model changes.
+    range-bands:
+      - {lead-min: 5, low-min: -1.41, high-min: 1.00}
+      - {lead-min: 15, low-min: -1.95, high-min: 2.43}
+      - {lead-min: 30, low-min: -1.94, high-min: 4.52}
+      - {lead-min: 60, low-min: -1.88, high-min: 6.88}
 
   # Limits that keep a burst of page requests from overloading the server (and from stopping the collection).
   web:
