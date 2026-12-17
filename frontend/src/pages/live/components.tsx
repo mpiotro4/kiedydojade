@@ -307,7 +307,8 @@ function shownForecast(s: StopDetail): { f: { at: string; p10: string | null; p9
 /** ✓ when the bus came within the forecast range, ✗ when it did not; nothing for a stop ahead or a forecast without a range */
 function HitCell({ s }: { s: StopDetail }) {
   const hit = shownForecast(s)?.hit ?? null;
-  return hit === null ? null : <span class={hit ? 'muted' : ''}>{hit ? '✓' : '✗'}</span>;
+  return hit === null ? null
+    : <span class={hit ? 'muted' : ''} title={hit ? t.common.forecastHitYes : t.common.forecastHitNo}>{hit ? '✓' : '✗'}</span>;
 }
 
 /** The forecast cell: the arrival range. Hovering lists every forecast kept for the stop. */
@@ -357,7 +358,7 @@ const STOP_COLS: Col<StopDetail>[] = [
   { id: 'delay', label: t.common.delay, num: true, value: s => s.delay_min, cell: s => <DelayPill d={s.delay_min} empty="" /> },
   { id: 'fcdelay', label: t.common.forecastDelay, title: t.common.forecastDelayTitle, num: true,
     cell: s => <ForecastDelayCell s={s} /> },
-  { id: 'fchit', label: '✓', title: t.common.forecastHitTitle, cell: s => <HitCell s={s} /> },
+  { id: 'fchit', label: t.common.forecastHit, title: t.common.forecastHitTitle, cell: s => <HitCell s={s} /> },
 ];
 
 /** the selected trip's stops: timetable, forecast and what was measured */
