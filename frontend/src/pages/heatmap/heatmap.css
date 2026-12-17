@@ -1,0 +1,26 @@
+/* the filter, legend and worst segments on the left, the map filling the rest (stacked on narrow screens) */
+.heat-page { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
+.heat-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 340px minmax(0, 1fr); }
+.heat-side { padding: var(--s3); border-right: 1px solid var(--line); overflow: auto; }
+.heat-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+.heat-controls label:nth-child(2), .heat-controls label:nth-child(5), .heat-controls label:nth-child(6) { grid-column: 1 / -1; }
+.heat-controls select, .heat-controls input { width: 100%; box-sizing: border-box; }
+.heat-hours { display: flex; align-items: center; gap: 6px; }
+.heat-legend { margin: var(--s3) 0; font-size: 12px; color: var(--soft); flex-direction: column; align-items: flex-start; gap: 4px; }
+.heat-legend i { display: inline-block; width: 22px; height: 5px; border-radius: 3px; margin-right: 7px; vertical-align: middle; }
+.heat-legend i.dashed { height: 0; border-top: 4px dashed var(--d3); border-radius: 0; opacity: .6; }
+.heat-worst-head { margin-top: var(--s3); flex-direction: column; gap: 2px; }
+.heat-worst { width: 100%; border-collapse: collapse; font-size: 13px; }
+.heat-worst td { padding: 5px 4px; border-top: 1px solid var(--line); vertical-align: top; }
+.heat-worst tr { cursor: pointer; }
+.heat-worst tr:hover { background: var(--hover); }
+.heat-worst .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.heat-worst .muted { font-size: 11px; }
+.heat-map-wrap { position: relative; min-width: 0; min-height: 0; }
+.heat-map { position: absolute; inset: 0; }
+
+@media (max-width: 860px) {
+  .heat-body { display: flex; flex-direction: column-reverse; }
+  .heat-map-wrap { height: 60vh; flex: none; }
+  .heat-side { border-right: 0; border-top: 1px solid var(--line); overflow: visible; }
+}

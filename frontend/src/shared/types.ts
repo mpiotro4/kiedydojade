@@ -171,3 +171,21 @@ export interface PlanRide {
 }
 
 export interface Plan { at: string; at_epoch: number; live: boolean; line: string; from: string; to: string; rides: PlanRide[] }
+
+// ---- heatmap (HeatmapJson) ----
+
+/** a road segment between two consecutive stops, drawn along the route */
+export interface HeatSegment { from: string; to: string; from_name: string; to_name: string; lines: string[]; points: LatLon[] }
+
+export interface HeatSegments { lines: string[]; segments: HeatSegment[] }
+
+/** one segment's crossings in the window (seconds); typical_s: the all-day median of the same days */
+export interface HeatCell {
+  from: string; to: string; n: number; median_s: number; p10_s: number; p90_s: number;
+  scheduled_s: number | null; typical_s: number; typical_n: number;
+}
+
+export interface Heat {
+  from: string; to: string; days: string; slot_from: number; slot_to: number; line: string | null; min_n: number;
+  segments: HeatCell[];
+}
