@@ -52,6 +52,11 @@ class ForecastRecordingServiceTest {
         public void save(List<IssuedForecast> forecasts) {
             rows.addAll(forecasts);
         }
+
+        @Override
+        public List<IssuedForecast> ofTrip(LocalDate serviceDate, String tripId) {
+            return rows;
+        }
     }
 
     static ForecastRecordingService service(Saved saved) {

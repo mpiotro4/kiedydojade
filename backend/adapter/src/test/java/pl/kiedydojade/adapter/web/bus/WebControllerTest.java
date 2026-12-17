@@ -118,6 +118,25 @@ class WebControllerTest {
             };
         }
 
+        /** One earlier forecast, for the first stop of the live trip. */
+        @Bean
+        pl.kiedydojade.core.forecast.port.ForecastStore forecastStore() {
+            return new pl.kiedydojade.core.forecast.port.ForecastStore() {
+                @Override
+                public void save(List<pl.kiedydojade.domain.forecast.IssuedForecast> forecasts) {}
+
+                @Override
+                public List<pl.kiedydojade.domain.forecast.IssuedForecast> ofTrip(java.time.LocalDate day, String tripId) {
+                    if (!day.equals(java.time.LocalDate.of(2026, 12, 6)) || !tripId.equals("2026-12-06:134:NdS:2:1225")) {
+                        return List.of();
+                    }
+                    var issued = Instant.parse("2026-12-06T11:30:00Z");
+                    return List.of(new pl.kiedydojade.domain.forecast.IssuedForecast(issued, day, tripId, 1, "test-model",
+                            issued.plusSeconds(900), issued.plusSeconds(840), issued.plusSeconds(1020)));
+                }
+            };
+        }
+
         @Bean
         LiveTracking tracking(Clock clock, ObservationStore store) {
             var t = new LiveTracking(new GtfsTimetableSource(TestData.gtfs(), List.of("134")),
@@ -261,6 +280,17 @@ class WebControllerTest {
                 .andExpect(jsonPath("$.stops[?(@.actual != null)]").isNotEmpty())
                 .andExpect(jsonPath("$.stops[?(@.actual != null && @.forecast != null)]").isEmpty())
                 .andExpect(jsonPath("$.stops[-1:].forecast.model").value(org.hamcrest.Matchers.hasItem("test-model")));
+    }
+
+    @Test
+    void aLiveVehicleCarriesWhatWasForecastForItsStopsEarlier() throws Exception {
+        mvc.perform(get("/api/vehicle/1710")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.stops[0].issued[0].model").value("test-model"))
+                .andExpect(jsonPath("$.stops[0].issued[0].issued").value("12:30"))
+                .andExpect(jsonPath("$.stops[0].issued[0].at").value("12:45"))
+                .andExpect(jsonPath("$.stops[0].issued[0].p10").value("12:44"))
+                .andExpect(jsonPath("$.stops[0].issued[0].p90").value("12:47"))
+                .andExpect(jsonPath("$.stops[1].issued").isEmpty());
     }
 
     @Test

@@ -148,6 +148,7 @@ export const en: Texts = {
     noVehicles: 'no vehicles',
     colStop: 'Stop',
     requestStopShort: ' (req.)',
+    forecastIssuedTitle: 'stored forecasts (time issued: arrival range); for passed stops: ✓ when the bus came within the range from about 15 min before',
     colMethod: 'Method',
     detailHint: 'Click a bus on the map or a row in the vehicles table to see its trip: stops, timetable, measurements and delays.',
     close: 'close',
