@@ -2,6 +2,7 @@ package pl.kiedydojade.adapter.db.forecast;
 
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import org.springframework.jdbc.core.JdbcTemplate;
 import pl.kiedydojade.core.forecast.port.ForecastStore;
@@ -29,6 +30,20 @@ public final class JdbcForecastStore implements ForecastStore {
             ps.setTimestamp(7, timestamp(f.p10()));
             ps.setTimestamp(8, timestamp(f.p90()));
         });
+    }
+
+    @Override
+    public List<IssuedForecast> ofTrip(LocalDate serviceDate, String tripId) {
+        return jdbc.query("""
+                SELECT issued_at, seq, model_version, predicted, p10, p90 FROM forecasts
+                WHERE service_date = ? AND trip_id = ? ORDER BY seq, issued_at""", (rs, n) -> new IssuedForecast(
+                rs.getTimestamp("issued_at").toInstant(), serviceDate, tripId, rs.getInt("seq"),
+                rs.getString("model_version"), rs.getTimestamp("predicted").toInstant(),
+                instant(rs.getTimestamp("p10")), instant(rs.getTimestamp("p90"))), serviceDate, tripId);
+    }
+
+    private static Instant instant(Timestamp t) {
+        return t == null ? null : t.toInstant();
     }
 
     private static Timestamp timestamp(Instant t) {

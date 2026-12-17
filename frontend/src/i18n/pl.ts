@@ -159,6 +159,7 @@ export const pl = {
     noVehicles: 'brak pojazdów',
     colStop: 'Przystanek',
     requestStopShort: ' (n/ż)',
+    forecastIssuedTitle: 'zapisane prognozy (godzina wydania: przedział przyjazdu); przy minionych: ✓ gdy autobus zmieścił się w przedziale sprzed ok. 15 min',
     colMethod: 'Metoda',
     detailHint: 'Kliknij autobus na mapie albo wiersz w tabeli pojazdów, aby zobaczyć jego kurs: przystanki, rozkład, pomiary i opóźnienia.',
     close: 'zamknij',

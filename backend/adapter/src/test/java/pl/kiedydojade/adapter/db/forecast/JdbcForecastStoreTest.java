@@ -30,7 +30,8 @@ class JdbcForecastStoreTest {
         var jdbc = new JdbcTemplate(ds);
         var issued = Instant.parse("2026-12-07T09:00:00Z");
         var at = issued.plusSeconds(900);
-        new JdbcForecastStore(jdbc).save(List.of(
+        var store = new JdbcForecastStore(jdbc);
+        store.save(List.of(
                 new IssuedForecast(issued, LocalDate.of(2026, 12, 7), "t1", 4, "segments-v1", at, at.minusSeconds(60),
                         at.plusSeconds(120)),
                 new IssuedForecast(issued, LocalDate.of(2026, 12, 7), "t1", 5, "timetable", at, null, null)));
@@ -41,5 +42,11 @@ class JdbcForecastStoreTest {
         assertThat(((Timestamp) rows.getFirst().get("predicted")).toInstant()).isEqualTo(at);
         assertThat(((Timestamp) rows.getFirst().get("p90")).toInstant()).isEqualTo(at.plusSeconds(120));
         assertThat(rows.get(1).get("p10")).isNull();
+
+        var ofTrip = store.ofTrip(LocalDate.of(2026, 12, 7), "t1");
+        assertThat(ofTrip).extracting(IssuedForecast::seq).containsExactly(4, 5);
+        assertThat(ofTrip.getFirst().p10()).isEqualTo(at.minusSeconds(60));
+        assertThat(ofTrip.get(1).p10()).isNull();
+        assertThat(store.ofTrip(LocalDate.of(2026, 12, 8), "t1")).isEmpty();
     }
 }

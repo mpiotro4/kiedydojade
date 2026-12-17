@@ -9,7 +9,9 @@ import java.util.Optional;
 import org.springframework.stereotype.Service;
 import pl.kiedydojade.core.config.KiedyProperties;
 import pl.kiedydojade.core.bus.port.FleetHistory;
+import pl.kiedydojade.core.forecast.port.ForecastStore;
 import pl.kiedydojade.core.forecast.port.Forecaster;
+import pl.kiedydojade.domain.forecast.IssuedForecast;
 import pl.kiedydojade.domain.timetable.TripSchedule;
 import pl.kiedydojade.core.bus.tracking.LiveTracking;
 import pl.kiedydojade.domain.bus.FleetBus;
@@ -23,14 +25,16 @@ public class FleetService {
     private final LiveTracking tracking;
     private final FleetHistory history;
     private final Forecaster forecaster;
+    private final ForecastStore forecasts;
     private final KiedyProperties props;
     private final Clock clock;
 
-    public FleetService(LiveTracking tracking, FleetHistory history, Forecaster forecaster, KiedyProperties props,
-                        Clock clock) {
+    public FleetService(LiveTracking tracking, FleetHistory history, Forecaster forecaster, ForecastStore forecasts,
+                        KiedyProperties props, Clock clock) {
         this.tracking = tracking;
         this.history = history;
         this.forecaster = forecaster;
+        this.forecasts = forecasts;
         this.props = props;
         this.clock = clock;
     }
@@ -91,8 +95,19 @@ public class FleetService {
         Instant now = clock.instant();
         return tracking.progress(vehicle).map(p -> {
             TripSchedule trip = Presenter.schedule(p);
-            return Presenter.detail(p, seq -> forecaster.forecast(trip, seq, now).orElse(null), lang);
+            return Presenter.detail(p, seq -> forecaster.forecast(trip, seq, now).orElse(null), issuedBySeq(p), lang);
         });
+    }
+
+    /** What was forecast earlier for each stop of the trip, by stop sequence; nothing if the store fails (an extra). */
+    private java.util.function.IntFunction<List<IssuedForecast>> issuedBySeq(LiveTracking.TripProgress p) {
+        try {
+            var bySeq = forecasts.ofTrip(p.trip().serviceDate(), p.trip().tripId()).stream()
+                    .collect(java.util.stream.Collectors.groupingBy(IssuedForecast::seq));
+            return seq -> bySeq.getOrDefault(seq, List.of());
+        } catch (RuntimeException e) {
+            return seq -> List.of();
+        }
     }
 
     /** A stored trip's stops with the passages measured up to {@code at}; empty when the trip is not stored. */

@@ -4,7 +4,7 @@ import { DelayPill, Dot, LiveToggle, StatusItem } from '../../shared/components'
 import { DataTable, type Col } from '../../shared/table';
 import { shortTrip } from '../../shared/format';
 import { t } from '../../shared/i18n';
-import type { StopDetail } from '../../shared/types';
+import type { IssuedForecast, StopDetail } from '../../shared/types';
 import { dirVar } from '../../map/busLayer';
 import * as ctl from './controller';
 import * as playback from './playback';
@@ -287,12 +287,37 @@ function UnmatchedTable() {
   );
 }
 
+const minutes = (hm: string) => Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3, 5));
+const range = (f: IssuedForecast) => (f.p10 && f.p90 ? `${f.p10}–${f.p90}` : f.at);
+
+/**
+ * The forecast cell: for a stop ahead the current range; for a passed one the range forecast about 15 minutes before
+ * the bus came, with whether the bus came within it. Hovering lists every forecast kept for the stop.
+ */
+function ForecastCell({ s }: { s: StopDetail }) {
+  const issued = s.issued ?? [];
+  const history = issued.length
+    ? t.live.forecastIssuedTitle + '\n' + issued.map(f => `${f.issued}: ${range(f)}`).join('\n')
+    : undefined;
+  if (s.actual && issued.length) {
+    const came = minutes(s.actual);
+    const f = issued.reduce((a, b) => Math.abs(came - minutes(b.issued) - 15) < Math.abs(came - minutes(a.issued) - 15) ? b : a);
+    const hit = f.p10 && f.p90 ? came >= minutes(f.p10) && came <= minutes(f.p90) + 0.99 : null;
+    return <span title={history}>{range(f)}{hit === null ? null : <span class={hit ? 'muted' : ''}> {hit ? '✓' : '✗'}</span>}</span>;
+  }
+  if (s.forecast) {
+    const f = s.forecast;
+    return <span title={history}>{f.p10 && f.p90 ? `${f.p10}–${f.p90}` : f.at}</span>;
+  }
+  return <span class="muted" title={history}>–</span>;
+}
+
 const STOP_COLS: Col<StopDetail>[] = [
   { id: 'seq', label: '#', num: true, value: s => s.seq },
   { id: 'name', label: t.live.colStop, value: s => s.name, cell: s => <>{s.name}{s.request_stop && <span class="muted">{t.live.requestStopShort}</span>}</> },
   { id: 'sched', label: t.common.scheduled, value: s => s.scheduled },
   { id: 'fc', label: t.common.forecast, title: t.common.forecastRangeTitle,
-    cell: s => (s.forecast ? (s.forecast.p10 && s.forecast.p90 ? <>{s.forecast.p10}–{s.forecast.p90}</> : <>{s.forecast.at}</>) : <span class="muted">–</span>) },
+    cell: s => <ForecastCell s={s} /> },
   { id: 'act', label: t.live.colActual, value: s => s.actual, cell: s => s.actual ?? '' },
   { id: 'method', label: t.live.colMethod, value: s => s.method, cls: 'muted', cell: s => s.method ?? '' },
   { id: 'delay', label: t.common.delay, num: true, value: s => s.delay_min, cell: s => <DelayPill d={s.delay_min} empty="" /> },
