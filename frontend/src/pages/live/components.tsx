@@ -340,7 +340,7 @@ function ForecastDelayCell({ s }: { s: StopDetail }) {
   const mid = minutesLate(f.at, s.scheduled);
   const text = f.p10 && f.p90 ? `${signed(minutesLate(f.p10, s.scheduled))}/${signed(minutesLate(f.p90, s.scheduled))} min`
     : `${signed(mid)} min`;
-  return <span><span class="pill" style={{ background: delayVar(mid), color: textOnDelay(mid) }}>{text}</span>;
+  return <span class="pill" style={{ background: delayVar(mid), color: textOnDelay(mid) }}>{text}</span>;
 }
 
 const STOP_COLS: Col<StopDetail>[] = [
