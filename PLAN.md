@@ -11,7 +11,7 @@ Legenda: ✅ zrobione · 🟡 zrobione częściowo lub niezweryfikowane · ⬜ d
 | Etap 1: opóźnienia na żywo (linia 134) | ✅ czeka na akceptację | druga linia: wpis w `application.yml` |
 | Refaktoryzacja | 🟡 kroki 1 i 2 ✅, krok 3 (opcjonalny) ⬜ | |
 | Etap 2: zbieranie i przechowywanie danych | 🟡 w trakcie | patrz lista przy etapie 2; brakuje raportu pokrycia i retencji `positions` (rozkład zapisywany także 14 dni w przód) |
-| Etap 3: prognoza A → B | 🟡 model odcinków `SegmentForecaster` (historia + poprawka na żywo) wpięty w `Wiring.forecaster()`; brak oceny (backtest), zapisu do `forecasts` i widoku A → B | wymaga danych z etapu 2 (min. 3 tygodnie); patrz „Model odcinków" w etapie 3 |
+| Etap 3: prognoza A → B | 🟡 model odcinków `SegmentForecaster` wpięty w `Wiring.forecaster()`, backtest (`ForecastEvaluation`), zakres skalibrowany z błędów, zapis prognoz do `forecasts`; brak widoku A → B i `forecast_errors` | model bije rozkład i naiwną prognozę na wszystkich horyzontach; patrz „Stan z 2026-12-17" w etapie 3 |
 | Etap 4: widok czasu (rozkład + prognoza + accuracy) | 🟡 widok czasu ✅ (selektor, odtwarzanie, rozkład kursu, wybór linii), prognoza i accuracy ⬜ | znane problemy: pętla, luki w danych, autobusy na żywo bez numeru linii; patrz etap 4 |
 | Poza planem: wolne miejsca na parkingach | 🟡 zbieranie i strona `/parkingi` | patrz „Poza planem: parkingi" niżej |
 | Nowe funkcje (2026-12-15): alert, kopia bazy, mapa odcinków, punktualność, rozkład kontra rzeczywistość, skaner podatności | ⬜ | patrz „Nowe funkcje” niżej |
@@ -21,7 +21,8 @@ Legenda: ✅ zrobione · 🟡 zrobione częściowo lub niezweryfikowane · ⬜ d
 1. 🟡 **Pilne:** zbierać linie dzielące odcinki z 134 (326, 226, 132, 112). Dane przybywają tylko z czasem, a każdy tydzień zwłoki przepada. Wpisane w `kiedy.lines`; zacznie działać po wdrożeniu.
 2. 🟡 Widok `segment_traversals` i przegląd prawdziwych danych: czy idea się sprawdza. Widoki `segments` i `segment_traversals` gotowe (migracja V7); przegląd danych ⬜.
 3. 🟡 Typowe czasy odcinków: zamiast tabeli `segment_baseline` liczone zapytaniem z `segment_traversals` raz na dzień prognozy i trzymane w pamięci (`JdbcSegmentHistory.typicalTimes`). Tabela, jeśli zapytanie okaże się wolne.
-4. 🟡 Warstwa na żywo i prognoza: `SegmentForecaster` ✅; porównanie z naiwną prognozą (autobus zachowuje bieżące opóźnienie do końca) ⬜.
+4. ✅ Warstwa na żywo i prognoza: `SegmentForecaster`; porównanie z rozkładem i naiwną prognozą (backtest, `NaiveForecaster`) zrobione, model wygrywa (patrz „Stan z 2026-12-17" w etapie 3).
+5. ⬜ Poprawka dla kursów, które jeszcze nie wyjechały (dziś zakładamy odjazd punktualnie), widok `forecast_errors`, przeliczenie pasm niepewności po 2–3 tygodniach danych.
 
 **Odstępstwo od planu:** projekt jest w **Javie (Spring Boot) i PostgreSQL/PostGIS**, a nie w Pythonie z SQLite, jak
 mówią „Zasady pracy" niżej. Implementacja w Pythonie jest zamrożona w `reference/python/` jako wzorzec
@@ -167,7 +168,7 @@ Znane pułapki API:
 
 ## Etap 3: prognoza czasu przyjazdu A → B
 
-**Status: 🟡 model odcinków gotowy (`SegmentForecaster`), bez oceny.** Szkielet: port `Forecaster` (`core.forecast.port`, jedyna metoda: kurs + przystanek + „as of" → prognoza), `NoForecaster` jako placeholder (podmiana w `Wiring.forecaster()`), tabela `forecasts` (migracja V4, jeszcze nic do niej nie pisze), pole `forecast` przy przystankach w `/api/trip` i kolumna „Prognoza" w tabeli kursu. Dane wejściowe (`stop_passages`, `timetable_*`, `service_id`, `match_status`) są przygotowane; brakuje modelu, skryptu oceny (backtest), widoku A → B i 3 tygodni zebranych danych.
+**Status: 🟡 model odcinków, backtest, kalibracja zakresu i zapis prognoz gotowe; brakuje widoku A → B, widoku `forecast_errors` i poprawki dla kursów przed odjazdem.** Port `Forecaster` (`core.forecast.port`: kurs + przystanek + „as of" → prognoza) ma trzy implementacje w `core.forecast.forecaster`, po jednej w pliku: `SegmentForecaster` (nasz model, wpięty w `Wiring.forecaster()`), `NaiveForecaster` (autobus zachowuje bieżące opóźnienie; ten sam model co w planerze) i `TimetableForecaster` (rozkład). Pole `forecast` przy przystankach jest w `/api/trip` i `/api/vehicle`, a zapisane prognozy w tabeli `forecasts` (V4).
 
 Dla autobusu danej linii jadącego (lub mającego odjechać) z A do B prognozuj czas przyjazdu do B. Model **deterministyczny**, bez ML:
 
@@ -213,6 +214,34 @@ Kroki 2–4 wyżej liczone na **odcinkach wspólnych dla wszystkich linii**, nie
 
 **Gotowe, gdy:** po co najmniej 3 tygodniach danych raport ewaluacji pokazuje, czy i o ile mieszanka bije rozkład dla każdego horyzontu.
 
+### Stan z 2026-12-17
+
+**Model (`segments-v1`).** Od ostatniego minionego przystanku (albo odjazdu) dodaje mediany czasów odcinków (wszystkie linie, 28 dni przed dniem prognozy, typ dnia i półgodzina, z poziomami zapasowymi, min. 5 przejazdów), korekta na żywo z przejazdów z ostatnich 30 min (waga `exp(−wiek/10 min)`, przycięcie do 0,5×–3× mediany, wygasa z odległością odcinka `exp(−t/15 min)`), czekanie na odjazd z rozkładu. Parametry w `kiedy.forecast`; τ (10 i 15 min) to zgadnięte wartości, jeszcze niedopasowane do danych.
+
+**Backtest** (`ForecastEvaluation`, uruchamiany `docker compose run --rm --no-deps app --kiedy.evaluate.from=… --kiedy.evaluate.to=… --kiedy.evaluate.lines=134`): dla każdego zmierzonego przystanku i horyzontów 5/15/30/60 min pyta modele „jak za horyzont przed przyjazdem", z danymi znanymi wtedy. Linia 134, 8–14 grudnia (11 076 prognoz na wiersz):
+
+| horyzont | rozkład MAE | naiwny MAE | odcinki MAE (±2 min) |
+|---|---|---|---|
+| 5 min | 3,41 | 1,20 | **1,12** (92%) |
+| 15 min | 3,41 | 2,33 | **1,71** (78%) |
+| 30 min | 3,41 | 4,51 | **2,23** (69%) |
+| 60 min | 3,41 | 26,8 (14 prognoz) | **3,01** (66%) |
+
+Rozkład jest średnio 2,7 min za wcześnie (autobusy jadą później). Naiwny model traci dane po 20 min, więc dalej prawie nie prognozuje.
+
+**Zakres niepewności.** Sam zakres z rozrzutów odcinków (jak niezależnych) pokrywał tylko 29–40% przypadków zamiast 80%. Poprawka: `kiedy.forecast.range-bands`, czyli p10 i p90 różnicy (rzeczywistość − prognoza) zmierzone przez backtest dla każdego horyzontu (backtest drukuje gotowy blok do wklejenia); zakres modelu nie jest węższy niż to pasmo (interpolacja między horyzontami). Pasma z tygodnia 8–14 grudnia (5 min: −1,41/+1,00; 15: −1,95/+2,43; 30: −1,94/+4,52; 60: −1,88/+6,88 min). Na dniach 15–16 grudnia, nieużytych do liczenia pasm, pokrycie wyszło **85 / 84 / 85 / 88%** (szerokość 2,8 / 4,7 / 6,7 / 8,9 min). Pasma przeliczać po zmianie modelu, po 2–3 tygodniach danych i po zmianie sezonu lub rozkładu; sygnał do przeliczenia to pokrycie wyraźnie poza ok. 80%.
+
+**Zapis prognoz.** `ForecastRecordingService` (zadanie `ForecastRecordingJob`, co 5 min, `kiedy.forecast.recording`: `enabled`, `interval`, `horizons-min`) prognozuje przystanki przed każdym autobusem na kursie i zapisuje do `forecasts` te, do których zostało ok. 5, 15, 30 i 60 min, więc przystanek ma mniej więcej jedną prognozę na horyzont (dla linii 134 kilka tysięcy wierszy dziennie).
+
+**UI.** Mapa na żywo pokazuje w tabeli kursu sam zakres (nie pojedynczą godzinę). Dla przystanku miniętego komórka pokazuje zakres prognozy sprzed ok. 15 min i ✓/✗, czy autobus się w nim zmieścił; po najechaniu lista wszystkich zapisanych prognoz przystanku (`issued` w `/api/vehicle`). Widok zapisanego kursu (`/api/trip`) nie ma jeszcze zapisanych prognoz.
+
+**Do zrobienia:**
+- Kursy, które jeszcze nie wyjechały: model zakłada punktualny odjazd, więc przy 60 min jest średnio ok. 1 min za wcześnie. Dodać typowe opóźnienie odjazdu (np. odziedziczone po poprzednim kursie brygady) i większą niepewność.
+- Zakres jest jednakowy dla całej sieci i zależy tylko od horyzontu; później można dodać pasma osobno dla pory dnia, linii lub długości trasy.
+- Waga świeżego przejazdu jest względna, więc jedyny stary przejazd ma pełną wagę; rozważyć wagę bezwzględną i dopasować τ do danych.
+- Widok SQL `forecast_errors` (`forecasts` ze `stop_passages`) i ocena zapisanych prognoz zamiast odtwarzanych wstecz; rozstrzygnąć retencję `forecasts`.
+- Widok A → B (lista najbliższych autobusów z prognozą i zakresem).
+
 ## Etap 4: selektor czasu i widok porównawczy (rozkład + prognoza + accuracy)
 
 **Status: 🟡 widok czasu zrobiony bez prognozy i accuracy; prognoza i accuracy zależą od etapu 3.**
@@ -229,9 +258,9 @@ Cel: na jednej mapie i jednej liście widać **naraz** rozkład, prognozę i to,
 | Klik w autobus: rozkład jego kursu | ✅ | `GET /api/trip`: przystanki, godziny z rozkładu, to co zmierzono do wybranej chwili; trasa prosta między przystankami (kształtu nie ma w bazie) |
 | Tabela kursu: rozkład obok rzeczywistości i opóźnienia | ✅ | kolumny Rozkład, Prognoza, Rzecz., Metoda, Opóźnienie |
 | Wybór linii na mapie (2026-12-11) | ✅ | przełączniki „linie" w nagłówku strony głównej: filtrują trasy, autobusy i obie tabele (na żywo, w wybranej chwili, przy odtwarzaniu); wybór zapamiętany w przeglądarce (`localStorage`), domyślnie tylko pierwsza linia z `kiedy.lines`; ukrycie linii zaznaczonego autobusu zamyka jego kurs; kolor trasy wg kierunku. Sprawdzone w przeglądarce na widoku rozkładu (API ZTM było niedostępne z tej maszyny), nie na danych na żywo |
-| Kolumna „Prognoza" i miejsce na model | 🟡 | szkielet (patrz etap 3); kolumna pusta, dopóki model nic nie zwraca; w widoku „na żywo" pole `forecast` zawsze puste |
-| Tabela `forecasts` | ✅ | `ForecastRecordingService` co 5 min zapisuje prognozy na horyzonty 5/15/30/60 min (`kiedy.forecast.recording`); widok `forecast_errors` i pokazanie ich w UI jeszcze nie |
-| Prognoza na mapie i w liście autobusów (trzecia warstwa) | ⬜ | po etapie 3 |
+| Kolumna „Prognoza" w tabeli kursu | ✅ | na żywo: zakres p10–p90 (bez pojedynczej godziny), dla minionych przystanków zakres prognozy sprzed ok. 15 min z ✓/✗, po najechaniu lista zapisanych prognoz; widok zapisanego kursu i strona rozkładu: jeszcze bez zapisanych prognoz |
+| Tabela `forecasts` | ✅ | `ForecastRecordingService` co 5 min zapisuje prognozy na horyzonty 5/15/30/60 min (`kiedy.forecast.recording`), widoczne w tabeli kursu na żywo; widok `forecast_errors` jeszcze nie |
+| Prognoza na mapie i w liście autobusów (trzecia warstwa) | 🟡 | zakres w tabeli kursu na żywo gotowy; sama warstwa na mapie (np. kolor wg niepewności) i lista autobusów ⬜ |
 | Accuracy (MAE, % w ±2 min, kalibracja p90, rozkład vs prognoza) | ⬜ | decyzja: **nie osobna tabela**, tylko widok SQL `forecast_errors` łączący `forecasts` ze `stop_passages` (błąd, horyzont, trafienie); backtest z etapu 3 jako raport, `evaluation_runs` tylko jeśli potrzebna historia porównań; odłożone |
 | Retencja `positions` (~30 dni) | ⬜ | ogranicza odtwarzanie ruchu; `stop_passages` i `forecasts` trzymać dłużej |
 
