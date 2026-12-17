@@ -331,7 +331,7 @@ function ForecastDelayCell({ s }: { s: StopDetail }) {
   const shown = shownForecast(s);
   if (!shown) return <span class="muted">–</span>;
   const { f, hit } = shown;
-  const text = f.p10 && f.p90 ? `${signed(minutesLate(f.p10, s.scheduled))}…${signed(minutesLate(f.p90, s.scheduled))}`
+  const text = f.p10 && f.p90 ? `${signed(minutesLate(f.p10, s.scheduled))} – ${signed(minutesLate(f.p90, s.scheduled))}`
     : signed(minutesLate(f.at, s.scheduled));
   return <span>{text}<Check hit={hit} /></span>;
 }
