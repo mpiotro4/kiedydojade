@@ -245,13 +245,14 @@ public final class JdbcFleetHistory implements FleetHistory {
     }
 
     @Override
-    public List<VehicleLines> vehiclesOn(LocalDate day) {
+    public List<DayRun> vehiclesOn(LocalDate day) {
         return sql.sql("""
-                SELECT vehicle, array_to_string(array_agg(DISTINCT line ORDER BY line), ',') AS lines
+                SELECT line, brigade, vehicle, min(actual) AS first, max(actual) AS last
                 FROM stop_passages WHERE service_date = :day
-                GROUP BY vehicle ORDER BY length(vehicle), vehicle""")
+                GROUP BY line, brigade, vehicle ORDER BY length(line), line, min(actual), vehicle""")
                 .param("day", day)
-                .query((rs, n) -> new VehicleLines(rs.getString("vehicle"), List.of(rs.getString("lines").split(","))))
+                .query((rs, n) -> new DayRun(rs.getString("line"), rs.getString("brigade"), rs.getString("vehicle"),
+                        rs.getTimestamp("first").toInstant(), rs.getTimestamp("last").toInstant()))
                 .list();
     }
 

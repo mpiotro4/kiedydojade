@@ -358,7 +358,6 @@ export const pl = {
     delayShort: 'Opóźn.',
     rtTitle: 'czy GTFS-RT zgadza się z naszym kursem',
     busesSub: (online: number, stale: number, missing: number) => `online ${online} · stary GPS ${stale} · brak w API ${missing}`,
-    show: 'pokaż',
     showAll: (n: number) => `wszystkie od startu aplikacji (${n})`,
     showOnline: (n: number) => `tylko online (${n})`,
     showProblem: (n: number) => `tylko z problemem (${n})`,
@@ -402,10 +401,12 @@ export const pl = {
 
   bus: {
     title: 'Opóźnienie autobusu w ciągu dnia',
-    vehicle: 'Pojazd (nr taborowy)',
+    chooseLine: 'Wybierz linię',
+    bus: 'Autobus',
+    runLabel: (brygada: string, from: string, to: string, vehicle: string) => `brygada ${brygada} · ${from}–${to} · pojazd ${vehicle}`,
+    noRuns: 'Brak zmierzonych przejazdów w tym dniu.',
     date: 'Dzień',
-    show: 'Pokaż',
-    pick: 'Wybierz pojazd, żeby zobaczyć jego opóźnienie na wszystkich kursach dnia.',
+    pick: "Wybierz linię i autobus, żeby zobaczyć jego opóźnienie na wszystkich kursach dnia.",
     noTrips: 'Ten pojazd nie ma tego dnia zmierzonych przejazdów przez przystanki.',
     vehiclesOf: (n: number) => `${n} ${plural(n, 'pojazd', 'pojazdy', 'pojazdów')} tego dnia`,
     trips: (n: number) => `${n} ${plural(n, 'kurs', 'kursy', 'kursów')}`,

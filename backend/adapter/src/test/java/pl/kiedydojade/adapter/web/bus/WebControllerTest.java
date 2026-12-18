@@ -105,8 +105,9 @@ class WebControllerTest {
                 }
 
                 @Override
-                public List<VehicleLines> vehiclesOn(java.time.LocalDate day) {
-                    return List.of(new VehicleLines("1710", List.of("134")));
+                public List<DayRun> vehiclesOn(java.time.LocalDate day) {
+                    return List.of(new DayRun("134", "004", "1710", Instant.parse("2026-12-06T11:00:00Z"),
+                            Instant.parse("2026-12-06T12:02:00Z")));
                 }
 
                 private FleetBus bus(Instant at, String vehicle, Double delay) {
@@ -366,7 +367,10 @@ class WebControllerTest {
     void theVehiclesOfADayAreListedWithTheirLines() throws Exception {
         mvc.perform(get("/api/vehicles")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.date").value("2026-12-06"))    // today by the fixed clock
+                .andExpect(jsonPath("$.vehicles[0].line").value("134"))
+                .andExpect(jsonPath("$.vehicles[0].brigade").value("004"))
                 .andExpect(jsonPath("$.vehicles[0].vehicle").value("1710"))
-                .andExpect(jsonPath("$.vehicles[0].lines[0]").value("134"));
+                .andExpect(jsonPath("$.vehicles[0].from").value("12:00"))   // Warsaw time
+                .andExpect(jsonPath("$.vehicles[0].to").value("13:02"));
     }
 }

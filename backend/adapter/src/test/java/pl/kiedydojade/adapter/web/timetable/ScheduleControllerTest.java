@@ -75,7 +75,7 @@ class ScheduleControllerTest {
                 }
 
                 @Override
-                public List<VehicleLines> vehiclesOn(java.time.LocalDate day) {
+                public List<DayRun> vehiclesOn(java.time.LocalDate day) {
                     return List.of();
                 }
 

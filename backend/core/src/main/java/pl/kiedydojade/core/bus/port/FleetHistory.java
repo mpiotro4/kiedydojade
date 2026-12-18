@@ -38,8 +38,11 @@ public interface FleetHistory {
      */
     List<VehiclePassage> vehicleDay(String vehicle, LocalDate day);
 
-    /** The vehicles with measured passages on the service day {@code day}, each with the lines it ran, by vehicle. */
-    List<VehicleLines> vehiclesOn(LocalDate day);
+    /**
+     * The runs measured on the service day {@code day}: one per line, brigade and vehicle, with when the vehicle was
+     * first and last measured on it; by line, then first passage.
+     */
+    List<DayRun> vehiclesOn(LocalDate day);
 
-    record VehicleLines(String vehicle, List<String> lines) {}
+    record DayRun(String line, String brigade, String vehicle, Instant first, Instant last) {}
 }
