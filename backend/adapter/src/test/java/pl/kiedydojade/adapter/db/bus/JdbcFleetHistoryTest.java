@@ -58,6 +58,11 @@ class JdbcFleetHistoryTest {
         jdbc.execute("""
                 INSERT INTO timetable_shapes (shape_id, points) VALUES ('curved',
                  '[[52.0,21.0,0],[52.1,21.2,100],[52.2,21.2,150],[52.2,21.4,200]]')""");
+        // two forecasts for stop B of t1: the one issued 15 min before the bus came (11:14) is the one shown
+        jdbc.execute("""
+                INSERT INTO forecasts (issued_at, service_date, trip_id, seq, model_version, predicted, p10, p90)
+                VALUES ('2026-12-06 10:59+00','2026-12-06','t1',2,'m','2026-12-06 11:12+00','2026-12-06 11:11+00','2026-12-06 11:13+00'),
+                       ('2026-12-06 11:05+00','2026-12-06','t1',2,'m','2026-12-06 11:15+00','2026-12-06 11:13+00','2026-12-06 11:17+00')""");
         history = new JdbcFleetHistory(jdbc);
     }
 
@@ -140,5 +145,25 @@ class JdbcFleetHistoryTest {
         assertThat(scheduled.stream().mapToInt(List::size).sum()).isPositive();
         assertThat(history.recordedAt(List.<Instant>of())).isEmpty();
         assertThat(history.scheduledAt(List.<Instant>of())).isEmpty();
+    }
+
+    @Test
+    void aVehiclesDayListsItsPassagesInOrderWithTheForecastFrom15MinutesBefore() {
+        var day = history.vehicleDay("1710", java.time.LocalDate.of(2026, 12, 6));
+        assertThat(day).hasSize(2);
+        assertThat(day.get(0).stopName()).isEqualTo("A 01");
+        assertThat(day.get(0).headsign()).isEqualTo("Olesin");
+        assertThat(day.get(0).p10()).isNull();
+        var b = day.get(1);
+        assertThat(b.delayMin()).isEqualTo(3.0);
+        assertThat(b.p10()).isEqualTo(Instant.parse("2026-12-06T11:11:00Z"));   // issued 10:59 = 11:14 − 15 min
+        assertThat(history.vehicleDay("1710", java.time.LocalDate.of(2026, 12, 7))).isEmpty();
+        assertThat(history.vehicleDay("9999", java.time.LocalDate.of(2026, 12, 6))).isEmpty();
+    }
+
+    @Test
+    void theVehiclesOfADayComeWithTheirLines() {
+        var vehicles = history.vehiclesOn(java.time.LocalDate.of(2026, 12, 6));
+        assertThat(vehicles).containsExactly(new pl.kiedydojade.core.bus.port.FleetHistory.VehicleLines("1710", List.of("134")));
     }
 }

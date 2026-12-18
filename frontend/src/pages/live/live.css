@@ -99,29 +99,3 @@
   .timebar { bottom: 22px; }
   .tb-sub .mode { margin-left: 0; }
 }
-
-/* ---- the delay chart above the trip's stops ---- */
-.delay-chart { position: relative; padding: 0 0 var(--s2); }
-.delay-chart svg { display: block; overflow: visible; }
-.delay-chart text { font-size: 10px; fill: var(--muted); font-variant-numeric: tabular-nums; }
-.delay-chart .grid line { stroke: var(--row-line); }
-.delay-chart .zero line { stroke: var(--soft); stroke-width: 1.2; }
-.delay-chart .zero text { fill: var(--soft); font-weight: 600; }
-.delay-chart .now { stroke: var(--link); stroke-width: 1; stroke-dasharray: 2 3; opacity: .6; }
-.delay-chart .band path, .delay-chart .band rect { fill: var(--link); stroke: none; }
-.delay-chart .band.past { opacity: .16; }
-.delay-chart .band.ahead { opacity: .24; }
-.delay-chart .act { fill: none; stroke: var(--fg); stroke-width: 2; stroke-linejoin: round; }
-.delay-chart .fc { fill: none; stroke: var(--link); stroke-width: 2; stroke-dasharray: 5 4; }
-.delay-chart circle { stroke: var(--bg); stroke-width: 1.5; }
-.delay-chart circle.miss { stroke: var(--fg); stroke-width: 1.5; }
-.delay-chart .cross { stroke: var(--muted); stroke-width: 1; pointer-events: none; }
-.delay-chart-tip { position: absolute; top: 4px; z-index: 2; pointer-events: none; padding: 6px 8px; font-size: var(--fs-xs);
-                   line-height: 1.45; white-space: nowrap; background: var(--surface); color: var(--fg);
-                   border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow); }
-.delay-chart-legend { display: flex; flex-wrap: wrap; gap: 2px var(--s3); font-size: var(--fs-xs); margin-top: 2px; padding: 0 var(--s3); }
-.delay-chart-legend .sw { display: inline-block; width: 16px; vertical-align: middle; margin-right: 5px; }
-.delay-chart-legend .sw.act { border-top: 2px solid var(--fg); }
-.delay-chart-legend .sw.fc { border-top: 2px dashed var(--link); }
-.delay-chart-legend .sw.zero { border-top: 1.2px solid var(--soft); }
-.delay-chart-legend .sw.band { height: 9px; background: var(--link); opacity: .22; }

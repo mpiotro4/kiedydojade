@@ -373,6 +373,19 @@ function chartPoint(s: StopDetail): ChartPoint {
   };
 }
 
+/**
+ * The day chart of the bus driving the selected trip (/autobus), when the bus is known: the live vehicle, or the
+ * recorded bus on that trip at the chosen moment. The day is the trip's service day (its id starts with it).
+ */
+function dayLink(tripId: string): string | null {
+  const sel = selection.value;
+  const vehicle = sel?.kind === 'vehicle' ? sel.id
+    : tables.value.buses.find(b => b.tripId === tripId && b.vehicle)?.vehicle ?? null;
+  if (!vehicle) return null;
+  const date = /^\d{4}-\d{2}-\d{2}/.exec(tripId)?.[0];
+  return '/autobus?' + new URLSearchParams(date ? { vehicle, date } : { vehicle });
+}
+
 /** the selected trip's stops: timetable, forecast and what was measured */
 function TripDetailView() {
   const d = detail.value;
@@ -387,7 +400,8 @@ function TripDetailView() {
       <div class="detail-head">
         <div>
           <div class="detail-title"><span class="line-badge">{trip.line}</span> → {trip.direction}</div>
-          <div class="muted detail-sub">{d.title} · {t.live.brigadeTip(trip.brigade)} · <span title={trip.trip_id}>{shortTrip(trip.trip_id)}</span></div>
+          <div class="muted detail-sub">{d.title} · {t.live.brigadeTip(trip.brigade)} · <span title={trip.trip_id}>{shortTrip(trip.trip_id)}</span>
+            {dayLink(trip.trip_id) && <> · <a href={dayLink(trip.trip_id)!} title={t.bus.dayLinkTitle}>{t.bus.dayLink}</a></>}</div>
         </div>
         <button class="close" title={t.live.close} onClick={ctl.clearSelection}>✕</button>
       </div>

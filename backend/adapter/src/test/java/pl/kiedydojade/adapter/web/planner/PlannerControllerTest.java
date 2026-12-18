@@ -87,6 +87,16 @@ class PlannerControllerTest {
         FleetHistory history() {
             return new FleetHistory() {
                 @Override
+                public List<pl.kiedydojade.domain.bus.VehiclePassage> vehicleDay(String vehicle, java.time.LocalDate day) {
+                    return List.of();
+                }
+
+                @Override
+                public List<VehicleLines> vehiclesOn(java.time.LocalDate day) {
+                    return List.of();
+                }
+
+                @Override
                 public List<FleetBus> recordedAt(Instant at) {
                     return List.of(new FleetBus("134", "002", "1710", 52.29, 21.0, at.minusSeconds(20), "t28", "Olesin",
                             "0", "confirmed", 4.0, "Annopol 01", at(23), at(27)));

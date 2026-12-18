@@ -40,10 +40,10 @@ export const pl = {
 
   header: {
     titles: {
-      planner: 'planer podróży', live: 'mapa na żywo (dev)', schedule: 'rozkład jazdy', parking: 'parkingi', heatmap: 'gorące odcinki (dev)', diagnostics: 'diagnostyka', agreement: 'zgodność z GTFS-RT',
+      planner: 'planer podróży', live: 'mapa na żywo (dev)', schedule: 'rozkład jazdy', parking: 'parkingi', heatmap: 'gorące odcinki (dev)', diagnostics: 'diagnostyka', agreement: 'zgodność z GTFS-RT', bus: 'autobus przez cały dzień (dev)',
     },
     nav: {
-      planner: 'planer podróży', live: 'mapa na żywo', schedule: 'rozkład jazdy', parking: 'parkingi', heatmap: 'heatmapa', diagnostics: 'diagnostyka', agreement: 'zgodność z GTFS-RT',
+      planner: 'planer podróży', live: 'mapa na żywo', schedule: 'rozkład jazdy', parking: 'parkingi', heatmap: 'heatmapa', diagnostics: 'diagnostyka', agreement: 'zgodność z GTFS-RT', bus: 'autobus',
     },
     devTitle: 'strony o samym kolektorze danych',
     language: 'język',
@@ -398,6 +398,38 @@ export const pl = {
     searchPlaceholder: 'tekst',
     logLines: (n: number) => `${n} ${plural(n, 'linia', 'linie', 'linii')}`,
     noLines: 'brak linii o tym poziomie',
+  },
+
+  bus: {
+    title: 'Opóźnienie autobusu w ciągu dnia',
+    vehicle: 'Pojazd (nr taborowy)',
+    date: 'Dzień',
+    show: 'Pokaż',
+    pick: 'Wybierz pojazd, żeby zobaczyć jego opóźnienie na wszystkich kursach dnia.',
+    noTrips: 'Ten pojazd nie ma tego dnia zmierzonych przejazdów przez przystanki.',
+    vehiclesOf: (n: number) => `${n} ${plural(n, 'pojazd', 'pojazdy', 'pojazdów')} tego dnia`,
+    trips: (n: number) => `${n} ${plural(n, 'kurs', 'kursy', 'kursów')}`,
+    stops: (n: number) => `${n} ${plural(n, 'przystanek', 'przystanki', 'przystanków')}`,
+    statTrips: 'kursy',
+    statMean: 'średnie opóźnienie',
+    statMax: 'największe opóźnienie',
+    statHit: 'prognozy trafione',
+    chartTitle: 'Opóźnienie przez cały dzień',
+    chartSub: 'pasy = kolejne kursy; najedź, żeby zobaczyć przystanek',
+    chartLabel: 'opóźnienie pojazdu na kolejnych przystankach w ciągu dnia, kurs po kursie',
+    legendDelay: 'opóźnienie zmierzone',
+    legendRange: 'przedział prognozy sprzed ok. 15 min',
+    legendTrip: 'kurs',
+    tripsTitle: 'Kursy',
+    colFrom: 'Od',
+    colTo: 'Do',
+    colStops: 'Przyst.',
+    colStart: 'Opóźn. na starcie',
+    colEnd: 'Opóźn. na końcu',
+    colMean: 'Średnie',
+    colMax: 'Najw.',
+    dayLink: 'cały dzień tego autobusu',
+    dayLinkTitle: 'opóźnienie tego pojazdu na wszystkich kursach dnia',
   },
 
   agreement: {

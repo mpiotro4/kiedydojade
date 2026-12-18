@@ -35,10 +35,10 @@ export const en: Texts = {
 
   header: {
     titles: {
-      planner: 'trip planner', live: 'live map (dev)', schedule: 'timetable', parking: 'car parks', heatmap: 'hot segments (dev)', diagnostics: 'diagnostics', agreement: 'agreement with GTFS-RT',
+      planner: 'trip planner', live: 'live map (dev)', schedule: 'timetable', parking: 'car parks', heatmap: 'hot segments (dev)', diagnostics: 'diagnostics', agreement: 'agreement with GTFS-RT', bus: 'one bus all day (dev)',
     },
     nav: {
-      planner: 'trip planner', live: 'live map', schedule: 'timetable', parking: 'car parks', heatmap: 'heatmap', diagnostics: 'diagnostics', agreement: 'agreement with GTFS-RT',
+      planner: 'trip planner', live: 'live map', schedule: 'timetable', parking: 'car parks', heatmap: 'heatmap', diagnostics: 'diagnostics', agreement: 'agreement with GTFS-RT', bus: 'bus',
     },
     devTitle: 'pages about the data collector itself',
     language: 'language',
@@ -381,6 +381,38 @@ export const en: Texts = {
     searchPlaceholder: 'text',
     logLines: (n: number) => `${n} ${plural(n, 'line', 'lines')}`,
     noLines: 'no lines at this level',
+  },
+
+  bus: {
+    title: 'A bus\'s delay through the day',
+    vehicle: 'Vehicle (fleet number)',
+    date: 'Day',
+    show: 'Show',
+    pick: 'Choose a vehicle to see its delay on all of the day\'s trips.',
+    noTrips: 'This vehicle has no measured stop passages on that day.',
+    vehiclesOf: (n: number) => `${n} ${n === 1 ? 'vehicle' : 'vehicles'} that day`,
+    trips: (n: number) => `${n} ${n === 1 ? 'trip' : 'trips'}`,
+    stops: (n: number) => `${n} ${n === 1 ? 'stop' : 'stops'}`,
+    statTrips: 'trips',
+    statMean: 'mean delay',
+    statMax: 'largest delay',
+    statHit: 'forecasts hit',
+    chartTitle: 'Delay through the day',
+    chartSub: 'strips = consecutive trips; hover to see the stop',
+    chartLabel: 'the vehicle\'s delay at each stop through the day, trip by trip',
+    legendDelay: 'measured delay',
+    legendRange: 'forecast range from about 15 min before',
+    legendTrip: 'trip',
+    tripsTitle: 'Trips',
+    colFrom: 'From',
+    colTo: 'To',
+    colStops: 'Stops',
+    colStart: 'Delay at start',
+    colEnd: 'Delay at end',
+    colMean: 'Mean',
+    colMax: 'Max',
+    dayLink: 'this bus all day',
+    dayLinkTitle: 'this vehicle\'s delay on all of the day\'s trips',
   },
 
   agreement: {

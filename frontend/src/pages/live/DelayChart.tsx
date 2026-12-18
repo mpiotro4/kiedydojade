@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { delayVar } from '../../shared/delay';
 import { t } from '../../shared/i18n';
+import './DelayChart.css';
 
 /** One stop of the trip on the chart. Every number is minutes after the timetable. */
 export interface ChartPoint {
@@ -23,8 +24,8 @@ export interface ChartPoint {
 const H = 190, ML = 44, MR = 16, MT = 10, MB = 22;
 
 /** 5, 2.5, −1 (a real minus sign) */
-const num = (n: number) => (n < 0 ? '−' : '') + (Number.isInteger(n) ? Math.abs(n) : Math.abs(n).toFixed(1));
-const signed = (n: number) => (n > 0 ? '+' : '') + num(n);
+export const num = (n: number) => (n < 0 ? '−' : '') + (Number.isInteger(n) ? Math.abs(n) : Math.abs(n).toFixed(1));
+export const signed = (n: number) => (n > 0 ? '+' : '') + num(n);
 /** a range of delays as its middle ± half its width: 3 to 7 min late is 5 ± 2 min */
 export const plusMinus = (lo: number, hi: number) => `${num((lo + hi) / 2)} ± ${num((hi - lo) / 2)} min`;
 

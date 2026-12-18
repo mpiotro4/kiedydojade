@@ -118,4 +118,20 @@ public class FleetService {
             return passed ? null : forecaster.forecast(trip, seq, at).orElse(null);
         }, lang));
     }
+
+    /** A vehicle's service day (today's in the city when {@code day} is null): every trip it ran, stop by stop. */
+    public WebJson.VehicleDay vehicleDay(String vehicle, java.time.LocalDate day) {
+        java.time.LocalDate d = day != null ? day : today();
+        return Presenter.vehicleDay(vehicle, d, history.vehicleDay(vehicle, d));
+    }
+
+    /** The vehicles that ran on a service day (today's when {@code day} is null). */
+    public WebJson.DayVehicles vehiclesOn(java.time.LocalDate day) {
+        java.time.LocalDate d = day != null ? day : today();
+        return Presenter.dayVehicles(d, history.vehiclesOn(d));
+    }
+
+    private java.time.LocalDate today() {
+        return pl.kiedydojade.domain.time.Times.local(clock.instant()).toLocalDate();
+    }
 }

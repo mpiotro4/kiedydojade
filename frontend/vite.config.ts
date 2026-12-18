@@ -11,6 +11,7 @@ const pages: Record<string, string> = {
   '/heatmapa': 'heatmap.html',
   '/diagnostyka': 'diagnostics.html',
   '/agreement': 'agreement.html',
+  '/autobus': 'bus.html',
 };
 
 export default defineConfig({
