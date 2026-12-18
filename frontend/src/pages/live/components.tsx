@@ -86,9 +86,9 @@ function TimeBar() {
   if (!at) {
     return (
       <div class="map-overlay timebar compact">
-        <label class="muted" title={t.common.warsawTime}>{t.live.moment}{' '}
+        <span class="muted" title={t.common.warsawTime}>{t.live.moment}{' '}
           <DateTimeInput24 value="" onChange={pick} />
-        </label>
+        </span>
         <button onClick={() => playback.start()} title={t.live.replayHour}>▶ {t.live.replayHour}</button>
       </div>
     );
