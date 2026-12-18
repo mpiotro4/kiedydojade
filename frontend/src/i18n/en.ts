@@ -344,6 +344,7 @@ export const en: Texts = {
     delayShort: 'Delay',
     rtTitle: 'whether GTFS-RT agrees with our trip',
     busesSub: (online: number, stale: number, missing: number) => `online ${online} · old GPS ${stale} · missing from API ${missing}`,
+    show: 'show',
     showAll: (n: number) => `all since the application started (${n})`,
     showOnline: (n: number) => `online only (${n})`,
     showProblem: (n: number) => `with a problem only (${n})`,

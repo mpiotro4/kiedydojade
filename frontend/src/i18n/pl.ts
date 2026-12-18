@@ -358,6 +358,7 @@ export const pl = {
     delayShort: 'Opóźn.',
     rtTitle: 'czy GTFS-RT zgadza się z naszym kursem',
     busesSub: (online: number, stale: number, missing: number) => `online ${online} · stary GPS ${stale} · brak w API ${missing}`,
+    show: 'pokaż',
     showAll: (n: number) => `wszystkie od startu aplikacji (${n})`,
     showOnline: (n: number) => `tylko online (${n})`,
     showProblem: (n: number) => `tylko z problemem (${n})`,
