@@ -32,4 +32,6 @@
 @media (max-width: 860px) {
   .park-layout { display: block; }
   .lots { position: static; max-height: 50vh; border-right: 0; border-bottom: 1px solid var(--line); }
+  .park-main { padding-left: var(--s3); padding-right: var(--s3); }
+  .lot-name { overflow-wrap: anywhere; }
 }

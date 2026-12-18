@@ -98,4 +98,13 @@
   .timebar.compact input { font-size: var(--fs-sm); width: 150px; }
   .timebar { bottom: 22px; }
   .tb-sub .mode { margin-left: 0; }
+  .tabs { overflow-x: auto; scrollbar-width: none; }
+  .tabs button { flex: none; white-space: nowrap; }
+  .scrub { flex: 1 1 100%; order: 5; }               /* the slider gets a row of its own */
+  .tb-row input[type=datetime-local] { order: 6; flex: 1 1 100%; min-width: 0; }
+  .tb-sub select { min-width: 0; max-width: 100%; }
+  .timebar.compact { right: var(--s2); }
+  .timebar.compact input { flex: 1 1 auto; min-width: 0; width: auto; }
+  .timebar.compact button { flex: none; }
+  .linepick button { padding: 4px 10px; }
 }
