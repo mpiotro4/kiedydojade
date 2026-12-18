@@ -86,7 +86,7 @@ Wyczyszczenie pola albo włączenie przełącznika „Na żywo” wraca do widok
 
 - **przeszłość**: ostatnią zapisaną pozycję każdego autobusu (nie starszą niż 2 min) z tabeli `positions`, z opóźnieniem
   z ostatniego przystanku przed tą chwilą (`stop_passages`). Poza zakresem zebranych danych: „brak pozycji";
-- **przyszłość**: rozkład z `timetable_*` (aplikacja zapisuje go na `kiedy.timetable-days-ahead` = 14 dni w przód: godzinę po starcie (wyłączane: `KIEDY_TIMETABLE_SAVE_AT_START=false` w `.env`) i po każdym nocnym odświeżeniu GTFS; dalsze dni pokażą „brak rozkładu") (białe kółko z numerem linii), a nie prognozę. Pozycja jest wyliczona z godzin
+- **przyszłość**: rozkład z `timetable_*` (aplikacja zapisuje go na `kiedy.timetable-days-ahead` = 14 dni w przód: godzinę po starcie (domyślnie wyłączone, włącza `KIEDY_TIMETABLE_SAVE_AT_START=true` w `.env`; bez tego zapis dopiero po nocnym odświeżeniu) i po każdym nocnym odświeżeniu GTFS; dalsze dni pokażą „brak rozkładu") (białe kółko z numerem linii), a nie prognozę. Pozycja jest wyliczona z godzin
   odjazdów, po prostej między przystankami (tabele nie przechowują kształtu trasy).
 
 Lista „dane: nagrane / tylko rozkład" pozwala pokazać rozkład także dla przeszłości. Endpoint: `GET /api/at?time=2026-12-06T12:00[&source=schedule]`
