@@ -218,4 +218,14 @@ class PlannerControllerTest {
         mvc.perform(get("/")).andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("planer podróży</title>")));
     }
+
+    @Test
+    void typicalIsEmptyWithoutHistoryAndNeedsTwoStops() throws Exception {
+        mvc.perform(get("/api/plan/typical").param("from", "Żerań FSO").param("to", "Metro Bródno")
+                        .param("trip_id", "t28").param("trip_id", "t45")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.to").value("Metro Bródno"))
+                .andExpect(jsonPath("$.runs.length()").value(0));
+        mvc.perform(get("/api/plan/typical").param("from", "A").param("to", "A").param("trip_id", "x"))
+                .andExpect(status().isBadRequest());
+    }
 }

@@ -9,6 +9,7 @@ import { dirVar } from '../../map/busLayer';
 import { DelayChart, type ChartPoint } from './DelayChart';
 import * as ctl from './controller';
 import * as playback from './playback';
+import { DateTimeInput24 } from '../../shared/timeinput';
 import {
   allLines, atTime, detail, error, hovered, lineOn, meta, modeLabel, nextPollAt, note, panelTab, playing, routes, schedNow,
   selection, shownLines, source, speed, speedIndex, SPEEDS, tables, type BusRow, type PanelTab, type UnmatchedRow,
@@ -86,7 +87,7 @@ function TimeBar() {
     return (
       <div class="map-overlay timebar compact">
         <label class="muted" title={t.common.warsawTime}>{t.live.moment}{' '}
-          <input type="datetime-local" step={60} value="" onChange={e => pick(e.currentTarget.value)} />
+          <DateTimeInput24 value="" onChange={pick} />
         </label>
         <button onClick={() => playback.start()} title={t.live.replayHour}>▶ {t.live.replayHour}</button>
       </div>
@@ -105,7 +106,7 @@ function TimeBar() {
         <input class="scrub" type="range" min={0} max={1439} step={1} value={minute} aria-label={t.live.hourOfDay}
                onInput={e => setDrag(+e.currentTarget.value)}
                onChange={e => { setDrag(null); pick(at.slice(0, 11) + hhmm(+e.currentTarget.value)); }} />
-        <input type="datetime-local" step={60} title={t.common.warsawTime} value={at} onChange={e => pick(e.currentTarget.value)} />
+        <DateTimeInput24 title={t.common.warsawTime} value={at} onChange={pick} />
       </div>
       <div class="tb-row tb-sub">
         <label title={t.live.speedTitle}>{t.live.speed}{' '}
