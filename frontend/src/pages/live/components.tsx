@@ -172,21 +172,47 @@ function NextPoll() {
     : <StatusItem level="warn" title={t.live.noPollsTitle}>{t.live.noPolls}</StatusItem>;
 }
 
-/** one toggle per collected line, plus all / none */
+/** Which lines are drawn: one button that opens a searchable, scrollable list of toggles (there can be hundreds of lines). */
 export function LinePicker() {
   const lines = allLines.value, shown = shownLines.value;
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState('');
+  const root = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: Event) => { if (root.current && !root.current.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', esc); };
+  }, [open]);
   if (!lines.length || !shown) return null;
-  const all = lines.length > 1 && lines.every(l => shown.has(l));
   const toggle = (l: string) => {
     const next = new Set(shown);
     if (next.has(l)) next.delete(l); else next.add(l);
     ctl.showLines(next);
   };
+  const needle = q.trim().toLowerCase();
+  const visible = needle ? lines.filter(l => l.toLowerCase().startsWith(needle)) : lines;
+  const count = lines.filter(l => shown.has(l)).length;
+  // a short list stays inline, as before; a long one goes into the dropdown
+  const label = count === lines.length ? t.live.allLinesCount(count) : t.live.linesCount(count, lines.length);
   return (
-    <span class="linepick" title={t.live.linesTitle}>
-      {lines.map(l => <button key={l} class={shown.has(l) ? 'on' : ''} aria-pressed={shown.has(l)} onClick={() => toggle(l)}>{l}</button>)}
-      {lines.length > 1 && (
-        <button class="all" onClick={() => ctl.showLines(new Set(all ? [] : lines))}>{all ? t.live.noLines : t.live.allLines}</button>
+    <span class="linepick" title={t.live.linesTitle} ref={root}>
+      <button class="linepick-toggle" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen(!open)}>{label} ▾</button>
+      {open && (
+        <div class="linepick-pop">
+          <div class="linepick-bar">
+            <input type="search" value={q} placeholder={t.live.linesSearch} aria-label={t.live.linesSearch}
+              onInput={e => setQ(e.currentTarget.value)} />
+            <button class="all" onClick={() => ctl.showLines(new Set([...shown, ...visible]))}>{needle ? t.live.addFound : t.live.allLines}</button>
+            <button class="all" onClick={() => ctl.showLines(new Set(needle ? [...shown].filter(l => !visible.includes(l)) : []))}>{needle ? t.live.removeFound : t.live.noLines}</button>
+          </div>
+          <div class="linepick-grid">
+            {visible.map(l => <button key={l} class={shown.has(l) ? 'on' : ''} aria-pressed={shown.has(l)} onClick={() => toggle(l)}>{l}</button>)}
+            {!visible.length && <span class="muted">{t.live.noSuchLine}</span>}
+          </div>
+        </div>
       )}
     </span>
   );

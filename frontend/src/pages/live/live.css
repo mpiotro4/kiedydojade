@@ -3,11 +3,17 @@
 .live-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(320px, 1fr) var(--panel-w, clamp(420px, 40vw, 720px)); }
 
 /* ---- header: which lines are drawn ---- */
-.linepick { display: inline-flex; align-items: center; gap: var(--s1); flex-wrap: wrap; }
+.linepick { position: relative; display: inline-flex; align-items: center; gap: var(--s1); }
 .linepick button { font: inherit; font-size: var(--fs-sm); font-weight: 600; padding: 2px 9px; border: 1px solid var(--line);
                    border-radius: 6px; background: var(--bg); color: var(--soft); cursor: pointer; }
 .linepick button.on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
-.linepick button.all { font-weight: 400; }
+.linepick button.all { font-weight: 400; white-space: nowrap; }
+.linepick-pop { position: absolute; top: calc(100% + 4px); left: 0; z-index: 1000; width: min(420px, calc(100vw - 16px));
+                background: var(--bg); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); padding: var(--s2); }
+.linepick-bar { display: flex; gap: var(--s1); margin-bottom: var(--s2); }
+.linepick-bar input { flex: 1; min-width: 0; font: inherit; font-size: var(--fs-sm); padding: 2px 8px; border: 1px solid var(--line);
+                      border-radius: 6px; background: var(--bg); color: var(--fg); }
+.linepick-grid { display: flex; flex-wrap: wrap; gap: var(--s1); max-height: min(50vh, 320px); overflow-y: auto; }
 
 /* ---- status strip: live toggle and real / timetable ---- */
 .live-controls { gap: var(--s2); }
@@ -107,4 +113,5 @@
   .timebar.compact input { flex: 1 1 auto; min-width: 0; width: auto; }
   .timebar.compact button { flex: none; }
   .linepick button { padding: 4px 10px; }
+  .linepick-pop { position: fixed; top: auto; left: 8px; right: 8px; width: auto; }
 }
