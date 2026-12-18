@@ -43,4 +43,18 @@ class PlannerController {
         }
         return planner.plan(from, to, Params.blank(at) ? null : Params.time(at));
     }
+
+    /**
+     * The delay at {@code to} over the runs of {@code brigade} between the two stops on the day of {@code at} (default
+     * now): measured, forecast with its range, and typical for earlier days. {@code trip_id} marks the chosen run.
+     */
+    @GetMapping("/api/plan/brigade")
+    PlanJson.Brigade brigade(@RequestParam String from, @RequestParam String to, @RequestParam String brigade,
+                             @RequestParam(name = "trip_id", required = false) String tripId,
+                             @RequestParam(required = false) String at) {
+        if (from.isBlank() || to.isBlank() || from.equals(to) || brigade.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "pick two different stops and a brigade");
+        }
+        return planner.brigade(from, to, brigade, tripId, Params.blank(at) ? null : Params.time(at));
+    }
 }

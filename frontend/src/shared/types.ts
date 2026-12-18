@@ -188,6 +188,18 @@ export interface PlanRide {
 
 export interface Plan { at: string; at_epoch: number; live: boolean; line: string; from: string; to: string; rides: PlanRide[] }
 
+/** what the same run did at B on earlier days (median and extremes of the delay) */
+export interface PlanTypical { n: number; median: number; min: number; max: number }
+
+/** one run of a brigade between A and B; status: 'done' (delay_min measured at B), 'running' or 'ahead' (forecast_min with lo..hi) */
+export interface BrigadeRun {
+  trip_id: string; departure_scheduled: string; arrival_scheduled: string; status: 'done' | 'running' | 'ahead';
+  delay_min: number | null; forecast_min: number | null; lo: number | null; hi: number | null;
+  current_delay_min: number | null; typical: PlanTypical | null;
+}
+
+export interface PlanBrigade { line: string; brigade: string; from: string; to: string; date: string; chosen: string | null; runs: BrigadeRun[] }
+
 // ---- heatmap (HeatmapJson) ----
 
 /** a road segment between two consecutive stops, drawn along the route */

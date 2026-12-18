@@ -7,7 +7,8 @@ import { cssVar, delayVarName } from '../../shared/delay';
 import { ago, esc, fmtDelay, warsaw } from '../../shared/format';
 import { useInterval } from '../../shared/hooks';
 import { t } from '../../shared/i18n';
-import type { Plan, PlanRide, PlanStops } from '../../shared/types';
+import type { Plan, PlanBrigade, PlanRide, PlanStops } from '../../shared/types';
+import { BrigadeChart } from './BrigadeChart';
 import './planner.css';
 import { DateTimeInput24 } from '../../shared/timeinput';
 
@@ -115,6 +116,8 @@ function App() {
             ))}
           </div>
 
+          {ride && <BrigadeSection ride={ride} at={live ? null : when} live={live} />}
+
           <p class="plan-note">
             {t.planner.note(stops?.line ?? '134')}{live && ' ' + t.planner.refreshed(15)}
           </p>
@@ -122,6 +125,31 @@ function App() {
         <RideMap ride={ride} />
       </div>
     </div>
+  );
+}
+
+/** The delay at B over the chosen bus's brigade through the day: measured, forecast with its range, typical. */
+function BrigadeSection({ ride, at, live }: { ride: PlanRide; at: string | null; live: boolean }) {
+  const [data, setData] = useState<PlanBrigade | null>(null);
+  const [err, setErr] = useState('');
+  const seq = useRef(0);
+  const key = `${ride.trip_id}|${ride.brigade}|${ride.from_stop}|${ride.to_stop}|${at}`;
+  const load = () => {
+    const n = ++seq.current;
+    getJson<PlanBrigade>('/api/plan/brigade?' + query({ from: ride.from_stop, to: ride.to_stop, brigade: ride.brigade, trip_id: ride.trip_id, at }))
+      .then(d => { if (n === seq.current) { setData(d); setErr(''); } })
+      .catch(e => { if (n === seq.current) setErr(t.planner.brigade.error(e.message)); });
+  };
+  useEffect(() => { setData(null); load(); }, [key]);
+  useInterval(() => { if (live) load(); }, 30000, true);
+  const shown = data && data.brigade === ride.brigade && data.to === ride.to_stop ? data : null;
+  return (
+    <section class="brigade">
+      <h2>{t.planner.brigade.title(ride.to_stop, ride.brigade)}</h2>
+      {err && <div class="plan-err">{err}</div>}
+      {shown && shown.runs.length === 0 && <div class="plan-empty">{t.planner.brigade.noRuns}</div>}
+      {shown && shown.runs.length > 0 && <BrigadeChart runs={shown.runs} chosen={ride.trip_id} />}
+    </section>
   );
 }
 

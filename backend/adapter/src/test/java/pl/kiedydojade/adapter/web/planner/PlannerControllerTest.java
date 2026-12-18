@@ -218,4 +218,25 @@ class PlannerControllerTest {
         mvc.perform(get("/")).andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("planer podróży</title>")));
     }
+
+    @Test
+    void brigadeChartHasTheRunWithItsCurrentDelayAndAForecastAtB() throws Exception {
+        mvc.perform(get("/api/plan/brigade").param("from", "Żerań FSO").param("to", "Metro Bródno")
+                        .param("brigade", "002").param("trip_id", "t28")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.brigade").value("002"))
+                .andExpect(jsonPath("$.chosen").value("t28"))
+                .andExpect(jsonPath("$.runs.length()").value(1))
+                .andExpect(jsonPath("$.runs[0].status").value("running"))
+                .andExpect(jsonPath("$.runs[0].departure_scheduled").value("09:28"))
+                .andExpect(jsonPath("$.runs[0].arrival_scheduled").value("09:38"))
+                .andExpect(jsonPath("$.runs[0].current_delay_min").value(4.0))
+                .andExpect(jsonPath("$.runs[0].forecast_min").value(4.0))
+                .andExpect(jsonPath("$.runs[0].typical").doesNotExist());
+    }
+
+    @Test
+    void brigadeNeedsTwoDifferentStops() throws Exception {
+        mvc.perform(get("/api/plan/brigade").param("from", "A").param("to", "A").param("brigade", "1"))
+                .andExpect(status().isBadRequest());
+    }
 }

@@ -77,3 +77,15 @@
   .ride-t b { font-size: 22px; }
   .est-row { grid-template-columns: minmax(0, 1fr) auto 4.5em; }
 }
+
+/* the brigade's delay chart under the rides (BrigadeChart.tsx; the chart's own look is in pages/live/DelayChart.css) */
+.brigade { display: grid; gap: var(--s2); min-width: 0; }
+.brigade h2 { margin: 0; font-size: var(--fs-sm); color: var(--soft); font-weight: 600; }
+.brigade-chart .chosen { fill: var(--link); opacity: .1; }
+.brigade-chart .typical line { stroke: var(--muted); stroke-width: 1.5; opacity: .8; }
+.brigade-chart .typical line.med { stroke-width: 2.5; }
+.brigade-chart circle.pred { stroke: var(--link); stroke-width: 1.5; }
+.brigade-chart circle.ring { fill: none; stroke: var(--fg); stroke-width: 1.5; }
+.brigade-chart .delay-chart-legend { padding: 0; }
+.delay-chart-legend .sw.ring { width: 9px; height: 9px; border: 1.5px solid var(--fg); border-radius: 50%; box-sizing: border-box; }
+.delay-chart-legend .sw.typ { width: 3px; height: 11px; background: var(--muted); }
