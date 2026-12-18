@@ -7,8 +7,8 @@ import { cssVar, delayVarName } from '../../shared/delay';
 import { ago, esc, fmtDelay, warsaw } from '../../shared/format';
 import { useInterval } from '../../shared/hooks';
 import { t } from '../../shared/i18n';
-import type { Plan, PlanBrigade, PlanRide, PlanStops } from '../../shared/types';
-import { BrigadeChart } from './BrigadeChart';
+import type { Plan, PlanRide, PlanStops, PlanTypical, PlanTypicals } from '../../shared/types';
+import { RidesChart } from './RidesChart';
 import './planner.css';
 import { DateTimeInput24 } from '../../shared/timeinput';
 
@@ -116,7 +116,7 @@ function App() {
             ))}
           </div>
 
-          {ride && <BrigadeSection ride={ride} at={live ? null : when} live={live} />}
+          {plan && plan.from === from && plan.to === to && <CompareSection plan={plan} chosen={chosen} onPick={setChosen} live={live} />}
 
           <p class="plan-note">
             {t.planner.note(stops?.line ?? '134')}{live && ' ' + t.planner.refreshed(15)}
@@ -128,27 +128,26 @@ function App() {
   );
 }
 
-/** The delay at B over the chosen bus's brigade through the day: measured, forecast with its range, typical. */
-function BrigadeSection({ ride, at, live }: { ride: PlanRide; at: string | null; live: boolean }) {
-  const [data, setData] = useState<PlanBrigade | null>(null);
-  const [err, setErr] = useState('');
+/** For choosing a bus: the next buses side by side by their delay at B (see RidesChart), with the typical delays from earlier days. */
+function CompareSection({ plan, chosen, onPick, live }: { plan: Plan; chosen: string | null; onPick: (id: string) => void; live: boolean }) {
+  const [typical, setTyped] = useState<Record<string, PlanTypical>>({});
   const seq = useRef(0);
-  const key = `${ride.trip_id}|${ride.brigade}|${ride.from_stop}|${ride.to_stop}|${at}`;
-  const load = () => {
+  const ids = plan.rides.map(r => r.trip_id).join(',');
+  useEffect(() => {
+    if (!ids) { setTyped({}); return; }
     const n = ++seq.current;
-    getJson<PlanBrigade>('/api/plan/brigade?' + query({ from: ride.from_stop, to: ride.to_stop, brigade: ride.brigade, trip_id: ride.trip_id, at }))
-      .then(d => { if (n === seq.current) { setData(d); setErr(''); } })
-      .catch(e => { if (n === seq.current) setErr(t.planner.brigade.error(e.message)); });
-  };
-  useEffect(() => { setData(null); load(); }, [key]);
-  useInterval(() => { if (live) load(); }, 30000, true);
-  const shown = data && data.brigade === ride.brigade && data.to === ride.to_stop ? data : null;
+    const q = new URLSearchParams({ from: plan.from, to: plan.to });
+    ids.split(',').forEach(id => q.append('trip_id', id));
+    if (!live) q.set('at', plan.at);
+    getJson<PlanTypicals>('/api/plan/typical?' + q)
+      .then(d => { if (n === seq.current) setTyped(Object.fromEntries(d.runs.map(r => [r.trip_id, r.typical]))); })
+      .catch(() => { if (n === seq.current) setTyped({}); });     // the chart works without the history
+  }, [ids, plan.from, plan.to, live ? '' : plan.at]);
+  if (plan.rides.length < 1) return null;
   return (
-    <section class="brigade">
-      <h2>{t.planner.brigade.title(ride.to_stop, ride.brigade)}</h2>
-      {err && <div class="plan-err">{err}</div>}
-      {shown && shown.runs.length === 0 && <div class="plan-empty">{t.planner.brigade.noRuns}</div>}
-      {shown && shown.runs.length > 0 && <BrigadeChart runs={shown.runs} chosen={ride.trip_id} />}
+    <section class="compare">
+      <h2>{t.planner.compare.title(plan.to)}</h2>
+      <RidesChart rides={plan.rides} chosen={chosen} typical={typical} onPick={onPick} />
     </section>
   );
 }

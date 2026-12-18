@@ -143,77 +143,58 @@ public class PlannerService {
     static final int HISTORY_DAYS = 7;
 
     /**
-     * The delay at B over the runs of one brigade between A and B on the day of {@code at} ({@code null}: now): measured
-     * for the runs that reached B, forecast with its range for those still to come, and what the same run did on
-     * the {@value #HISTORY_DAYS} days before. {@code chosenTrip} is echoed so the page can mark the picked run.
+     * What the listed buses (by trip id) did at B on the {@value #HISTORY_DAYS} days before the day of {@code at}
+     * ({@code null}: now): for each the median and extremes of the delay of the run that left A at the same time with the
+     * same headsign. Trips without any history are left out.
      */
-    public PlanJson.Brigade brigade(String from, String to, String brigade, String chosenTrip, Instant at) {
+    public PlanJson.TypicalDelays typical(String from, String to, List<String> tripIds, Instant at) {
         String line = line();
         Instant moment = at == null ? clock.instant() : at;
         LocalDate day = Times.local(moment).toLocalDate();
-        List<PlanJson.BrigadeRun> out = new ArrayList<>();
-        for (Ride r : brigadeRides(line, from, to, brigade, day)) {
-            TripSchedule trip = history.tripAt(r.tripId(), moment).orElse(null);
-            TripSchedule.Stop b = stop(trip, r.toSeq());
-            String status = "ahead";
-            Double delay = null, fc = null, lo = null, hi = null, current = null;
-            if (trip != null) {
-                for (TripSchedule.Stop s : trip.stops()) {
-                    if (s.actual() != null && !s.actual().isAfter(moment) && s.delayMin() != null) {
-                        current = Precision.TENTH.round(s.delayMin());
-                        status = "running";
-                    }
-                }
-                if (b != null && b.actual() != null && !b.actual().isAfter(moment) && b.delayMin() != null) {
-                    status = "done";
-                    delay = Precision.TENTH.round(b.delayMin());
-                } else {
-                    Optional<Forecast> f = forecaster.forecast(trip, r.toSeq(), moment);
-                    if (f.isPresent()) {
-                        fc = minutes(r.toScheduled(), f.get().at());
-                        if (f.get().p10() != null && f.get().p90() != null) {
-                            lo = minutes(r.toScheduled(), f.get().p10());
-                            hi = minutes(r.toScheduled(), f.get().p90());
-                        }
-                    }
-                }
+        Map<String, String> key = new HashMap<>();        // trip id -> "departure|headsign"
+        for (Ride r : dayRides(line, from, to, day)) {
+            if (tripIds.contains(r.tripId())) {
+                key.put(r.tripId(), runKey(r));
             }
-            out.add(new PlanJson.BrigadeRun(r.tripId(), Times.hm(r.fromScheduled()), Times.hm(r.toScheduled()), status,
-                    delay, fc, lo, hi, current, null));
         }
-        // earlier days: the delay at B of the run leaving A at the same time, by that day's timetable
+        Set<String> wanted = new LinkedHashSet<>(key.values());
         Map<String, List<Double>> before = new HashMap<>();
-        for (int k = 1; k <= HISTORY_DAYS; k++) {
+        for (int k = 1; k <= HISTORY_DAYS && !wanted.isEmpty(); k++) {
             LocalDate d = day.minusDays(k);
             Instant seen = d.plusDays(2).atStartOfDay(Times.LOCAL).toInstant();
-            for (Ride r : brigadeRides(line, from, to, brigade, d)) {
-                history.tripAt(r.tripId(), seen).map(t -> stop(t, r.toSeq()))
-                        .filter(s -> s.actual() != null && s.delayMin() != null)
-                        .ifPresent(s -> before.computeIfAbsent(Times.hm(r.fromScheduled()), x -> new ArrayList<>())
-                                .add(Precision.TENTH.round(s.delayMin())));
+            for (Ride r : dayRides(line, from, to, d)) {
+                if (wanted.contains(runKey(r))) {
+                    history.tripAt(r.tripId(), seen).map(t -> stop(t, r.toSeq()))
+                            .filter(s -> s.actual() != null && s.delayMin() != null)
+                            .ifPresent(s -> before.computeIfAbsent(runKey(r), x -> new ArrayList<>())
+                                    .add(Precision.TENTH.round(s.delayMin())));
+                }
             }
         }
-        List<PlanJson.BrigadeRun> runs = out.stream().map(r -> {
-            List<Double> v = before.get(r.departureScheduled());
+        List<PlanJson.RunTypical> out = new ArrayList<>();
+        for (String id : tripIds) {
+            List<Double> v = before.get(key.get(id));
             if (v == null || v.isEmpty()) {
-                return r;
+                continue;
             }
             List<Double> sorted = v.stream().sorted().toList();
             double median = sorted.size() % 2 == 1 ? sorted.get(sorted.size() / 2)
                     : (sorted.get(sorted.size() / 2 - 1) + sorted.get(sorted.size() / 2)) / 2;
-            return new PlanJson.BrigadeRun(r.tripId(), r.departureScheduled(), r.arrivalScheduled(), r.status(),
-                    r.delayMin(), r.forecastMin(), r.lo(), r.hi(), r.currentDelayMin(),
-                    new PlanJson.Typical(sorted.size(), Precision.TENTH.round(median), sorted.getFirst(), sorted.getLast()));
-        }).toList();
-        return new PlanJson.Brigade(line, brigade, from, to, day.toString(), chosenTrip, runs);
+            out.add(new PlanJson.RunTypical(id, new PlanJson.Typical(sorted.size(), Precision.TENTH.round(median),
+                    sorted.getFirst(), sorted.getLast())));
+        }
+        return new PlanJson.TypicalDelays(from, to, out);
     }
 
-    /** The runs of one brigade from A to B on a day, by departure. */
-    private List<Ride> brigadeRides(String line, String from, String to, String brigade, LocalDate day) {
+    private static String runKey(Ride r) {
+        return Times.hm(r.fromScheduled()) + "|" + r.headsign();
+    }
+
+    /** The runs from A to B scheduled to leave A on a day, by departure. */
+    private List<Ride> dayRides(String line, String from, String to, LocalDate day) {
         Instant start = day.atStartOfDay(Times.LOCAL).toInstant();
         return search.rides(line, from, to, day, start, 400).stream()
-                .filter(r -> brigade.equals(r.brigade()) && Times.local(r.fromScheduled()).toLocalDate().equals(day))
-                .toList();
+                .filter(r -> Times.local(r.fromScheduled()).toLocalDate().equals(day)).toList();
     }
 
     private PlanJson.Ride ride(Ride r, TripSchedule trip, Optional<Forecast> dep, Instant departure, Instant arrival,
