@@ -7,6 +7,7 @@ import { useInterval, useMount } from '../../shared/hooks';
 import type { ParkingChart, ParkingLot } from '../../shared/types';
 import { Chart } from './Chart';
 import './parking.css';
+import { TimeInput24 } from '../../shared/timeinput';
 
 /** the weekday names in the page's language, Monday first (2024-01-01 was a Monday) */
 const DAYS = Array.from({ length: 7 }, (_, i) => new Date(Date.UTC(2024, 0, 1 + i)).toLocaleDateString(t.locale, { weekday: 'long', timeZone: 'UTC' }));
@@ -99,7 +100,7 @@ function App() {
               <input type="date" value={date} onChange={e => pickDate(e.currentTarget.value)} />
             </label>
             <label>{t.parking.time}
-              <input type="time" value={time} onChange={e => setTime(e.currentTarget.value)} />
+              <TimeInput24 value={time} onChange={setTime} />
             </label>
           </div>
           {chart && <ForecastLine chart={chart} time={time} />}

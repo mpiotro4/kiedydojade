@@ -111,6 +111,11 @@ th { font-weight: 600; color: var(--soft); font-size: 12px; }
 @keyframes livepulse { 0% { box-shadow: 0 0 0 0 rgba(229,62,62,.6); } 70%, 100% { box-shadow: 0 0 0 8px rgba(229,62,62,0); } }
 @media (prefers-reduced-motion: reduce) { .livedot { animation: none; } }
 
+/* 24-hour time pickers (shared/timeinput.tsx) */
+.time24, .datetime24 { display: inline-flex; align-items: center; gap: 4px; }
+.datetime24 { gap: 8px; flex-wrap: wrap; }
+.time24 select { font: inherit; font-variant-numeric: tabular-nums; padding: 4px 6px; color: var(--fg); }
+
 /* ---- phones: one tidy header row, the menu scrolls sideways instead of wrapping onto 3 lines ---- */
 @media (max-width: 640px) {
   .page-header { padding: var(--s1) var(--s3); gap: var(--s1) var(--s3); }

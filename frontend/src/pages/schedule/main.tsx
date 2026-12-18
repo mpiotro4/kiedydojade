@@ -6,6 +6,7 @@ import { t } from '../../shared/i18n';
 import { useInterval } from '../../shared/hooks';
 import type { Schedule, ScheduleOptions, ScheduleRow } from '../../shared/types';
 import './schedule.css';
+import { TimeInput24 } from '../../shared/timeinput';
 
 /** the chosen line, direction and stop: what the board is for */
 interface Pick { line: string; direction: string; stop: string }
@@ -98,8 +99,8 @@ function App() {
             <div class="when">
               <label>{t.schedule.date} <input type="date" value={live ? now.slice(0, 10) : date} disabled={live}
                                  onChange={e => { scrollNext.current = true; setDate(e.currentTarget.value); }} /></label>
-              <label>{t.schedule.time} <input type="time" value={live ? now.slice(11, 16) : time} disabled={live}
-                                    onChange={e => { scrollNext.current = true; setTime(e.currentTarget.value); }} /></label>
+              <label>{t.schedule.time} <TimeInput24 value={live ? now.slice(11, 16) : time} disabled={live}
+                                    onChange={v => { scrollNext.current = true; setTime(v); }} /></label>
             </div>
             {live && <div class="muted hint">{t.schedule.liveHint}</div>}
           </div>

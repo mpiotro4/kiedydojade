@@ -3,9 +3,25 @@
 .heat-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 340px minmax(0, 1fr); }
 .heat-side { padding: var(--s3); border-right: 1px solid var(--line); overflow: auto; }
 .heat-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
-.heat-controls label:nth-child(2), .heat-controls label:nth-child(5), .heat-controls label:nth-child(6) { grid-column: 1 / -1; }
+.heat-controls label:nth-child(2), .heat-controls label:nth-child(5), .heat-controls label:nth-child(6), .heat-hours-field { grid-column: 1 / -1; }
 .heat-controls select, .heat-controls input { width: 100%; box-sizing: border-box; }
-.heat-hours { display: flex; align-items: center; gap: 6px; }
+.heat-hours-field { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--soft); font-weight: 600; }
+.heat-hours-head { display: flex; justify-content: space-between; align-items: baseline; }
+.heat-hours-head b { font-size: 15px; color: var(--fg); font-variant-numeric: tabular-nums; }
+/* two range inputs stacked into one two-handled slider; only the handles take the pointer */
+.heat-range { position: relative; height: 28px; }
+.heat-range::before { content: ''; position: absolute; left: 0; right: 0; top: 12px; height: 4px; border-radius: 2px; background: var(--line); }
+.heat-range::after { content: ''; position: absolute; top: 12px; height: 4px; border-radius: 2px; background: var(--d3, #3b82f6); left: var(--a); right: calc(100% - var(--b)); }
+.heat-range input { position: absolute; inset: 0; width: 100%; margin: 0; padding: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; z-index: 1; }
+.heat-range input::-webkit-slider-runnable-track { background: none; height: 28px; }
+.heat-range input::-moz-range-track { background: none; }
+.heat-range input::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 22px; height: 22px; margin-top: 3px; border-radius: 50%; background: var(--bg); border: 2px solid var(--fg); cursor: grab; }
+.heat-range input::-moz-range-thumb { pointer-events: auto; width: 18px; height: 18px; border-radius: 50%; background: var(--bg); border: 2px solid var(--fg); cursor: grab; }
+.heat-range input:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--d3, #3b82f6); outline-offset: 2px; }
+.heat-ticks { display: flex; justify-content: space-between; font-size: 10px; font-weight: 400; }
+.heat-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.heat-presets button { font: inherit; font-size: 12px; padding: 3px 9px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--fg); cursor: pointer; }
+.heat-presets button.on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 .heat-legend { margin: var(--s3) 0; font-size: 12px; color: var(--soft); flex-direction: column; align-items: flex-start; gap: 4px; }
 .heat-legend i { display: inline-block; width: 22px; height: 5px; border-radius: 3px; margin-right: 7px; vertical-align: middle; }
 .heat-legend i.dashed { height: 0; border-top: 4px dashed var(--d3); border-radius: 0; opacity: .6; }
