@@ -109,7 +109,7 @@ public final class GtfsTimetableSource implements TimetableSource {
 
         List<Trip> out = new ArrayList<>();
         trips.forEach((tripId, t) -> {
-            List<StopTime> sts = stopTimes.remove(tripId);   // removed: the list moves into the Trip, the map shrinks
+            ArrayList<StopTime> sts = stopTimes.remove(tripId);   // removed: the list moves into the Trip, the map shrinks
             if (sts == null || sts.size() < 2) {
                 return;
             }
