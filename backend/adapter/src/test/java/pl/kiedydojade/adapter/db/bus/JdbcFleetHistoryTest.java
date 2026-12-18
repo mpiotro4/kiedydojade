@@ -162,8 +162,9 @@ class JdbcFleetHistoryTest {
     }
 
     @Test
-    void theVehiclesOfADayComeWithTheirLines() {
-        var vehicles = history.vehiclesOn(java.time.LocalDate.of(2026, 12, 6));
-        assertThat(vehicles).containsExactly(new pl.kiedydojade.core.bus.port.FleetHistory.VehicleLines("1710", List.of("134")));
+    void theRunsOfADayComeByLineWithTheirFirstAndLastPassage() {
+        var runs = history.vehiclesOn(java.time.LocalDate.of(2026, 12, 6));
+        assertThat(runs).containsExactly(new pl.kiedydojade.core.bus.port.FleetHistory.DayRun("134", "004", "1710",
+                Instant.parse("2026-12-06T11:01:00Z"), Instant.parse("2026-12-06T11:14:00Z")));
     }
 }

@@ -222,9 +222,10 @@ final class Presenter {
         return !came.isBefore(p.p10().truncatedTo(m)) && !came.isAfter(p.p90().truncatedTo(m));
     }
 
-    static WebJson.DayVehicles dayVehicles(java.time.LocalDate day, List<pl.kiedydojade.core.bus.port.FleetHistory.VehicleLines> vehicles) {
-        return new WebJson.DayVehicles(day.toString(), vehicles.stream()
-                .map(v -> new WebJson.DayVehicle(v.vehicle(), v.lines())).toList());
+    static WebJson.DayVehicles dayVehicles(java.time.LocalDate day, List<pl.kiedydojade.core.bus.port.FleetHistory.DayRun> runs) {
+        return new WebJson.DayVehicles(day.toString(), runs.stream()
+                .map(r -> new WebJson.DayVehicle(r.line(), r.brigade(), r.vehicle(), Times.hm(r.first()), Times.hm(r.last())))
+                .toList());
     }
 
     private static String zfill(String s, int width) {

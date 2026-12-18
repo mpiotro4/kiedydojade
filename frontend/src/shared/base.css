@@ -110,3 +110,32 @@ th { font-weight: 600; color: var(--soft); font-size: 12px; }
 .livedot.off { background: var(--unk); animation: none; }
 @keyframes livepulse { 0% { box-shadow: 0 0 0 0 rgba(229,62,62,.6); } 70%, 100% { box-shadow: 0 0 0 8px rgba(229,62,62,0); } }
 @media (prefers-reduced-motion: reduce) { .livedot { animation: none; } }
+
+/* ---- phones: one tidy header row, the menu scrolls sideways instead of wrapping onto 3 lines ---- */
+@media (max-width: 640px) {
+  .page-header { padding: var(--s1) var(--s3); gap: var(--s1) var(--s3); }
+  .page-header h1 { font-size: 16px; white-space: normal; min-width: 0; }
+  .page-nav { flex: 1 1 100%; margin-left: 0; flex-wrap: nowrap; gap: var(--s3); overflow-x: auto; scrollbar-width: none;
+              -webkit-overflow-scrolling: touch; }
+  .page-nav::-webkit-scrollbar { display: none; }
+  .page-nav > * { flex: none; }
+  .page-nav a { white-space: nowrap; padding: 6px 0 4px; }
+  .nav-dev { gap: var(--s3); padding-left: var(--s3); }
+
+  .page-main { padding: var(--s3) var(--s3) var(--s5); }
+  .section-tools { margin-left: 0; width: 100%; }
+  .stats { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+  .stat-value { font-size: 20px; }
+  .table-box table.data th, .table-box table.data td { padding: 4px 8px; }
+
+  /* the strip's dot separators would start a wrapped line: use plain gaps instead */
+  .status-strip { padding: var(--s1) var(--s3); gap: var(--s1) var(--s3); }
+  .status-item + .status-item::before { display: none; }
+
+  /* controls share a row two by two; 16px keeps iOS from zooming in on focus */
+  .controls { gap: var(--s2) var(--s3); }
+  .controls:not(.stacked) > label { flex: 1 1 140px; min-width: 0; }
+  .controls:not(.stacked) select, .controls:not(.stacked) input { width: 100%; box-sizing: border-box; min-width: 0; }
+  .controls select, .controls input, .controls button, .section-tools select, .section-tools input { font-size: 16px; }
+  .legend { gap: 4px 10px; }
+}

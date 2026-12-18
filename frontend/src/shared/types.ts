@@ -66,7 +66,10 @@ export interface DayTrip { trip_id: string; line: string; direction: string; bri
 /** a vehicle's service day: its trips in the order it ran them */
 export interface VehicleDay { vehicle: string; date: string; trips: DayTrip[] }
 
-export interface DayVehicles { date: string; vehicles: { vehicle: string; lines: string[] }[] }
+/** a vehicle's run of one line on a day: its brigade and when it was first and last measured (HH:MM) */
+export interface DayRun { line: string; brigade: string; vehicle: string; from: string; to: string }
+
+export interface DayVehicles { date: string; vehicles: DayRun[] }
 
 export interface Route {
   line: string; direction_id: string; headsign: string; points: LatLon[];

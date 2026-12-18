@@ -4,8 +4,12 @@
 .jump-nav a { text-decoration: none; }
 .jump-nav a:hover { text-decoration: underline; }
 .section { scroll-margin-top: 44px; }
+@media (max-width: 640px) {
+  .jump-nav { flex-wrap: nowrap; overflow-x: auto; gap: var(--s3); padding: 6px var(--s3); white-space: nowrap; scrollbar-width: none; }
+  .logs { max-height: 320px; }
+}
 
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--s3); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: var(--s3); }
 .card { border: 1px solid var(--line); border-left-width: 4px; border-radius: var(--radius); padding: var(--s2) var(--s3); min-width: 0; }
 .card.ok { border-left-color: var(--ok); } .card.warn { border-left-color: var(--d3); } .card.bad { border-left-color: var(--d6); }
 .card h3 { margin: 0 0 6px; font-size: var(--fs-sm); color: var(--soft); text-transform: uppercase; letter-spacing: .04em; display: flex; align-items: center; gap: 6px; }

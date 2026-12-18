@@ -39,4 +39,7 @@ tr.next td.t::before { content: '▶ '; color: var(--link); font-size: 12px; }
   .sched-layout { display: block; }
   .sched-side { position: static; max-height: none; border-right: 0; border-bottom: 1px solid var(--line); }
   .sched-main .table-box.tall { max-height: 75vh; }
+  .sched-side, .sched-main { padding-left: var(--s3); padding-right: var(--s3); }
+  .board-head { flex-wrap: wrap; gap: var(--s1) var(--s3); }
+  .board-title { font-size: 16px; }
 }

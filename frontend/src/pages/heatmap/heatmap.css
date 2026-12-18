@@ -23,4 +23,7 @@
   .heat-body { display: flex; flex-direction: column-reverse; }
   .heat-map-wrap { height: 60vh; flex: none; }
   .heat-side { border-right: 0; border-top: 1px solid var(--line); overflow: visible; }
+  .heat-controls label { min-width: 0; }
+  .heat-hours select { flex: 1; min-width: 0; }
+  .heat-worst td { padding: 8px 4px; }
 }

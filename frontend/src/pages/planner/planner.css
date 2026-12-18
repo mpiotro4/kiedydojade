@@ -67,3 +67,13 @@
   .plan-map { height: 55vh; flex: none; }
   .plan-note { margin-top: 0; }
 }
+@media (max-width: 520px) {
+  .plan-side { padding: var(--s3); gap: var(--s3); }
+  .plan-when input { flex: 1 1 150px; min-width: 0; }
+  .ride { padding: var(--s2) var(--s3); }
+  .ride-top { flex-wrap: wrap; }
+  .ride-dir { flex: 1 1 0; min-width: 0; }
+  .ride-times { gap: var(--s2); }
+  .ride-t b { font-size: 22px; }
+  .est-row { grid-template-columns: minmax(0, 1fr) auto 4.5em; }
+}

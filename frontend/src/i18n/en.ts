@@ -385,10 +385,12 @@ export const en: Texts = {
 
   bus: {
     title: 'A bus\'s delay through the day',
-    vehicle: 'Vehicle (fleet number)',
+    chooseLine: 'Choose a line',
+    bus: 'Bus',
+    runLabel: (brigade: string, from: string, to: string, vehicle: string) => `brigade ${brigade} · ${from}–${to} · vehicle ${vehicle}`,
+    noRuns: 'No measured passages on that day.',
     date: 'Day',
-    show: 'Show',
-    pick: 'Choose a vehicle to see its delay on all of the day\'s trips.',
+    pick: "Choose a line and a bus to see its delay on all of the day's trips.",
     noTrips: 'This vehicle has no measured stop passages on that day.',
     vehiclesOf: (n: number) => `${n} ${n === 1 ? 'vehicle' : 'vehicles'} that day`,
     trips: (n: number) => `${n} ${n === 1 ? 'trip' : 'trips'}`,
