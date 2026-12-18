@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'preact/hooks';
 import { getJson, query } from '../../shared/api';
 import { DelayPill, Header, mount, Section, Stat, Stats, StatusItem, StatusStrip, TableBox } from '../../shared/components';
-import { fmtDelay, shortTrip } from '../../shared/format';
+import { fmtDelay, hm, shortTrip } from '../../shared/format';
 import { t } from '../../shared/i18n';
 import { useInterval } from '../../shared/hooks';
 import { DataTable, type Col } from '../../shared/table';
 import type { DayRun, DayTrip, DayVehicles, VehicleDay } from '../../shared/types';
-import { DayChart } from './DayChart';
+import { DayChart, dayExtent } from './DayChart';
 import './bus.css';
 
 // One bus through its whole day: ?vehicle=1710&date=2026-12-06 (date: a service day, by default today). The page
@@ -51,6 +51,8 @@ function App() {
   const [day, setDay] = useState<VehicleDay | null>(null);
   const [vehicles, setVehicles] = useState<DayVehicles | null>(null);
   const [active, setActive] = useState<number | null>(null);
+  /** the time the chart is narrowed to (minutes since the day's midnight); null: the whole day */
+  const [range, setRange] = useState<[number, number] | null>(null);
   const [err, setErr] = useState('');
 
   const loadDay = () => {
@@ -59,6 +61,7 @@ function App() {
       .then(d => { setDay(d); setErr(''); }).catch(e => setErr(t.common.loadError(e)));
   };
   useEffect(() => {
+    setRange(null);
     history.replaceState(null, '', '?' + query({ vehicle, date: date === today() ? '' : date }));
     loadDay();
   }, [vehicle, date]);
@@ -85,6 +88,19 @@ function App() {
   const rows = shown?.trips.map(tripRow) ?? [];
   const all = shown?.trips.flatMap(tr => tr.stops) ?? [];
   const judged = all.filter(s => s.hit != null);
+  const [full0, full1] = shown ? dayExtent(shown.trips) : [0, 1];
+  const [from, to] = range ?? [full0, full1];
+  /** a time typed in an HH:MM box as minutes of the service day: a time before the day's start is after midnight */
+  const parseTime = (v: string) => {
+    const m = Number(v.slice(0, 2)) * 60 + Number(v.slice(3, 5));
+    return m < full0 && m + 1440 <= full1 + 60 ? m + 1440 : m;
+  };
+  const setEdge = (edge: 0 | 1, v: string) => {
+    if (!v) return;
+    const m = parseTime(v);
+    const [a, b] = edge === 0 ? [m, to] : [from, m];
+    if (b - a >= 1) setRange(a <= full0 && b >= full1 ? null : [a, b]);
+  };
 
   return (
     <>
@@ -129,12 +145,24 @@ function App() {
                   {judged.length > 0 && <Stat label={t.bus.statHit}
                     value={`${Math.round((100 * judged.filter(s => s.hit).length) / judged.length)}%`} />}
                 </Stats>
-                <DayChart trips={shown.trips} active={active} onActive={setActive} />
+                <div class="controls zoom">
+                  <label>{t.bus.zoomFrom}
+                    <input type="time" value={hm(Math.floor(from) % 1440)} onChange={e => setEdge(0, e.currentTarget.value)} />
+                  </label>
+                  <label>{t.bus.zoomTo}
+                    <input type="time" value={hm(Math.ceil(to) % 1440)} onChange={e => setEdge(1, e.currentTarget.value)} />
+                  </label>
+                  <button type="button" disabled={!range} onClick={() => setRange(null)}>{t.bus.wholeDay}</button>
+                </div>
+                <DayChart trips={shown.trips} range={range} onRange={setRange} active={active} onActive={setActive} />
               </Section>
               <Section title={t.bus.tripsTitle}>
                 <TableBox>
                   <DataTable cols={TRIP_COLS} rows={rows} rowKey={r => r.trip.trip_id + r.i}
-                             onHover={r => setActive(r?.i ?? null)} isHovered={r => r.i === active} />
+                             onHover={r => setActive(r?.i ?? null)} isHovered={r => r.i === active}
+                             onRow={r => setRange([Math.max(full0, Math.floor(r.trip.stops[0].t) - 5),
+                                                   Math.min(full1, Math.ceil(r.trip.stops[r.trip.stops.length - 1].t) + 5)])}
+                             rowTitle={() => t.bus.rowZoom} />
                 </TableBox>
               </Section>
             </>

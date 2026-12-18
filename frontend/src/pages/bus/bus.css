@@ -1,5 +1,9 @@
 /* One bus through the day (/autobus). The chart takes the trip chart's look (live/DelayChart.css) and adds the trips. */
 .bus-page .controls { margin-bottom: var(--s2); }
+/* the chart is the page: it takes the whole window's width, not the other pages' column */
+main.page-main.bus-page { max-width: none; }
+.bus-page .controls.zoom { margin-bottom: var(--s2); }
+.bus-page .controls.zoom button:disabled { opacity: .5; cursor: default; }
 .bus-page .bus-lines { font-size: 13px; padding-bottom: 6px; }
 .bus-page .stats { margin-bottom: var(--s3); }
 .line-badge { display: inline-block; padding: 0 7px; border-radius: 5px; background: var(--fg); color: var(--bg); font-weight: 700; }
@@ -23,3 +27,5 @@
 .day-chart circle.miss { stroke: var(--fg); stroke-width: 1.3; }
 .day-chart .cross { stroke: var(--muted); stroke-width: 1; pointer-events: none; }
 .delay-chart-legend .sw.trip { height: 9px; background: var(--link); opacity: .12; border-left: 1px dashed var(--soft); }
+.day-chart .plot { cursor: crosshair; touch-action: pan-y; }
+.day-chart .brush { fill: var(--link); opacity: .18; stroke: var(--link); stroke-width: 1; pointer-events: none; }
