@@ -1,5 +1,6 @@
 package pl.kiedydojade.adapter.web.planner;
 
+import java.util.List;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -42,5 +43,19 @@ class PlannerController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "pick two different stops");
         }
         return planner.plan(from, to, Params.blank(at) ? null : Params.time(at));
+    }
+
+    /**
+     * What the given buses ({@code trip_id}, repeatable) did at {@code to} on the days before: median and spread of the
+     * delay of the same run (same departure time and headsign), for the planner's chart.
+     */
+    @GetMapping("/api/plan/typical")
+    PlanJson.TypicalDelays typical(@RequestParam String from, @RequestParam String to,
+                                   @RequestParam(name = "trip_id") List<String> tripIds,
+                                   @RequestParam(required = false) String at) {
+        if (from.isBlank() || to.isBlank() || from.equals(to) || tripIds.size() > 12) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "pick two different stops and a few buses");
+        }
+        return planner.typical(from, to, tripIds, Params.blank(at) ? null : Params.time(at));
     }
 }

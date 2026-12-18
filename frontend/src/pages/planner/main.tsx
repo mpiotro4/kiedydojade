@@ -7,7 +7,8 @@ import { cssVar, delayVarName } from '../../shared/delay';
 import { ago, esc, fmtDelay, warsaw } from '../../shared/format';
 import { useInterval } from '../../shared/hooks';
 import { t } from '../../shared/i18n';
-import type { Plan, PlanRide, PlanStops } from '../../shared/types';
+import type { Plan, PlanRide, PlanStops, PlanTypical, PlanTypicals } from '../../shared/types';
+import { RidesChart } from './RidesChart';
 import './planner.css';
 import { DateTimeInput24 } from '../../shared/timeinput';
 
@@ -115,6 +116,8 @@ function App() {
             ))}
           </div>
 
+          {plan && plan.from === from && plan.to === to && <CompareSection plan={plan} chosen={chosen} onPick={setChosen} live={live} />}
+
           <p class="plan-note">
             {t.planner.note(stops?.line ?? '134')}{live && ' ' + t.planner.refreshed(15)}
           </p>
@@ -122,6 +125,30 @@ function App() {
         <RideMap ride={ride} />
       </div>
     </div>
+  );
+}
+
+/** For choosing a bus: the next buses side by side by their delay at B (see RidesChart), with the typical delays from earlier days. */
+function CompareSection({ plan, chosen, onPick, live }: { plan: Plan; chosen: string | null; onPick: (id: string) => void; live: boolean }) {
+  const [typical, setTyped] = useState<Record<string, PlanTypical>>({});
+  const seq = useRef(0);
+  const ids = plan.rides.map(r => r.trip_id).join(',');
+  useEffect(() => {
+    if (!ids) { setTyped({}); return; }
+    const n = ++seq.current;
+    const q = new URLSearchParams({ from: plan.from, to: plan.to });
+    ids.split(',').forEach(id => q.append('trip_id', id));
+    if (!live) q.set('at', plan.at);
+    getJson<PlanTypicals>('/api/plan/typical?' + q)
+      .then(d => { if (n === seq.current) setTyped(Object.fromEntries(d.runs.map(r => [r.trip_id, r.typical]))); })
+      .catch(() => { if (n === seq.current) setTyped({}); });     // the chart works without the history
+  }, [ids, plan.from, plan.to, live ? '' : plan.at]);
+  if (plan.rides.length < 1) return null;
+  return (
+    <section class="compare">
+      <h2>{t.planner.compare.title(plan.to)}</h2>
+      <RidesChart rides={plan.rides} chosen={chosen} typical={typical} onPick={onPick} />
+    </section>
   );
 }
 

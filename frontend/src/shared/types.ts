@@ -188,6 +188,12 @@ export interface PlanRide {
 
 export interface Plan { at: string; at_epoch: number; live: boolean; line: string; from: string; to: string; rides: PlanRide[] }
 
+/** what the same run did at B on earlier days (median and extremes of the delay) */
+export interface PlanTypical { n: number; median: number; min: number; max: number }
+
+/** the typical delay at B of each listed bus, where earlier days have data */
+export interface PlanTypicals { from: string; to: string; runs: { trip_id: string; typical: PlanTypical }[] }
+
 // ---- heatmap (HeatmapJson) ----
 
 /** a road segment between two consecutive stops, drawn along the route */

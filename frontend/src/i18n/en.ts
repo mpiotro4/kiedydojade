@@ -80,6 +80,20 @@ export const en: Texts = {
       },
     } as Record<string, { name: string; how: string }>,
     positionAge: (ago: string) => `position from ${ago} ago`,
+    compare: {
+      title: (stop: string) => `Which bus? Delay at ${stop}`,
+      label: 'delay at the destination for each of the next buses',
+      forecast: 'forecast delay at the destination, with range (8 in 10)',
+      current: 'current delay of the bus on the way',
+      typical: (n: number) => `same run, last ${n} days: median and spread`,
+      timetable: '0 = timetable',
+      hint: 'Under each bus: departure and expected arrival.',
+      departs: 'departs', arrives: 'arrives', scheduled: 'timetable',
+      delayAt: 'delay at the destination',
+      currentNow: 'delay now',
+      typicalAt: (n: number) => `typical (${n} ${n === 1 ? 'day' : 'days'})`,
+      noForecast: 'no forecast, per timetable',
+    },
   },
 
   liveToggle: {

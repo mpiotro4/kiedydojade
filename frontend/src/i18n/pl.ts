@@ -85,6 +85,20 @@ export const pl = {
       },
     } as Record<string, { name: string; how: string }>,
     positionAge: (ago: string) => `pozycja sprzed ${ago}`,
+    compare: {
+      title: (stop: string) => `Który autobus? Opóźnienie: ${stop}`,
+      label: 'opóźnienie na przystanku docelowym dla najbliższych autobusów',
+      forecast: 'prognozowane opóźnienie na przystanku docelowym, z zakresem (8 na 10)',
+      current: 'aktualne opóźnienie autobusu w drodze',
+      typical: (n: number) => `ten sam kurs, ostatnie ${n} dni: mediana i rozrzut`,
+      timetable: '0 = rozkład',
+      hint: 'Pod każdym autobusem: odjazd i przewidywany przyjazd.',
+      departs: 'odjazd', arrives: 'przyjazd', scheduled: 'rozkład',
+      delayAt: 'opóźnienie na przystanku docelowym',
+      currentNow: 'opóźnienie teraz',
+      typicalAt: (n: number) => `typowo (${n} ${n === 1 ? 'dzień' : 'dni'})`,
+      noForecast: 'brak prognozy, wg rozkładu',
+    },
   },
 
   liveToggle: {

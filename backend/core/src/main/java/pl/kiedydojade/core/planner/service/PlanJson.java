@@ -44,4 +44,16 @@ public final class PlanJson {
     /** {@code at}: the moment asked about (local, yyyy-MM-ddTHH:mm); {@code live}: it is now. */
     public record Plan(String at, long atEpoch, boolean live, String line, String from, String to,
                        List<Ride> rides) {}
+
+    /**
+     * What the same stop pair did on earlier days for this run (same brigade, same scheduled departure): the delay at B
+     * over {@code n} days, as the median and the extremes.
+     */
+    public record Typical(int n, double median, double min, double max) {}
+
+    /** The typical delay at B of one listed bus: what the same run (same departure time) did on earlier days. */
+    public record RunTypical(String tripId, Typical typical) {}
+
+    /** {@code typical}: one entry per asked trip that has history on earlier days. */
+    public record TypicalDelays(String from, String to, List<RunTypical> runs) {}
 }
