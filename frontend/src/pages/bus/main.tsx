@@ -5,11 +5,12 @@ import { fmtDelay, shortTrip } from '../../shared/format';
 import { t } from '../../shared/i18n';
 import { useInterval } from '../../shared/hooks';
 import { DataTable, type Col } from '../../shared/table';
-import type { DayTrip, DayVehicles, VehicleDay } from '../../shared/types';
+import type { DayRun, DayTrip, DayVehicles, VehicleDay } from '../../shared/types';
 import { DayChart } from './DayChart';
 import './bus.css';
 
-// One bus through its whole day: ?vehicle=1710&date=2026-12-06 (date: a service day, by default today).
+// One bus through its whole day: ?vehicle=1710&date=2026-12-06 (date: a service day, by default today). The page
+// picks the bus by its line first (then its brigade and hours); the vehicle number is only in the URL and the label.
 // The live page's trip panel links here for the bus it shows.
 
 const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw' }).format(new Date());
@@ -45,8 +46,8 @@ const TRIP_COLS: Col<TripRow>[] = [
 function App() {
   const params = new URLSearchParams(location.search);
   const [vehicle, setVehicle] = useState(params.get('vehicle') ?? '');
+  const [line, setLine] = useState('');
   const [date, setDate] = useState(params.get('date') || today());
-  const [typed, setTyped] = useState(vehicle);
   const [day, setDay] = useState<VehicleDay | null>(null);
   const [vehicles, setVehicles] = useState<DayVehicles | null>(null);
   const [active, setActive] = useState<number | null>(null);
@@ -64,39 +65,56 @@ function App() {
   useEffect(() => {
     getJson<DayVehicles>('/api/vehicles?' + query({ date })).then(setVehicles).catch(() => setVehicles(null));
   }, [date]);
+  // a vehicle from the link says its line; choosing a line takes the first bus on it
+  const runs = vehicles?.vehicles ?? [];
+  const lines = [...new Set(runs.map(r => r.line))];
+  const ofLine = runs.filter(r => r.line === line);
+  const chosen = ofLine.find(r => r.vehicle === vehicle);
+  useEffect(() => {
+    if (!vehicles) return;
+    if (!line && vehicle) setLine(runs.find(r => r.vehicle === vehicle)?.line ?? '');
+  }, [vehicles]);
+  const pickLine = (l: string) => {
+    setLine(l);
+    setVehicle(runs.find(r => r.line === l)?.vehicle ?? '');
+  };
+  const runKey = (r: DayRun) => `${r.brigade}/${r.vehicle}`;
   useInterval(() => { if (date === today()) loadDay(); }, 60000, true);   // a past day does not change
 
   const shown = day && day.vehicle === vehicle && day.date === date ? day : null;
   const rows = shown?.trips.map(tripRow) ?? [];
   const all = shown?.trips.flatMap(tr => tr.stops) ?? [];
   const judged = all.filter(s => s.hit != null);
-  const lines = vehicles?.vehicles.find(v => v.vehicle === vehicle)?.lines;
 
   return (
     <>
       <Header page="bus" title={t.bus.title} />
       <StatusStrip>
-        {vehicles && <StatusItem>{t.bus.vehiclesOf(vehicles.vehicles.length)}</StatusItem>}
+        {vehicles && <StatusItem>{t.bus.vehiclesOf(new Set(runs.map(r => r.vehicle)).size)}</StatusItem>}
         {shown && <StatusItem>{t.bus.trips(shown.trips.length)} · {t.bus.stops(all.length)}</StatusItem>}
         {date === today() && <StatusItem>{t.common.refreshedEvery(60)}</StatusItem>}
         {err && <StatusItem level="bad">{err}</StatusItem>}
       </StatusStrip>
       <main class="page-main bus-page">
-        <form class="controls" onSubmit={e => { e.preventDefault(); setVehicle(typed.trim()); }}>
-          <label>{t.bus.vehicle}
-            <input list="bus-vehicles" value={typed} size={10} inputMode="numeric"
-                   onInput={e => setTyped(e.currentTarget.value)}
-                   onChange={e => setVehicle(e.currentTarget.value.trim())} />
-            <datalist id="bus-vehicles">
-              {vehicles?.vehicles.map(v => <option key={v.vehicle} value={v.vehicle}>{v.lines.join(', ')}</option>)}
-            </datalist>
-          </label>
+        <div class="controls">
           <label>{t.bus.date}
-            <input type="date" value={date} max={today()} onChange={e => setDate(e.currentTarget.value || today())} />
+            <input type="date" value={date} max={today()}
+                   onChange={e => { setDate(e.currentTarget.value || today()); setLine(''); setVehicle(''); }} />
           </label>
-          <button type="submit">{t.bus.show}</button>
-          {lines && <span class="muted bus-lines">{t.common.line}: {lines.join(', ')}</span>}
-        </form>
+          <label>{t.common.line}
+            <select value={line} onChange={e => pickLine(e.currentTarget.value)}>
+              <option value="">{t.bus.chooseLine}</option>
+              {lines.map(l => <option key={l} value={l}>{l}</option>)}
+            </select>
+          </label>
+          <label>{t.bus.bus}
+            <select value={chosen ? runKey(chosen) : ''}
+                    disabled={!ofLine.length} onChange={e => setVehicle(e.currentTarget.value.split('/')[1] ?? '')}>
+              {ofLine.map(r => <option key={runKey(r)} value={runKey(r)}>{t.bus.runLabel(r.brigade, r.from, r.to, r.vehicle)}</option>)}
+            </select>
+          </label>
+          {vehicles && !runs.length && <span class="muted bus-lines">{t.bus.noRuns}</span>}
+        </div>
 
         {!vehicle ? <p class="muted">{t.bus.pick}</p>
           : !shown ? (!err && <p class="muted">{t.common.loading}</p>)

@@ -68,9 +68,10 @@ public final class WebJson {
     /** A vehicle's service day: its trips in the order it ran them. */
     public record VehicleDay(String vehicle, String date, List<DayTrip> trips) {}
 
-    public record DayVehicle(String vehicle, List<String> lines) {}
+    /** A vehicle's run of one line on a day (brigade, first and last passage), for picking a bus by its line. */
+    public record DayVehicle(String line, String brigade, String vehicle, String from, String to) {}
 
-    /** The vehicles measured on a service day, for picking one. */
+    /** The runs measured on a service day, by line, for picking one. */
     public record DayVehicles(String date, List<DayVehicle> vehicles) {}
 
     public record RouteStop(String name, double lat, double lon, boolean requestStop) {}
