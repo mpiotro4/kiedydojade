@@ -90,7 +90,8 @@ class HeatmapControllerTest {
     @Test
     void segmentsAreDrawnFromTheTimetable() throws Exception {
         mvc.perform(get("/api/segments")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.lines[1]").value("326"))
+                .andExpect(jsonPath("$.lines[0]").value("134"))
+                .andExpect(jsonPath("$.lines").value(org.hamcrest.Matchers.hasItem("326")))
                 .andExpect(jsonPath("$.segments.length()").value(org.hamcrest.Matchers.greaterThan(10)))
                 .andExpect(jsonPath("$.segments[0].from").exists())
                 .andExpect(jsonPath("$.segments[0].to_name").exists())

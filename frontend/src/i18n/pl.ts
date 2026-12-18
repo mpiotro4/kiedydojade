@@ -142,6 +142,12 @@ export const pl = {
     linesTitle: 'które linie pokazać na mapie i w tabelach (zapamiętywane w tej przeglądarce)',
     noLines: 'żadna',
     allLines: 'wszystkie',
+    allLinesCount: (n: number) => `Linie: wszystkie (${n})`,
+    linesCount: (n: number, of: number) => `Linie: ${n} z ${of}`,
+    linesSearch: 'szukaj linii…',
+    addFound: 'dodaj znalezione',
+    removeFound: 'usuń znalezione',
+    noSuchLine: 'brak takiej linii',
     // the legend on the map
     legend: 'Legenda',
     noLineChosen: 'nie wybrano żadnej linii',
