@@ -405,7 +405,7 @@ export const en: Texts = {
     wholeDay: 'Whole day',
     zoomHint: "Drag across the chart to zoom in",
     rowZoom: "Click to show only this trip",
-    chartSub: 'strips = consecutive trips; hover to see the stop. Drag across the chart to narrow the time.'
+    chartSub: 'strips = consecutive trips; hover to see the stop. Drag across the chart to narrow the time.',
     chartLabel: 'the vehicle\'s delay at each stop through the day, trip by trip',
     legendDelay: 'measured delay',
     legendRange: 'forecast range from about 15 min before',

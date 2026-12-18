@@ -422,7 +422,7 @@ export const pl = {
     wholeDay: 'Cały dzień',
     zoomHint: "Przeciągnij po wykresie, by przybliżyć",
     rowZoom: "Kliknij, żeby pokazać tylko ten kurs",
-    chartSub: 'pasy = kolejne kursy; najedź, żeby zobaczyć przystanek. Przeciągnij po wykresie, żeby zawęzić czas.'
+    chartSub: 'pasy = kolejne kursy; najedź, żeby zobaczyć przystanek. Przeciągnij po wykresie, żeby zawęzić czas.',
     chartLabel: 'opóźnienie pojazdu na kolejnych przystankach w ciągu dnia, kurs po kursie',
     legendDelay: 'opóźnienie zmierzone',
     legendRange: 'przedział prognozy sprzed ok. 15 min',
