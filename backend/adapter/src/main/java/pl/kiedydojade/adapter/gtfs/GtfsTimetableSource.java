@@ -70,25 +70,27 @@ public final class GtfsTimetableSource implements TimetableSource {
             log.warn("GTFS has no trips for lines {} on {}", lines, day);
         }
 
-        // per trip: {seq, stop_id, arrival, departure, along_m, pickup_type}
-        Map<String, List<Object[]>> stopTimes = new HashMap<>();
-        Csv.read(dir.resolve(GtfsFile.STOP_TIMES.fileName()), trips::containsKey, r -> {
-            String along = r.get("shape_dist_traveled");
-            stopTimes.computeIfAbsent(r.get("trip_id"), k -> new ArrayList<>()).add(new Object[] {
-                    Integer.parseInt(r.get("stop_sequence")), r.get("stop_id"), r.get("arrival_time"),
-                    r.get("departure_time"), (along.isEmpty() ? 0.0 : Double.parseDouble(along)) * 1000,
-                    r.get("pickup_type", "0")});
-        });
-
-        Set<String> stopIds = new HashSet<>();
-        stopTimes.values().forEach(l -> l.forEach(o -> stopIds.add((String) o[1])));
-        record StopRow(String name, double lat, double lon) {}
+        // stops.txt is small (a few thousand rows): read it once, so every StopTime shares the same stop id and name
+        // strings and stop_times can be turned into StopTime objects row by row, without an intermediate copy
+        record StopRow(String id, String name, double lat, double lon) {}
         Map<String, StopRow> stops = new HashMap<>();
         Csv.read(dir.resolve(GtfsFile.STOPS.fileName()), r -> {
-            if (stopIds.contains(r.get("stop_id"))) {
-                stops.put(r.get("stop_id"), new StopRow((r.get("stop_name") + " " + r.get("stop_code")).strip(),
-                        Double.parseDouble(r.get("stop_lat")), Double.parseDouble(r.get("stop_lon"))));
-            }
+            String id = r.get("stop_id").intern();
+            stops.put(id, new StopRow(id, (r.get("stop_name") + " " + r.get("stop_code")).strip().intern(),
+                    Double.parseDouble(r.get("stop_lat")), Double.parseDouble(r.get("stop_lon"))));
+        });
+
+        Instant origin = serviceDayOrigin(day);
+        Map<String, Instant> instants = new HashMap<>();   // the same clock time recurs on many trips: one Instant each
+        Map<String, ArrayList<StopTime>> stopTimes = new HashMap<>();
+        Csv.read(dir.resolve(GtfsFile.STOP_TIMES.fileName()), trips::containsKey, r -> {
+            String along = r.get("shape_dist_traveled");
+            StopRow s = stops.get(r.get("stop_id"));
+            stopTimes.computeIfAbsent(r.get("trip_id"), k -> new ArrayList<>(40)).add(new StopTime(
+                    Integer.parseInt(r.get("stop_sequence")), s.id(), s.name(), s.lat(), s.lon(),
+                    instants.computeIfAbsent(r.get("arrival_time"), h -> origin.plusSeconds(gtfsSeconds(h))),
+                    instants.computeIfAbsent(r.get("departure_time"), h -> origin.plusSeconds(gtfsSeconds(h))),
+                    (along.isEmpty() ? 0.0 : Double.parseDouble(along)) * 1000, "3".equals(r.get("pickup_type", "0"))));
         });
 
         Set<String> shapeIds = new HashSet<>();
@@ -105,25 +107,16 @@ public final class GtfsTimetableSource implements TimetableSource {
                     pts.stream().mapToDouble(p -> p[3]).toArray()));
         });
 
-        Instant origin = serviceDayOrigin(day);
         List<Trip> out = new ArrayList<>();
         trips.forEach((tripId, t) -> {
-            List<Object[]> sts = stopTimes.getOrDefault(tripId, List.of());
-            if (sts.size() < 2) {
+            ArrayList<StopTime> sts = stopTimes.remove(tripId);   // removed: the list moves into the Trip, the map shrinks
+            if (sts == null || sts.size() < 2) {
                 return;
             }
-            sts = new ArrayList<>(sts);
-            sts.sort(Comparator.comparingInt(o -> (Integer) o[0]));
-            List<StopTime> stopList = new ArrayList<>();
-            for (Object[] o : sts) {
-                StopRow s = stops.get((String) o[1]);
-                stopList.add(new StopTime((Integer) o[0], (String) o[1], s.name(), s.lat(), s.lon(),
-                        origin.plusSeconds(gtfsSeconds((String) o[2])), origin.plusSeconds(gtfsSeconds((String) o[3])),
-                        (Double) o[4], "3".equals(o[5])));
-            }
+            sts.sort(Comparator.comparingInt(StopTime::seq));
+            sts.trimToSize();
             out.add(new Trip(tripId, t.line(), day, t.serviceId(), t.brigade(), t.directionId(),
-                    t.headsign(), t.variant(),
-                    t.shapeId(), stopList));
+                    t.headsign(), t.variant(), t.shapeId(), sts));
         });
         log.info("GTFS {}: {} trips, {} shapes, read in {} ms", day, out.size(), shapes.size(),
                 (System.nanoTime() - t0) / 1_000_000);
