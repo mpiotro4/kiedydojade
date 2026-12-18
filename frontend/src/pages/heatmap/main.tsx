@@ -16,7 +16,10 @@ type Ref = 'typical' | 'schedule';
 interface Filter { from: string; to: string; days: string; slotFrom: number; slotTo: number; line: string; ref: Ref }
 
 const DAYS = ['weekday', 'saturday', 'sunday', 'all'];
-const SLOTS = Array.from({ length: 49 }, (_, i) => i);
+const HOUR_PRESETS = [   // half-hour slots
+  { key: 'morning', from: 12, to: 18 }, { key: 'midday', from: 20, to: 28 },
+  { key: 'afternoon', from: 30, to: 38 }, { key: 'evening', from: 38, to: 46 }, { key: 'all', from: 0, to: 48 },
+];
 const slotTime = (s: number) => hm(s * 30);
 
 const today = () => warsaw(new Date()).slice(0, 10);
@@ -143,17 +146,25 @@ function App() {
                 {DAYS.map(d => <option key={d} value={d}>{t.heatmap.dayNames[d]}</option>)}
               </select>
             </label>
-            <label>{t.heatmap.hours}
-              <span class="heat-hours">
-                <select value={filter.slotFrom} onChange={e => { const v = +e.currentTarget.value; set({ slotFrom: v, slotTo: Math.max(filter.slotTo, v + 1) }); }}>
-                  {SLOTS.slice(0, 48).map(s => <option key={s} value={s}>{slotTime(s)}</option>)}
-                </select>
-                –
-                <select value={filter.slotTo} onChange={e => { const v = +e.currentTarget.value; set({ slotTo: v, slotFrom: Math.min(filter.slotFrom, v - 1) }); }}>
-                  {SLOTS.slice(1).map(s => <option key={s} value={s}>{slotTime(s)}</option>)}
-                </select>
-              </span>
-            </label>
+            <div class="heat-hours-field">
+              <div class="heat-hours-head">
+                <span>{t.heatmap.hours}</span>
+                <b>{slotTime(filter.slotFrom)}–{slotTime(filter.slotTo)}</b>
+              </div>
+              <div class="heat-range" style={{ '--a': `${filter.slotFrom / 48 * 100}%`, '--b': `${filter.slotTo / 48 * 100}%` }}>
+                <input type="range" min={0} max={48} step={1} value={filter.slotFrom} aria-label={t.heatmap.hoursFrom}
+                  onInput={e => { const v = Math.min(+e.currentTarget.value, filter.slotTo - 1); set({ slotFrom: v }); }} />
+                <input type="range" min={0} max={48} step={1} value={filter.slotTo} aria-label={t.heatmap.hoursTo}
+                  onInput={e => { const v = Math.max(+e.currentTarget.value, filter.slotFrom + 1); set({ slotTo: v }); }} />
+              </div>
+              <div class="heat-ticks"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+              <div class="heat-presets">
+                {HOUR_PRESETS.map(p => (
+                  <button type="button" key={p.key} class={p.from === filter.slotFrom && p.to === filter.slotTo ? 'on' : ''}
+                    onClick={() => set({ slotFrom: p.from, slotTo: p.to })}>{t.heatmap.presets[p.key]}</button>
+                ))}
+              </div>
+            </div>
             <label>{t.heatmap.from}
               <input type="date" value={filter.from} max={filter.to} onChange={e => e.currentTarget.value && set({ from: e.currentTarget.value })} />
             </label>

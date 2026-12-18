@@ -9,6 +9,7 @@ import { useInterval } from '../../shared/hooks';
 import { t } from '../../shared/i18n';
 import type { Plan, PlanRide, PlanStops } from '../../shared/types';
 import './planner.css';
+import { DateTimeInput24 } from '../../shared/timeinput';
 
 const saved = (k: string) => localStorage.getItem('plan.' + k) ?? '';
 const save = (k: string, v: string) => localStorage.setItem('plan.' + k, v);
@@ -94,7 +95,7 @@ function App() {
                 <button class={live ? '' : 'on'} aria-pressed={!live}
                         onClick={() => { if (live) setWhen(warsaw(new Date())); setLive(false); }}>{t.planner.otherTime}</button>
               </div>
-              {!live && <input type="datetime-local" value={when} onChange={e => e.currentTarget.value && setWhen(e.currentTarget.value)} />}
+              {!live && <DateTimeInput24 value={when} onChange={setWhen} />}
             </div>
           </div>
 
