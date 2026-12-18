@@ -8,7 +8,7 @@ import './base.css';
 
 const logo = import.meta.env.BASE_URL + 'logo.png';
 
-export type PageId = 'planner' | 'live' | 'schedule' | 'parking' | 'heatmap' | 'diagnostics' | 'agreement';
+export type PageId = 'planner' | 'live' | 'schedule' | 'parking' | 'heatmap' | 'diagnostics' | 'agreement' | 'bus';
 
 /** dev: pages about the collector itself rather than for passengers */
 const NAV: { id: PageId; href: string; dev?: boolean }[] = [
@@ -16,6 +16,7 @@ const NAV: { id: PageId; href: string; dev?: boolean }[] = [
   { id: 'schedule', href: '/rozklad' },
   { id: 'parking', href: '/parkingi' },
   { id: 'live', href: '/dev', dev: true },
+  { id: 'bus', href: '/autobus', dev: true },
   { id: 'heatmap', href: '/heatmapa', dev: true },
   { id: 'diagnostics', href: '/diagnostyka', dev: true },
   { id: 'agreement', href: '/agreement', dev: true },

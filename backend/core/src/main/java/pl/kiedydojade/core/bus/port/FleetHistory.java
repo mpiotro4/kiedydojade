@@ -1,9 +1,11 @@
 package pl.kiedydojade.core.bus.port;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import pl.kiedydojade.domain.bus.FleetBus;
+import pl.kiedydojade.domain.bus.VehiclePassage;
 import pl.kiedydojade.domain.timetable.TripSchedule;
 
 /** Where the buses were (or should have been) at a given moment, from what was stored. */
@@ -29,4 +31,15 @@ public interface FleetHistory {
 
     /** The stops of a stored trip with the passages measured up to {@code at}; empty if the trip is not stored. */
     Optional<TripSchedule> tripAt(String tripId, Instant at);
+
+    /**
+     * Every stop the vehicle was measured passing on the service day {@code day}, over all its trips, in the order
+     * it passed them; empty when it did not run that day.
+     */
+    List<VehiclePassage> vehicleDay(String vehicle, LocalDate day);
+
+    /** The vehicles with measured passages on the service day {@code day}, each with the lines it ran, by vehicle. */
+    List<VehicleLines> vehiclesOn(LocalDate day);
+
+    record VehicleLines(String vehicle, List<String> lines) {}
 }
