@@ -48,7 +48,7 @@ public final class JdbcSegmentHistory implements SegmentHistory {
                 GROUP BY GROUPING SETS ((from_stop, to_stop, day_group, slot), (from_stop, to_stop, slot),
                                         (from_stop, to_stop, day_group), (from_stop, to_stop))""")
                 .param("from", from).param("to", to)
-                .query(rs -> {
+                .query((org.springframework.jdbc.core.RowCallbackHandler) rs -> {
                     row.accept(new SegmentStats(rs.getString("from_stop"), rs.getString("to_stop"),
                             rs.getString("day_group"), (Integer) rs.getObject("slot"), rs.getDouble("median_s"),
                             rs.getDouble("p10_s"), rs.getDouble("p90_s"), rs.getInt("n")));
