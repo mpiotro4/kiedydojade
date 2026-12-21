@@ -37,7 +37,7 @@ export function init(el: HTMLElement) {
   new ResizeObserver(() => map.invalidateSize()).observe(el);   // the panel can be resized
   map.on('click', () => { if (selection.value) clearSelection(); });
   // the icons follow the theme by themselves; Leaflet's vector layers take resolved colours and are redrawn
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { drawRoutes(); if (shownTrip) drawSelectedRoute(shownTrip); });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { drawRoutes(); buses.restyle(); if (shownTrip) drawSelectedRoute(shownTrip); });
   refresh();
   setInterval(refresh, 10000);
 }
