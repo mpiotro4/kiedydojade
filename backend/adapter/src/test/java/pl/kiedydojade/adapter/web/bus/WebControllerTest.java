@@ -290,6 +290,15 @@ class WebControllerTest {
     }
 
     @Test
+    void routesCanBeAskedForByLine() throws Exception {
+        mvc.perform(get("/api/routes").param("lines", "134,999")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.routes.length()").value(2))
+                .andExpect(jsonPath("$.routes[0].line").value("134"));
+        mvc.perform(get("/api/routes").param("lines", "999")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.routes.length()").value(0));
+    }
+
+    @Test
     void vehicleDetailHasRouteAndStopPositions() throws Exception {
         mvc.perform(get("/api/vehicle/1710")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.trip_id").value("2026-12-06:134:NdS:2:1225"))

@@ -142,6 +142,7 @@ export const en: Texts = {
     noSuchLine: 'no such line',
     legend: 'Legend',
     noLineChosen: 'no line chosen',
+    routesHidden: (max: number) => `choose up to ${max} lines to see their routes`,
     legendDelays: ['early ≥1', 'on time <1', '1–3', '3–6', '>6 min'],
     symDelay: 'number = delay in min, arrow = direction of travel',
     symTentative: 'direction not confirmed',

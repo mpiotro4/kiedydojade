@@ -151,6 +151,7 @@ export const pl = {
     // the legend on the map
     legend: 'Legenda',
     noLineChosen: 'nie wybrano żadnej linii',
+    routesHidden: (max: number) => `trasy widać przy wyborze do ${max} linii`,
     legendDelays: ['przed czasem ≥1', 'na czas <1', '1–3', '3–6', '>6 min'],
     symDelay: 'liczba = opóźnienie w min, strzałka = kierunek jazdy',
     symTentative: 'kierunek niepotwierdzony',

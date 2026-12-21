@@ -11,7 +11,7 @@ import * as ctl from './controller';
 import * as playback from './playback';
 import { DateTimeInput24 } from '../../shared/timeinput';
 import {
-  allLines, atTime, detail, error, hovered, lineOn, meta, modeLabel, nextPollAt, note, panelTab, playing, routes, schedNow,
+  allLines, atTime, detail, error, hovered, lineOn, MAX_ROUTE_LINES, meta, modeLabel, nextPollAt, note, panelTab, playing, routes, schedNow,
   selection, shownLines, source, speed, speedIndex, SPEEDS, tables, type BusRow, type PanelTab, type UnmatchedRow,
 } from './state';
 
@@ -35,17 +35,18 @@ let legendOpen = !!localStorage.getItem(LEGEND_KEY);
 
 /** routes, delay colours and the symbols, folded into a corner of the map (open or not is remembered) */
 function MapLegend() {
-  const shown = routes.value.filter(r => lineOn(r.line));
+  const chosen = shownLines.value ? allLines.value.filter(lineOn).length : null;
   const delays: [number | null, string][] = [-1, 0, 1, 3, 6].map((d, i) => [d, t.live.legendDelays[i]] as [number, string]);
   return (
     <details class="map-overlay legend-box" open={legendOpen}
              onToggle={e => { legendOpen = e.currentTarget.open; localStorage.setItem(LEGEND_KEY, legendOpen ? '1' : ''); }}>
       <summary>{t.live.legend}</summary>
       <div class="legend-section">
-        {shown.map(r => (
+        {routes.value.map(r => (
           <div key={r.line + r.direction_id}><span class="swatch" style={{ background: dirVar(r.direction_id) }} />{r.line} → {r.headsign}</div>
         ))}
-        {routes.value.length > 0 && !shown.length && <div class="muted">{t.live.noLineChosen}</div>}
+        {chosen === 0 && <div class="muted">{t.live.noLineChosen}</div>}
+        {chosen != null && chosen > MAX_ROUTE_LINES && <div class="muted">{t.live.routesHidden(MAX_ROUTE_LINES)}</div>}
       </div>
       <div class="legend-section legend-delays">
         {delays.map(([d, label]) => <span key={label}><Dot color={delayVar(d)} />{label}</span>)}
