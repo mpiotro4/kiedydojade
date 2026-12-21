@@ -4,6 +4,7 @@ import java.sql.Timestamp;
 import java.time.LocalDate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -18,6 +19,8 @@ import pl.kiedydojade.core.timetable.port.TimetableArchive;
 /** The day's timetable in PostgreSQL: {@code timetable_trips} and {@code timetable_stop_times}. */
 public final class JdbcTimetableArchive implements TimetableArchive {
     private static final Logger log = LoggerFactory.getLogger(JdbcTimetableArchive.class);
+
+    private static final int STOP_BATCH = 1000;
 
     private final JdbcTemplate jdbc;
     private final TransactionTemplate tx;
@@ -34,8 +37,7 @@ public final class JdbcTimetableArchive implements TimetableArchive {
             return;
         }
         List<String> lines = trips.stream().map(Trip::line).distinct().toList();
-        record StopRow(Trip trip, StopTime stop) {}
-        List<StopRow> stops = trips.stream().flatMap(t -> t.stops().stream().map(s -> new StopRow(t, s))).toList();
+        int stopCount = trips.stream().mapToInt(t -> t.stops().size()).sum();
 
         var used = trips.stream().map(Trip::shapeId).distinct().filter(shapes::containsKey).toList();
 
@@ -64,26 +66,45 @@ public final class JdbcTimetableArchive implements TimetableArchive {
                 ps.setString(i++, t.variant());
                 ps.setString(i, t.shapeId());
             });
-            jdbc.batchUpdate("""
-                    INSERT INTO timetable_stop_times (service_date, trip_id, seq, stop_id, stop_name, stop_lat, stop_lon,
-                                                      arrival, departure, along_m, request_stop)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""", stops, 1000, (ps, row) -> {
-                StopTime s = row.stop();
-                int i = 1;
-                ps.setObject(i++, row.trip().serviceDate());
-                ps.setString(i++, row.trip().tripId());
-                ps.setInt(i++, s.seq());
-                ps.setString(i++, s.stopId());
-                ps.setString(i++, s.name());
-                ps.setDouble(i++, s.lat());
-                ps.setDouble(i++, s.lon());
-                ps.setTimestamp(i++, Timestamp.from(s.arr()));
-                ps.setTimestamp(i++, Timestamp.from(s.dep()));
-                ps.setDouble(i++, s.alongM());
-                ps.setBoolean(i, s.requestStop());
-            });
+            // a trip at a time into a bounded buffer, not one list of every stop time of the day
+            List<StopRow> buffer = new ArrayList<>(STOP_BATCH);
+            for (Trip t : trips) {
+                for (StopTime s : t.stops()) {
+                    buffer.add(new StopRow(t, s));
+                    if (buffer.size() >= STOP_BATCH) {
+                        insertStops(buffer);
+                        buffer.clear();
+                    }
+                }
+            }
+            if (!buffer.isEmpty()) {
+                insertStops(buffer);
+            }
         });
-        log.info("Saved the timetable of {}: {} trips, {} stop times, {} shapes", serviceDate, trips.size(), stops.size(),
+        log.info("Saved the timetable of {}: {} trips, {} stop times, {} shapes", serviceDate, trips.size(), stopCount,
                 used.size());
+    }
+
+    private record StopRow(Trip trip, StopTime stop) {}
+
+    private void insertStops(List<StopRow> rows) {
+        jdbc.batchUpdate("""
+                INSERT INTO timetable_stop_times (service_date, trip_id, seq, stop_id, stop_name, stop_lat, stop_lon,
+                                                  arrival, departure, along_m, request_stop)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""", rows, rows.size(), (ps, row) -> {
+            StopTime s = row.stop();
+            int i = 1;
+            ps.setObject(i++, row.trip().serviceDate());
+            ps.setString(i++, row.trip().tripId());
+            ps.setInt(i++, s.seq());
+            ps.setString(i++, s.stopId());
+            ps.setString(i++, s.name());
+            ps.setDouble(i++, s.lat());
+            ps.setDouble(i++, s.lon());
+            ps.setTimestamp(i++, Timestamp.from(s.arr()));
+            ps.setTimestamp(i++, Timestamp.from(s.dep()));
+            ps.setDouble(i++, s.alongM());
+            ps.setBoolean(i, s.requestStop());
+        });
     }
 }

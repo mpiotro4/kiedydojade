@@ -36,7 +36,7 @@ public final class SegmentForecaster implements Forecaster {
     public static final String VERSION = "segments-v1";
 
     private static final System.Logger LOG = System.getLogger(SegmentForecaster.class.getName());
-    private static final int DAYS_CACHED = 8;
+    private static final int DAYS_CACHED = 2;   // a baseline is large (every segment x day group x half hour) and barely differs from day to day
     private static final int TRIPS_CACHED = 512;
     /** A live crossing more than this many times slower (or less than this fraction) than typical is clipped. */
     private static final double MAX_SLOWER = 3.0;
@@ -163,9 +163,14 @@ public final class SegmentForecaster implements Forecaster {
         synchronized (days) {
             Day cached = days.get(d);
             if (cached == null) {
-                var rows = history.typicalTimes(d.minusDays(settings.historyDays()), d);
-                cached = new Day(new SegmentBaseline(rows, settings.minCrossings()),
-                        SegmentBaseline.dayGroup(history.dayType(d), d));
+                while (days.size() >= DAYS_CACHED) {   // make room first: old and new baseline must not coexist in memory
+                    var eldest = days.keySet().iterator();
+                    eldest.next();
+                    eldest.remove();
+                }
+                var baseline = new SegmentBaseline.Builder(settings.minCrossings());
+                history.forEachTypicalTime(d.minusDays(settings.historyDays()), d, baseline::add);
+                cached = new Day(baseline.build(), SegmentBaseline.dayGroup(history.dayType(d), d));
                 days.put(d, cached);
             }
             return cached;
