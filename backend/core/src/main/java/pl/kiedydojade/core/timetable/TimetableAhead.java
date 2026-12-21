@@ -39,7 +39,7 @@ public final class TimetableAhead {
         for (int i = 1; i <= days; i++) {
             LocalDate day = today.plusDays(i);
             try {   // the timetable also holds the previous day's trips running past midnight: those belong to that day
-                var tt = timetables.forDay(day);
+                var tt = timetables.ofDay(day);
                 var trips = tt.trips().stream().filter(t -> t.serviceDate().equals(day)).toList();
                 archive.save(day, trips, tt.shapes());
                 saved.add(day);

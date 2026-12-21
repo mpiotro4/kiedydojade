@@ -22,8 +22,15 @@ public final class JdbcSegmentHistory implements SegmentHistory {
 
     @Override
     public List<SegmentStats> typicalTimes(LocalDate from, LocalDate to) {
+        var rows = new java.util.ArrayList<SegmentStats>();
+        forEachTypicalTime(from, to, rows::add);
+        return rows;
+    }
+
+    @Override
+    public void forEachTypicalTime(LocalDate from, LocalDate to, java.util.function.Consumer<SegmentStats> row) {
         // one pass, four levels of detail; GROUPING SETS leaves the columns a level pools over as NULL
-        return sql.sql("""
+        sql.sql("""
                 WITH t AS (
                     SELECT from_stop, to_stop, travel_s,
                            CASE day_type WHEN 'SbS' THEN 'saturday' WHEN 'NdS' THEN 'sunday' ELSE 'weekday' END AS day_group,
@@ -41,10 +48,11 @@ public final class JdbcSegmentHistory implements SegmentHistory {
                 GROUP BY GROUPING SETS ((from_stop, to_stop, day_group, slot), (from_stop, to_stop, slot),
                                         (from_stop, to_stop, day_group), (from_stop, to_stop))""")
                 .param("from", from).param("to", to)
-                .query((rs, n) -> new SegmentStats(rs.getString("from_stop"), rs.getString("to_stop"),
-                        rs.getString("day_group"), (Integer) rs.getObject("slot"), rs.getDouble("median_s"),
-                        rs.getDouble("p10_s"), rs.getDouble("p90_s"), rs.getInt("n")))
-                .list();
+                .query((org.springframework.jdbc.core.RowCallbackHandler) rs -> {
+                    row.accept(new SegmentStats(rs.getString("from_stop"), rs.getString("to_stop"),
+                            rs.getString("day_group"), (Integer) rs.getObject("slot"), rs.getDouble("median_s"),
+                            rs.getDouble("p10_s"), rs.getDouble("p90_s"), rs.getInt("n")));
+                });
     }
 
     @Override

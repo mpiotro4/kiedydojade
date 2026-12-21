@@ -38,7 +38,7 @@ services:
       - path: .env
         required: false      # without it the app stops at start with "ZTM_API_KEY is not set"
     environment:
-      KIEDY_DB_URL: jdbc:postgresql://db:5432/kiedy
+      KIEDY_DB_URL: jdbc:postgresql://db:5432/kiedy?reWriteBatchedInserts=true
       KIEDY_DB_USER: ${KIEDY_DB_USER:-kiedy}
       KIEDY_DB_PASSWORD: ${KIEDY_DB_PASSWORD:-kiedy}
       KIEDY_GTFS_DIR: /data/gtfs

@@ -25,6 +25,11 @@ final class SwitchingHistory implements SegmentHistory {
     }
 
     @Override
+    public void forEachTypicalTime(LocalDate a, LocalDate b, java.util.function.Consumer<SegmentStats> row) {
+        current.forEachTypicalTime(a, b, row);
+    }
+
+    @Override
     public List<SegmentTraversal> crossings(Instant a, Instant b) {
         return current.crossings(a, b);
     }
