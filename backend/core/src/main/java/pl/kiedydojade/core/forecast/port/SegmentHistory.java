@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 import pl.kiedydojade.domain.forecast.SegmentStats;
 import pl.kiedydojade.domain.forecast.SegmentTraversal;
 
@@ -14,6 +15,14 @@ public interface SegmentHistory {
      * segment one row per day group and half hour, per day group, per half hour and overall (see {@link SegmentStats}).
      */
     List<SegmentStats> typicalTimes(LocalDate from, LocalDate to);
+
+    /**
+     * The same rows as {@link #typicalTimes}, handed over one by one: the result has hundreds of thousands of rows
+     * and the caller usually keeps only a compact copy, so it should never have to hold the whole list.
+     */
+    default void forEachTypicalTime(LocalDate from, LocalDate to, Consumer<SegmentStats> row) {
+        typicalTimes(from, to).forEach(row);
+    }
 
     /** The crossings that ended after {@code from} and at or before {@code to}. */
     List<SegmentTraversal> crossings(Instant from, Instant to);

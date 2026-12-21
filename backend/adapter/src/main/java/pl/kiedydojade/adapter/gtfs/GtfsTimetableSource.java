@@ -52,6 +52,11 @@ public final class GtfsTimetableSource implements TimetableSource {
         return tt;
     }
 
+    @Override
+    public Timetable ofDay(LocalDate day) {
+        return loadDay(day);
+    }
+
     Timetable loadDay(LocalDate day) {
         long t0 = System.nanoTime();
         log.info("Reading GTFS for lines {} on {}", lines, day);

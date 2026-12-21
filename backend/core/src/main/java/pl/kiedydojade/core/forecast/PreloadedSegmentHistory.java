@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 import pl.kiedydojade.core.forecast.port.SegmentHistory;
 import pl.kiedydojade.domain.forecast.SegmentStats;
 import pl.kiedydojade.domain.forecast.SegmentTraversal;
@@ -32,6 +33,11 @@ public final class PreloadedSegmentHistory implements SegmentHistory {
     @Override
     public List<SegmentStats> typicalTimes(LocalDate fromDay, LocalDate toDay) {
         return delegate.typicalTimes(fromDay, toDay);
+    }
+
+    @Override
+    public void forEachTypicalTime(LocalDate fromDay, LocalDate toDay, Consumer<SegmentStats> row) {
+        delegate.forEachTypicalTime(fromDay, toDay, row);
     }
 
     @Override
