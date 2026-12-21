@@ -2,6 +2,7 @@ package pl.kiedydojade.core.bus.service;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -85,9 +86,10 @@ public class FleetService {
         return new WebJson.Frames(step, Message.PLAYBACK.text(lang), frames);
     }
 
-    public WebJson.Routes routes() {
+    /** The routes of these lines, for the map; {@code lines} null: of all lines. */
+    public WebJson.Routes routes(Collection<String> lines) {
         var tt = tracking.state().timetable();
-        return tt == null ? new WebJson.Routes(List.of()) : Presenter.routes(tt);
+        return tt == null ? new WebJson.Routes(List.of()) : Presenter.routes(tt, lines);
     }
 
     /** Empty when the vehicle is not matched to a trip. The stops it has not passed yet get a forecast from now. */

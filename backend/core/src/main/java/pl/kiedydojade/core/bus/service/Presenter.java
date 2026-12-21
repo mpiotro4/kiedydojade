@@ -2,10 +2,13 @@ package pl.kiedydojade.core.bus.service;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import pl.kiedydojade.domain.bus.FleetBus;
 import pl.kiedydojade.domain.forecast.Forecast;
@@ -133,11 +136,17 @@ final class Presenter {
     /**
      * One route per line and direction: the shape most trips use, with its stops, and the other shapes trips of
      * that direction run as variants, most used first, so a bus on a short or extended trip is still on a drawn
-     * route (line 112's trips to Karolin are not on its main route to Nowe Bemowo).
+     * route (line 112's trips to Karolin are not on its main route to Nowe Bemowo). The shapes are simplified:
+     * all lines together have hundreds of thousands of points, more than a browser can draw. {@code lines}: only
+     * these; {@code null}: all.
      */
-    static WebJson.Routes routes(Timetable tt) {
+    static WebJson.Routes routes(Timetable tt, Collection<String> lines) {
         Map<String, List<Trip>> groups = new TreeMap<>();
+        Set<String> wanted = lines == null ? null : new HashSet<>(lines);
         for (Trip t : tt.trips()) {
+            if (wanted != null && !wanted.contains(t.line())) {
+                continue;
+            }
             groups.computeIfAbsent(t.line() + "\0" + t.directionId(), k -> new ArrayList<>()).add(t);
         }
         List<WebJson.Route> routes = new ArrayList<>();
@@ -165,21 +174,29 @@ final class Presenter {
             List<List<double[]>> variants = count.entrySet().stream()
                     .filter(e -> !e.getKey().equals(shapeId) && tt.shapes().get(e.getKey()) != null)
                     .sorted(Map.Entry.<String, Integer>comparingByValue().reversed())
-                    .map(e -> latLons(tt.shapes().get(e.getKey())))
+                    .map(e -> routeLatLons(tt.shapes().get(e.getKey())))
                     .toList();
             routes.add(new WebJson.Route(first.line(), first.directionId(), headsign,
-                    latLons(tt.shapes().get(shapeId)), variants,
+                    routeLatLons(tt.shapes().get(shapeId)), variants,
                     first.stops().stream().map(s -> new WebJson.RouteStop(s.name(), s.lat(), s.lon(), s.requestStop()))
                             .toList()));
         }
         return new WebJson.Routes(routes);
     }
 
+    /** how far a simplified route may run from the real shape, metres */
+    private static final double ROUTE_TOLERANCE_M = 3;
+
     private static List<double[]> latLons(Polyline shape) {
-        if (shape == null) {
-            return List.of();
-        }
-        return shape.latLons().stream().map(p -> new double[] {Precision.COORDINATE.round(p[0]), Precision.COORDINATE.round(p[1])}).toList();
+        return shape == null ? List.of() : rounded(shape.latLons());
+    }
+
+    private static List<double[]> routeLatLons(Polyline shape) {
+        return shape == null ? List.of() : rounded(shape.simplifiedLatLons(ROUTE_TOLERANCE_M));
+    }
+
+    private static List<double[]> rounded(List<double[]> latLons) {
+        return latLons.stream().map(p -> new double[] {Precision.COORDINATE.round(p[0]), Precision.COORDINATE.round(p[1])}).toList();
     }
 
 

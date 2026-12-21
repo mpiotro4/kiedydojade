@@ -2,6 +2,7 @@ package pl.kiedydojade.adapter.web.bus;
 
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.util.List;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -89,9 +90,10 @@ class WebController {
         return map.basemap();
     }
 
+    /** The routes to draw. {@code lines}: comma-separated, only these; without it all lines (megabytes). */
     @GetMapping("/api/routes")
-    WebJson.Routes routes() {
-        return fleet.routes();
+    WebJson.Routes routes(@RequestParam(required = false) List<String> lines) {
+        return fleet.routes(lines);
     }
 
     @GetMapping("/api/vehicle/{vehicle}")
