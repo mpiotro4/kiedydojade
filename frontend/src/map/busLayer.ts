@@ -26,6 +26,9 @@ export const dirVar = (directionId: string | undefined) => `var(--dir${Number(di
 const arrow = (bearing: number | null | undefined, fill: string) => bearing == null ? '' :
   `<g transform="rotate(${bearing} 20 20)"><path d="M20 -2 L29 12 L11 12 Z" style="fill:${fill}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></g>`;
 
+/** the delay in whole minutes, as written on the bus */
+const delayLabel = (d: number | null | undefined) => (d == null ? '?' : (d > 0 ? '+' : '') + Math.round(d));
+
 // The icons are SVG in the page, so the theme's colours (var(--…)) apply and follow a light/dark switch.
 function iconHtml(b: MapBus): string {
   if (b.kind === 'unmatched') {
@@ -39,7 +42,7 @@ function iconHtml(b: MapBus): string {
   // measured: circle in the delay colour with the delay in minutes, an arrow for the direction of travel
   const fill = delayVar(b.delay_min), d = b.delay_min;
   const ring = b.selected ? `<circle cx="20" cy="20" r="17" fill="none" style="stroke:var(--ring)" stroke-width="3"/>` : '';
-  const label = d == null ? '?' : (d > 0 ? '+' : '') + Math.round(d);
+  const label = delayLabel(d);
   return `<svg width="40" height="40" viewBox="0 0 40 40">${ring}${arrow(b.bearing, fill)}
     <circle cx="20" cy="20" r="12.5" style="fill:${fill}" stroke="#fff" stroke-width="2.5" ${b.tentative ? 'stroke-dasharray="7 4"' : ''}/>
     <text x="20" y="24.2" text-anchor="middle" font-size="11.5" font-weight="700" font-family="system-ui, sans-serif" fill="${textOnDelay(d)}">${label}</text></svg>`;
@@ -50,14 +53,14 @@ const signature = (b: MapBus) => `${b.kind}|${b.line}|${b.delay_min}|${b.tentati
 
 const icon = (b: MapBus) => L.divIcon({ className: b.kind === 'unmatched' ? 'bus-dot' : 'bus', iconSize: [40, 40], iconAnchor: [20, 20], html: iconHtml(b) });
 
-/** more buses than this in view are drawn as dots; an icon is an SVG element with a shadow, too slow in thousands */
+/** more buses than this in view are drawn as dots on a canvas; an icon is an SVG element with a shadow, too slow in thousands */
 const MAX_ICONS = 120;
 
 /** how the bus looks as a dot on the canvas; highlighted: bigger, with a ring */
 function dotStyle(b: MapBus, highlighted: boolean): L.CircleMarkerOptions {
   const planned = b.kind === 'planned', unmatched = b.kind === 'unmatched';
   return {
-    radius: highlighted ? 9 : unmatched ? 4 : planned ? 5 : 6,
+    radius: unmatched ? (highlighted ? 7 : 4) : highlighted ? 12 : 9,
     weight: highlighted ? 3 : planned ? 2.5 : 1.5,
     color: highlighted ? cssVar('--link') : planned ? cssVar(`--dir${Number(b.direction_id) % 2 ? 1 : 0}`) : '#fff',
     fillColor: planned ? '#fff' : cssVar(unmatched ? '--unk' : delayVarName(b.delay_min)),
@@ -66,16 +69,43 @@ function dotStyle(b: MapBus, highlighted: boolean): L.CircleMarkerOptions {
   };
 }
 
+/** what is written in the dot, as in the icon: the delay, or the line of a bus placed by the timetable */
+function dotText(b: MapBus): { text: string; color: string } | null {
+  if (b.kind === 'unmatched') return null;
+  if (b.kind === 'planned') return { text: b.line, color: '#1a202c' };
+  return { text: delayLabel(b.delay_min), color: textOnDelay(b.delay_min) };
+}
+
+/** what LabelledDot uses of Leaflet's canvas renderer, which has no public way to draw text */
+interface CanvasInternals { _drawing: boolean; _ctx: CanvasRenderingContext2D; _updateCircle(layer: L.CircleMarker): void }
+
+/** a circle marker with a short text in it, drawn on the same canvas */
+class LabelledDot extends L.CircleMarker {
+  label: { text: string; color: string } | null = null;
+
+  _updatePath() {
+    const { _renderer: canvas, _point: at } = this as unknown as { _renderer: CanvasInternals; _point: L.Point };
+    canvas._updateCircle(this);
+    if (!canvas._drawing || !this.label) return;
+    const ctx = canvas._ctx;
+    ctx.font = '700 10px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = this.label.color;
+    ctx.fillText(this.label.text, at.x, at.y + .5);
+  }
+}
+
 const zIndex = (b: MapBus) => (b.kind === 'unmatched' ? 0 : b.selected ? 2000 : 1000);
 
-interface Entry { layer: L.Marker | L.CircleMarker; sig: string; bus: MapBus }
+interface Entry { layer: L.Marker | LabelledDot; sig: string; bus: MapBus }
 
 /**
  * The buses on the map, kept by key: show() moves the ones that stay, redraws one only when what it shows changed,
  * and drops the ones that are gone. Cheap enough to call on every animation frame of a playback.
  *
- * Only the buses in view are on the map. Up to MAX_ICONS of them are full icons; more are plain dots on one canvas
- * (the selected bus keeps its icon), which zooming in turns back into icons.
+ * Only the buses in view are on the map. Up to MAX_ICONS of them are full icons; more are dots with the same number
+ * on one canvas, which zooming in turns back into icons. While a bus is selected it is the only one shown.
  */
 export class BusLayer {
   private readonly group: L.LayerGroup;
@@ -106,7 +136,8 @@ export class BusLayer {
 
   private mark({ layer, bus }: Entry) {
     const on = this.hl != null && bus.key === this.hl;
-    if (layer instanceof L.CircleMarker) {       // not turned into an icon: that would close its tooltip
+    if (layer instanceof LabelledDot) {          // not turned into an icon: that would close its tooltip
+      layer.label = dotText(bus);
       layer.setStyle(dotStyle(bus, on));
       layer.setRadius(dotStyle(bus, on).radius!);
       if (on) layer.bringToFront();
@@ -118,8 +149,9 @@ export class BusLayer {
 
   private create(b: MapBus, dot: boolean): Entry {
     const layer = dot
-      ? L.circleMarker([b.lat, b.lon], { ...dotStyle(b, false), renderer: this.canvas, bubblingMouseEvents: false })
+      ? new LabelledDot([b.lat, b.lon], { ...dotStyle(b, false), renderer: this.canvas, bubblingMouseEvents: false })
       : L.marker([b.lat, b.lon], { icon: icon(b), zIndexOffset: zIndex(b) });
+    if (layer instanceof LabelledDot) layer.label = dotText(b);
     const entry: Entry = { layer, sig: signature(b), bus: b };
     layer.bindTooltip(() => entry.bus.tooltip(), { direction: 'top', offset: [0, dot ? -6 : b.kind === 'unmatched' ? -8 : -16] });
     layer.on('click', ev => { L.DomEvent.stopPropagation(ev); entry.bus.onClick?.(); });
@@ -136,14 +168,15 @@ export class BusLayer {
 
   private render() {
     const view = this.map.getBounds().pad(0.2);
-    const inView = this.buses.filter(b => view.contains([b.lat, b.lon]));
+    const selected = this.buses.filter(b => b.selected);
+    const inView = (selected.length ? selected : this.buses).filter(b => view.contains([b.lat, b.lon]));
     const many = inView.length > MAX_ICONS;
     const seen = new Set<string>();
     for (const b of inView) {
-      const key = b.kind + ':' + b.key, dot = many && !b.selected;
+      const key = b.kind + ':' + b.key, dot = many;
       seen.add(key);
       let e = this.pool.get(key);
-      if (e && dot !== (e.layer instanceof L.CircleMarker)) { this.group.removeLayer(e.layer); e = undefined; }
+      if (e && dot !== (e.layer instanceof LabelledDot)) { this.group.removeLayer(e.layer); e = undefined; }
       if (!e) {
         e = this.create(b, dot);
         this.pool.set(key, e);
