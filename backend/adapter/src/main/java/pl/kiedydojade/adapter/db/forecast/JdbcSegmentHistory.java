@@ -30,7 +30,7 @@ public final class JdbcSegmentHistory implements SegmentHistory {
     @Override
     public void forEachTypicalTime(LocalDate from, LocalDate to, java.util.function.Consumer<SegmentStats> row) {
         // one pass, four levels of detail; GROUPING SETS leaves the columns a level pools over as NULL
-        return sql.sql("""
+        sql.sql("""
                 WITH t AS (
                     SELECT from_stop, to_stop, travel_s,
                            CASE day_type WHEN 'SbS' THEN 'saturday' WHEN 'NdS' THEN 'sunday' ELSE 'weekday' END AS day_group,
