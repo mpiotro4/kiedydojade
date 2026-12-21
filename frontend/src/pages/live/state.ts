@@ -32,6 +32,9 @@ export const allLines = signal<string[]>([]);
 export const shownLines = signal<Set<string> | null>(null);
 export const lineOn = (line: string) => !shownLines.value || shownLines.value.has(line);
 
+/** routes are drawn only when at most this many lines are chosen (the selected bus's trip is always drawn) */
+export const MAX_ROUTE_LINES = 10;
+/** the drawn routes */
 export const routes = signal<Route[]>([]);
 
 /** One row of the vehicles table, whatever the source. Live-only columns are undefined in the time views. */

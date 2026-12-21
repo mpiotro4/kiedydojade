@@ -9,15 +9,15 @@ import { BusLayer, type MapBus } from '../../map/busLayer';
 import { createMap } from '../../map/map';
 import * as playback from './playback';
 import {
-  allLines, atTime, detail, error, hovered, lineOn, meta, modeLabel, nextPollAt, note, panelTab, playing, routes, schedNow, selection,
-  shownLines, source, tables, type BusRow, type Selection, type UnmatchedRow,
+  allLines, atTime, detail, error, hovered, lineOn, MAX_ROUTE_LINES, meta, modeLabel, nextPollAt, note, panelTab, playing, routes,
+  schedNow, selection, shownLines, source, tables, type BusRow, type Selection, type UnmatchedRow,
 } from './state';
 
 // The live page's behaviour: what to fetch for the chosen view, and drawing it on the map. Components call the
 // exported actions; tables and texts reach them through the signals in state.ts.
 
 let map: L.Map, routeLayer: L.LayerGroup, selLayer: L.LayerGroup, buses: BusLayer;
-let fitted = false;            // the map is fitted to the routes once, when both routes and lines are known
+let fitted = false;            // the map is placed once, when the chosen lines are known
 let routesFaded = false;       // a selected trip hides the other routes
 let detailLine: string | null = null;   // the line of the trip in the detail table
 let shownTrip: TripDetail | null = null;
@@ -38,33 +38,57 @@ export function init(el: HTMLElement) {
   map.on('click', () => { if (selection.value) clearSelection(); });
   // the icons follow the theme by themselves; Leaflet's vector layers take resolved colours and are redrawn
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { drawRoutes(); if (shownTrip) drawSelectedRoute(shownTrip); });
-  loadRoutes();
   refresh();
   setInterval(refresh, 10000);
 }
 
 // ---- routes ----
 
+/** the middle of Warsaw: the view when there are too many lines to fit the map to their routes */
+const CITY: L.LatLngTuple = [52.23, 21.01];
+
 const dirColor = (directionId: string) => cssVar(Number(directionId) % 2 ? '--dir1' : '--dir0');
 
+/** fetched routes by line, so choosing a line again does not ask the server */
+const routeCache = new Map<string, Route[]>();
+let routesRetry: ReturnType<typeof setTimeout> | undefined, retryMs = 3000;
+
+/** the chosen lines in the configured order; none until the server has told which lines there are */
+const chosenLines = () => (shownLines.value ? allLines.value.filter(lineOn) : []);
+
+/**
+ * Fetches the routes of the chosen lines that are not here yet, then draws them. With more than MAX_ROUTE_LINES
+ * chosen no routes are drawn: all of them together are too much for the browser. The buses are shown anyway.
+ */
 async function loadRoutes() {
+  clearTimeout(routesRetry);
+  const chosen = chosenLines();
+  if (chosen.length > MAX_ROUTE_LINES && !fitted) { map.setView(CITY, 11); fitted = true; }
+  const missing = chosen.length > MAX_ROUTE_LINES ? [] : chosen.filter(l => !routeCache.has(l));
+  drawRoutes();                              // what is here already, without waiting for the rest
+  if (!missing.length) return;
   let data: Route[] = [];
-  try { data = (await getJson<{ routes: Route[] }>('/api/routes')).routes; } catch { /* retried below */ }
-  if (!data.length) { setTimeout(loadRoutes, 3000); return; }   // timetable still loading
-  routes.value = data;
+  try { data = (await getJson<{ routes: Route[] }>('/api/routes?' + query({ lines: missing.join(',') }))).routes; } catch { /* retried below */ }
+  // nothing came: the timetable is still loading, the request failed, or these lines have no trips today
+  if (!data.length) { routesRetry = setTimeout(loadRoutes, retryMs); retryMs = Math.min(retryMs * 2, 60000); return; }
+  retryMs = 3000;
+  for (const l of missing) routeCache.set(l, data.filter(r => r.line === l));
   drawRoutes();
 }
 
 /** the routes of the chosen lines, faint: each direction's main shape and its variants as one line, so where
  *  they overlap it is not drawn darker; the map is fitted to the main shapes only */
 function drawRoutes() {
+  const chosen = chosenLines();
+  routes.value = chosen.length > MAX_ROUTE_LINES ? [] : chosen.flatMap(l => routeCache.get(l) ?? []);
   routeLayer.clearLayers();
   const bounds = L.latLngBounds([]);
-  for (const r of routes.value.filter(r => lineOn(r.line))) {
+  for (const r of routes.value) {
     routeLayer.addLayer(L.polyline([r.points, ...(r.variants ?? [])], { color: dirColor(r.direction_id), weight: 3, opacity: routesFaded ? 0 : .35, interactive: false }));
     bounds.extend(r.points);
   }
-  if (!fitted && shownLines.value && bounds.isValid()) { map.fitBounds(bounds, { padding: [40, 40] }); fitted = true; }
+  // only once all chosen lines are here, so the map is not fitted to a part of them
+  if (!fitted && chosen.every(l => routeCache.has(l)) && bounds.isValid()) { map.fitBounds(bounds, { padding: [40, 40] }); fitted = true; }
 }
 
 function fadeRoutes(faded: boolean) {
@@ -104,13 +128,13 @@ function setLines(lines: string[]) {
   try { saved = JSON.parse(localStorage.getItem(LINES_KEY) ?? 'null'); } catch { /* nothing usable remembered */ }
   const keep = Array.isArray(saved) ? saved.filter(l => lines.includes(l)) : [];
   shownLines.value = new Set(Array.isArray(saved) && (keep.length || !saved.length) ? keep : lines);   // [] = all hidden on purpose
-  drawRoutes();
+  loadRoutes();
 }
 
 export function showLines(lines: Set<string>) {
   shownLines.value = lines;
   localStorage.setItem(LINES_KEY, JSON.stringify([...lines]));
-  drawRoutes();
+  loadRoutes();
   if (selection.value && detailLine != null && !lineOn(detailLine)) { clearSelection(); return; }
   if (playing.value) { playback.redrawTable(); return; }   // the next animation frame redraws the map
   render();

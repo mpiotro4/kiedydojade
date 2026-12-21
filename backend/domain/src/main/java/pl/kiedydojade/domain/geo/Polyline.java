@@ -1,6 +1,9 @@
 package pl.kiedydojade.domain.geo;
 
+import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Deque;
 import java.util.List;
 
 /**
@@ -82,6 +85,51 @@ public final class Polyline {
             out[i] = Geo.toLatLon(x[i], y[i]);
         }
         return Arrays.asList(out);
+    }
+
+    /**
+     * The shape as {lat, lon} pairs without the points it does not need: every dropped point is within
+     * {@code toleranceM} of the line that is left (Douglas-Peucker). For drawing; matching uses all points.
+     */
+    public List<double[]> simplifiedLatLons(double toleranceM) {
+        boolean[] keep = new boolean[x.length];
+        keep[0] = true;
+        keep[x.length - 1] = true;
+        Deque<int[]> spans = new ArrayDeque<>();
+        spans.push(new int[] {0, x.length - 1});
+        while (!spans.isEmpty()) {
+            int[] span = spans.pop();
+            int farthest = -1;
+            double max = toleranceM;
+            for (int i = span[0] + 1; i < span[1]; i++) {
+                double d = distanceToSegment(i, span[0], span[1]);
+                if (d > max) {
+                    max = d;
+                    farthest = i;
+                }
+            }
+            if (farthest >= 0) {
+                keep[farthest] = true;
+                spans.push(new int[] {span[0], farthest});
+                spans.push(new int[] {farthest, span[1]});
+            }
+        }
+        List<double[]> out = new ArrayList<>();
+        for (int i = 0; i < x.length; i++) {
+            if (keep[i]) {
+                out.add(Geo.toLatLon(x[i], y[i]));
+            }
+        }
+        return out;
+    }
+
+    /** Metres from point {@code i} to the segment between points {@code a} and {@code b}. */
+    private double distanceToSegment(int i, int a, int b) {
+        double dx = x[b] - x[a];
+        double dy = y[b] - y[a];
+        double seg2 = dx * dx + dy * dy;
+        double f = seg2 == 0 ? 0.0 : Math.max(0.0, Math.min(1.0, ((x[i] - x[a]) * dx + (y[i] - y[a]) * dy) / seg2));
+        return Math.hypot(x[i] - (x[a] + f * dx), y[i] - (y[a] + f * dy));
     }
 
     /** Direction of travel at a point along the line, degrees clockwise from north. */
