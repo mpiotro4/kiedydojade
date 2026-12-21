@@ -148,7 +148,7 @@ export const en: Texts = {
     symTentative: 'direction not confirmed',
     symPlanned: 'position from the timetable (line number)',
     symUnmatched: 'not matched to a trip',
-    legendHint: 'click a bus to show its trip’s route and stops; many buses are drawn as dots, zoom in to see delays',
+    legendHint: 'click a bus to show only it, with its trip’s route and stops; click the map to go back',
     realTime: 'real time',
     moment: 'moment:',
     replayHour: 'replay the last hour',

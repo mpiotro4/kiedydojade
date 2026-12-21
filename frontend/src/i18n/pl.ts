@@ -157,7 +157,7 @@ export const pl = {
     symTentative: 'kierunek niepotwierdzony',
     symPlanned: 'pozycja z rozkładu (numer linii)',
     symUnmatched: 'niedopasowany do kursu',
-    legendHint: 'kliknij autobus, aby pokazać trasę kursu z przystankami; przy wielu autobusach widać kropki, przybliż, aby zobaczyć opóźnienia',
+    legendHint: 'kliknij autobus, aby pokazać tylko jego i trasę kursu z przystankami; kliknij w mapę, aby wrócić',
     // the time bar
     realTime: 'czas rzeczywisty',
     moment: 'chwila:',
