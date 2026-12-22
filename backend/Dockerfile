@@ -36,5 +36,11 @@ FROM eclipse-temurin:25-jre
 WORKDIR /app
 COPY --from=build /build/backend/app/target/kiedy-*.jar app.jar
 ENV KIEDY_GTFS_DIR=/data/gtfs
+# Runs as an unprivileged user. /data is the only place it writes to; a volume mounted there has to belong to this uid
+# (docker-compose.yml: the data-owner service sees to it).
+RUN useradd --system --uid 10001 --user-group --no-create-home kiedy && mkdir /data && chown kiedy:kiedy /data
+USER 10001:10001
 EXPOSE 8134
+# the planner page is a static file: it answers as soon as the web server is up, without touching the database
+HEALTHCHECK --interval=30s --timeout=5s --start-period=3m --retries=3 CMD curl -fsS -o /dev/null http://localhost:8134/ || exit 1
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]

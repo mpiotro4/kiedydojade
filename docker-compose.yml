@@ -24,6 +24,16 @@ services:
       timeout: 3s
       retries: 10
 
+  # The app runs as uid 10001, but ./data on the host is created by Docker (or an older, root image) as root's:
+  # hand it over before every start. Runs for a moment and exits.
+  data-owner:
+    image: ghcr.io/mpiotro4/kiedydojade:prod
+    user: root
+    entrypoint: ["chown", "-R", "10001:10001", "/data"]
+    mem_limit: 64m
+    volumes:
+      - ./data:/data:Z
+
   app:
     # prod pulls this image (built in GitHub Actions, see deploy/README.md); `docker compose build app` builds it locally
     image: ghcr.io/mpiotro4/kiedydojade:prod
@@ -34,6 +44,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      data-owner:
+        condition: service_completed_successfully
     env_file:
       - path: .env
         required: false      # without it the app stops at start with "ZTM_API_KEY is not set"
