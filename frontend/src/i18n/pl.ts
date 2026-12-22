@@ -40,7 +40,7 @@ export const pl = {
 
   header: {
     titles: {
-      map: 'mapa na żywo', planner: 'planer podróży', live: 'mapa na żywo (dev)', schedule: 'rozkład jazdy', parking: 'parkingi', heatmap: 'gorące odcinki (dev)', diagnostics: 'diagnostyka', agreement: 'zgodność z GTFS-RT', bus: 'autobus przez cały dzień (dev)',
+      planner: 'planer podróży', live: 'mapa na żywo (dev)', schedule: 'rozkład jazdy', parking: 'parkingi', heatmap: 'gorące odcinki (dev)', diagnostics: 'diagnostyka', agreement: 'zgodność z GTFS-RT', bus: 'autobus przez cały dzień (dev)',
     },
     nav: {
       planner: 'planer podróży', live: 'mapa na żywo', schedule: 'rozkład jazdy', parking: 'parkingi', heatmap: 'heatmapa', diagnostics: 'diagnostyka', agreement: 'zgodność z GTFS-RT', bus: 'autobus',
