@@ -40,13 +40,18 @@ const loadingHtml = `<style>
 })();
 </script>`;
 
+// Visit counter (GoatCounter), added to every page here. count.js itself skips localhost, so development is not counted.
+const counterHtml = `<script data-goatcounter="https://mpiotro4.goatcounter.com/count"
+  async src="//gc.zgo.at/count.js"></script>`;
+
 export default defineConfig({
   base: '/static/',
   plugins: [
     preact(),
     {
       name: 'kiedy-loading',
-      transformIndexHtml: html => html.replace('<div id="app"></div>', '<div id="app"></div>\n' + loadingHtml),
+      transformIndexHtml: html => html.replace('<div id="app"></div>', '<div id="app"></div>\n' + loadingHtml)
+        .replace('</body>', counterHtml + '\n</body>'),
     },
     {
       name: 'kiedy-page-routes',
