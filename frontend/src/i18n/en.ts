@@ -319,6 +319,7 @@ export const en: Texts = {
     busesCard: 'Buses',
     onlineNow: 'online now',
     onlineOf: (n: number, of: number) => `${n} of ${of} seen`,
+    lineCount: (n: number) => `${n} ${plural(n, 'line', 'lines')}`,
     lines: 'lines',
     pollInterval: 'poll interval',
     collectionHours: 'collection hours',

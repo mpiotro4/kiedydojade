@@ -77,6 +77,17 @@ function Card({ light, title, children }: { light: Light; title: string; childre
   return <div class={'card ' + light}><h3><Lamp light={light} /> {title}</h3><dl>{children}</dl></div>;
 }
 
+/** a few lines are written out; a long list (all of ZTM is some 290) folds to its count */
+function Lines({ lines }: { lines: string[] }) {
+  if (lines.length <= 20) return <>{lines.join(', ')}</>;
+  return (
+    <details class="lines">
+      <summary>{t.diagnostics.lineCount(lines.length)}</summary>
+      <div>{lines.join(', ')}</div>
+    </details>
+  );
+}
+
 function Cards({ d, l }: { d: Diag; l: ReturnType<typeof lights> }) {
   const p = d.poll, c = d.config, tt = d.timetable;
   const days = d.db?.timetable_days ?? [];
@@ -90,7 +101,7 @@ function Cards({ d, l }: { d: Diag; l: ReturnType<typeof lights> }) {
       </Card>
       <Card light={l.buses} title={t.diagnostics.busesCard}>
         <Row k={t.diagnostics.onlineNow}>{t.diagnostics.onlineOf(l.online, d.vehicles.length)}</Row>
-        <Row k={t.diagnostics.lines}>{c.lines.join(', ')}</Row>
+        <Row k={t.diagnostics.lines}><Lines lines={c.lines} /></Row>
         <Row k={t.diagnostics.pollInterval}>{c.poll_interval_s} s</Row>
         <Row k={t.diagnostics.collectionHours}>{c.collection_hours.length ? c.collection_hours.join(', ') : t.diagnostics.allDay}</Row>
       </Card>

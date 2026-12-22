@@ -331,6 +331,7 @@ export const pl = {
     busesCard: 'Autobusy',
     onlineNow: 'online teraz',
     onlineOf: (n: number, of: number) => `${n} z ${of} widzianych`,
+    lineCount: (n: number) => `${n} ${plural(n, 'linia', 'linie', 'linii')}`,
     lines: 'linie',
     pollInterval: 'co ile odpytujemy',
     collectionHours: 'godziny zbierania',
