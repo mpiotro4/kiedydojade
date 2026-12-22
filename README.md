@@ -90,6 +90,10 @@ Nowy kurs jest dopasowywany tylko w oknie od 20 min przed pierwszym odjazdem do 
 
 Zapisane wcześniej pozycje i przejazdy zostają bez zmian (backfill uzupełnia tylko niedopasowane).
 
+## Trasy „tam i z powrotem”
+
+`MATCHER_VERSION` 5. Trasa, która wjeżdża w ulicę i wraca tą samą (np. 126 przy Marcelinie), ma tam dwa miejsca o kilka metrów od siebie. Tracker bierze to, które kontynuuje dotychczasową jazdę, a nie po prostu najbliższe; dla kursu, na którym autobus jeszcze nie jest, to, które najlepiej pasuje do rozkładu. Kurs porzucony z powodu cofania wraca do gry po `matching.backwards-window-s`, chyba że autobus ukończył już późniejszy. Autobus, który odjechał z pętli bez postoju, też przechodzi na następny kurs.
+
 ## Selektor czasu
 
 Obok tytułu jest przełącznik „Na żywo” (włączony = widok na żywo, z czerwoną pulsującą kropką obok, wyłączony = szara nieruchoma kropka; wyłączenie przechodzi do widoku wybranej chwili, od bieżącej minuty). Dalej jest pole daty i godziny (czas Warszawy), przyciski ±5 min, odtwarzanie (▶) z suwakiem tempa (od czasu rzeczywistego do 1 s = 5 min).

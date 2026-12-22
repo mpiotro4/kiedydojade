@@ -49,22 +49,57 @@ public final class Polyline {
         double bestDist = Double.POSITIVE_INFINITY;
         double bestAlong = 0.0;
         for (int i = 0; i < x.length - 1; i++) {
-            double a0 = along[i];
-            double a1 = along[i + 1];
-            if (a1 < loM || a0 > hiM) {
+            if (along[i + 1] < loM || along[i] > hiM) {
                 continue;
             }
-            double dx = x[i + 1] - x[i];
-            double dy = y[i + 1] - y[i];
-            double seg2 = dx * dx + dy * dy;
-            double f = seg2 == 0 ? 0.0 : Math.max(0.0, Math.min(1.0, ((p[0] - x[i]) * dx + (p[1] - y[i]) * dy) / seg2));
-            double d = Math.hypot(p[0] - (x[i] + f * dx), p[1] - (y[i] + f * dy));
-            if (d < bestDist) {
-                bestDist = d;
-                bestAlong = a0 + f * (a1 - a0);
+            Projection s = onSegment(p, i);
+            if (s.distM() < bestDist) {
+                bestDist = s.distM();
+                bestAlong = s.alongM();
             }
         }
         return new Projection(bestDist, bestAlong);
+    }
+
+    /**
+     * Every place within [loM, hiM] where the line passes the point at most {@code maxDistM} away (the closest point
+     * of each pass), in order along the line. A route that goes up a street and back has two there.
+     */
+    public List<Projection> passes(double lat, double lon, double loM, double hiM, double maxDistM) {
+        double[] p = Geo.toXy(lat, lon);
+        List<Projection> out = new ArrayList<>();
+        Projection prev = null;
+        boolean approaching = true;
+        for (int i = 0; i < x.length - 1; i++) {
+            if (along[i + 1] < loM || along[i] > hiM) {
+                continue;
+            }
+            Projection cur = onSegment(p, i);
+            if (prev != null) {
+                if (cur.distM() > prev.distM()) {
+                    if (approaching && prev.distM() <= maxDistM) {
+                        out.add(prev);
+                    }
+                    approaching = false;
+                } else if (cur.distM() < prev.distM()) {
+                    approaching = true;
+                }
+            }
+            prev = cur;
+        }
+        if (prev != null && approaching && prev.distM() <= maxDistM) {
+            out.add(prev);
+        }
+        return out;
+    }
+
+    private Projection onSegment(double[] p, int i) {
+        double dx = x[i + 1] - x[i];
+        double dy = y[i + 1] - y[i];
+        double seg2 = dx * dx + dy * dy;
+        double f = seg2 == 0 ? 0.0 : Math.max(0.0, Math.min(1.0, ((p[0] - x[i]) * dx + (p[1] - y[i]) * dy) / seg2));
+        return new Projection(Math.hypot(p[0] - (x[i] + f * dx), p[1] - (y[i] + f * dy)),
+                along[i] + f * (along[i + 1] - along[i]));
     }
 
     /** The distance of each point from the start, metres. */
