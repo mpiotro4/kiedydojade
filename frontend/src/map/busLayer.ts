@@ -4,7 +4,7 @@ import { esc } from '../shared/format';
 
 /**
  * One bus on the map, whatever the source (live, a chosen moment, a playback frame).
- * kind: 'delay' = measured (circle in the delay colour), 'planned' = from the timetable (hollow, line number),
+ * kind: 'delay' = measured (circle in the delay colour with the delay, the line number on a badge), 'planned' = from the timetable (hollow, line number),
  * 'unmatched' = a vehicle not matched to a trip (small grey dot).
  */
 export interface MapBus {
@@ -29,6 +29,16 @@ const arrow = (bearing: number | null | undefined, fill: string) => bearing == n
 /** the delay in whole minutes, as written on the bus */
 const delayLabel = (d: number | null | undefined) => (d == null ? '?' : (d > 0 ? '+' : '') + Math.round(d));
 
+/** the line's badge is under the circle, or over it when the arrow points down */
+const badgeAbove = (b: MapBus) => b.bearing != null && Math.cos(b.bearing * Math.PI / 180) < -.4;
+
+/** the line number on a dark badge at the circle's edge */
+function badge(b: MapBus): string {
+  const w = b.line.length * 7 + 9, y = badgeAbove(b) ? -4 : 30;
+  return `<rect x="${20 - w / 2}" y="${y}" width="${w}" height="14" rx="4" fill="#1a202c" stroke="#fff" stroke-width="1.5"/>
+    <text x="20" y="${y + 10.8}" text-anchor="middle" font-size="10.5" font-weight="700" font-family="system-ui, sans-serif" fill="#fff">${esc(b.line)}</text>`;
+}
+
 // The icons are SVG in the page, so the theme's colours (var(--…)) apply and follow a light/dark switch.
 function iconHtml(b: MapBus): string {
   if (b.kind === 'unmatched') {
@@ -45,7 +55,7 @@ function iconHtml(b: MapBus): string {
   const label = delayLabel(d);
   return `<svg width="40" height="40" viewBox="0 0 40 40">${ring}${arrow(b.bearing, fill)}
     <circle cx="20" cy="20" r="12.5" style="fill:${fill}" stroke="#fff" stroke-width="2.5" ${b.tentative ? 'stroke-dasharray="7 4"' : ''}/>
-    <text x="20" y="24.2" text-anchor="middle" font-size="11.5" font-weight="700" font-family="system-ui, sans-serif" fill="${textOnDelay(d)}">${label}</text></svg>`;
+    <text x="20" y="24.2" text-anchor="middle" font-size="11.5" font-weight="700" font-family="system-ui, sans-serif" fill="${textOnDelay(d)}">${label}</text>${badge(b)}</svg>`;
 }
 
 /** what the icon shows: when it changes, the icon is rebuilt */
@@ -76,12 +86,23 @@ function dotText(b: MapBus): { text: string; color: string } | null {
   return { text: delayLabel(b.delay_min), color: textOnDelay(b.delay_min) };
 }
 
+/** half the badge's width, and how far below the dot's centre it ends */
+const BADGE_X = 15, BADGE_Y = 21;
+
 /** what LabelledDot uses of Leaflet's canvas renderer, which has no public way to draw text */
 interface CanvasInternals { _drawing: boolean; _ctx: CanvasRenderingContext2D; _updateCircle(layer: L.CircleMarker): void }
 
-/** a circle marker with a short text in it, drawn on the same canvas */
+/** a circle marker with a short text in it and the line's badge under it, drawn on the same canvas */
 class LabelledDot extends L.CircleMarker {
   label: { text: string; color: string } | null = null;
+  line: string | null = null;
+
+  /** the canvas clears and redraws a layer within these bounds, so the badge has to be in them */
+  _updateBounds() {
+    (L.CircleMarker.prototype as unknown as { _updateBounds(): void })._updateBounds.call(this);
+    const { _pxBounds: b, _point: at } = this as unknown as { _pxBounds: L.Bounds; _point: L.Point };
+    if (this.line) { b.extend(at.add([-BADGE_X, 0])); b.extend(at.add([BADGE_X, BADGE_Y])); }
+  }
 
   _updatePath() {
     const { _renderer: canvas, _point: at } = this as unknown as { _renderer: CanvasInternals; _point: L.Point };
@@ -93,6 +114,19 @@ class LabelledDot extends L.CircleMarker {
     ctx.textBaseline = 'middle';
     ctx.fillStyle = this.label.color;
     ctx.fillText(this.label.text, at.x, at.y + .5);
+    if (!this.line) return;
+    ctx.font = '700 9px system-ui, sans-serif';
+    const w = Math.min(ctx.measureText(this.line).width + 6, 2 * BADGE_X - 2);
+    ctx.fillStyle = '#1a202c';
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.roundRect(at.x - w / 2, at.y + 8, w, 11, 3);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.fillText(this.line, at.x, at.y + 14);
   }
 }
 
@@ -151,9 +185,9 @@ export class BusLayer {
     const layer = dot
       ? new LabelledDot([b.lat, b.lon], { ...dotStyle(b, false), renderer: this.canvas, bubblingMouseEvents: false })
       : L.marker([b.lat, b.lon], { icon: icon(b), zIndexOffset: zIndex(b) });
-    if (layer instanceof LabelledDot) layer.label = dotText(b);
+    if (layer instanceof LabelledDot) { layer.label = dotText(b); layer.line = b.kind === 'delay' ? b.line : null; }
     const entry: Entry = { layer, sig: signature(b), bus: b };
-    layer.bindTooltip(() => entry.bus.tooltip(), { direction: 'top', offset: [0, dot ? -6 : b.kind === 'unmatched' ? -8 : -16],
+    layer.bindTooltip(() => entry.bus.tooltip(), { direction: 'top', offset: [0, dot ? -6 : b.kind === 'unmatched' ? -8 : -20],
       className: b.onClick ? 'bus-tip' : '' });
     layer.on('click', ev => { L.DomEvent.stopPropagation(ev); entry.bus.onClick?.(); });
     layer.on('mouseover', () => this.onHover?.(entry.bus.key));

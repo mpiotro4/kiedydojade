@@ -1,17 +1,15 @@
 /* the frame comes from live.css; only the header's own parts are here */
 .public-page .page-header .public-status { margin-left: auto; font-size: var(--fs-sm); }
 
-/* phones: one row of header; how fresh the data is floats on the map instead */
+/* phones: the title and language, then the line picker; how fresh the data is floats on the map instead */
 @media (max-width: 640px) {
-  .public-page .page-header { flex-wrap: nowrap; gap: var(--s2); padding-right: var(--s3); }
+  .public-page .page-header { padding-right: var(--s3); }
   .public-page .page-header h1 { white-space: nowrap; }
-  .public-page .linepick { margin-left: auto; }
-  .public-page .lang-switch { padding-left: 0; border-left: 0; }
+  .public-page .page-header .linepick { margin-right: 0; }
+  .public-page .lang-switch { padding-left: 0; border-left: 0; margin-left: auto; }
   .public-page .page-header .public-status { position: absolute; top: calc(100% + var(--s2)); left: var(--s2); z-index: 1000; margin: 0;
     max-width: calc(100% - 130px); padding: 4px 10px; box-sizing: border-box; font-size: var(--fs-xs); border-radius: var(--radius);
     background: var(--surface); box-shadow: var(--shadow); pointer-events: none; }
   .public-page .page-header .public-status:empty { display: none; }
   .public-page .page-header { position: relative; }
 }
-/* the logo carries the name where the row has no room for both */
-@media (max-width: 385px) { .public-page .page-header h1 { display: none; } }

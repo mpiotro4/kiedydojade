@@ -48,7 +48,8 @@ export function init(el: HTMLElement) {
 
 // ---- routes ----
 
-/** the middle of Warsaw: the view when there are too many lines to fit the map to their routes */
+/** the middle of Warsaw: the view when there are too many lines to fit the map to their routes.
+ *  Close enough for the buses' numbers to be readable: with the whole city in view all lines cover the map */
 const CITY: L.LatLngTuple = [52.23, 21.01];
 
 const dirColor = (directionId: string) => cssVar(Number(directionId) % 2 ? '--dir1' : '--dir0');
@@ -67,7 +68,7 @@ const chosenLines = () => (shownLines.value ? allLines.value.filter(lineOn) : []
 async function loadRoutes() {
   clearTimeout(routesRetry);
   const chosen = chosenLines();
-  if (chosen.length > MAX_ROUTE_LINES && !fitted) { map.setView(CITY, 11); fitted = true; }
+  if (chosen.length > MAX_ROUTE_LINES && !fitted) { map.setView(CITY, matchMedia(NARROW).matches ? 13 : 12); fitted = true; }
   const missing = chosen.length > MAX_ROUTE_LINES ? [] : chosen.filter(l => !routeCache.has(l));
   drawRoutes();                              // what is here already, without waiting for the rest
   if (!missing.length) return;
@@ -120,24 +121,18 @@ function drawSelectedRoute(d: TripDetail) {
   }
 }
 
-// ---- lines: which of the collected lines are drawn (map, tables); the choice is kept in this browser ----
+// ---- lines: which of the collected lines are drawn (map, tables) ----
 
-const LINES_KEY = 'kiedy.shownLines';
-
-/** lines: in the configured order; with nothing remembered all of them are shown */
+/** lines: in the configured order; the page always opens with all of them shown, the choice is not remembered */
 function setLines(lines: string[]) {
   if (!lines?.length || String(lines) === String(allLines.value)) return;
   allLines.value = lines;
-  let saved: unknown = null;
-  try { saved = JSON.parse(localStorage.getItem(LINES_KEY) ?? 'null'); } catch { /* nothing usable remembered */ }
-  const keep = Array.isArray(saved) ? saved.filter(l => lines.includes(l)) : [];
-  shownLines.value = new Set(Array.isArray(saved) && (keep.length || !saved.length) ? keep : lines);   // [] = all hidden on purpose
+  shownLines.value = new Set(lines);
   loadRoutes();
 }
 
 export function showLines(lines: Set<string>) {
   shownLines.value = lines;
-  localStorage.setItem(LINES_KEY, JSON.stringify([...lines]));
   loadRoutes();
   if (selection.value && detailLine != null && !lineOn(detailLine)) { clearSelection(); return; }
   if (playing.value) { playback.redrawTable(); return; }   // the next animation frame redraws the map
