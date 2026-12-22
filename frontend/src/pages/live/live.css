@@ -98,6 +98,10 @@
 
 .delay-split { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--s2); padding: 0 var(--s3) var(--s2); font-size: var(--fs-sm); }
 
+/* the bus sends no position: now (table, trip) or for a part of the trip */
+.no-signal { color: var(--d3); font-weight: 600; }
+.signal-note { padding: 0 var(--s3) var(--s2); font-size: var(--fs-sm); }
+
 /* the stop from which "Na trasie" is counted: cut a long name, the full one is in the tooltip */
 .enroute-since { max-width: 9rem; margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 

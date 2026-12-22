@@ -41,7 +41,8 @@ public class FleetService {
     }
 
     public WebJson.LiveSnapshot live(Language lang) {
-        return Presenter.live(tracking.state(), props.lines(), clock.instant(), props.filters().maxAgeS() * 2, props.pollInterval(), lang);
+        return Presenter.live(tracking.state(), props.lines(), clock.instant(), props.filters().maxAgeS() * 2,
+                props.matching().signalLostShownMin() * 60, props.pollInterval(), lang);
     }
 
     /** {@code source}: a {@link FleetSource} code; {@code null}: the past is recorded and the future is the schedule. */
@@ -92,12 +93,13 @@ public class FleetService {
         return tt == null ? new WebJson.Routes(List.of()) : Presenter.routes(tt, lines);
     }
 
-    /** Empty when the vehicle is not matched to a trip. The stops it has not passed yet get a forecast from now. */
+    /** Empty when the vehicle is not matched to a trip. The stops it has not passed yet get a forecast from now,
+     *  unless the bus is silent: nobody knows where it is. */
     public Optional<WebJson.VehicleDetail> vehicle(String vehicle, Language lang) {
         Instant now = clock.instant();
         return tracking.progress(vehicle).map(p -> {
             TripSchedule trip = Presenter.schedule(p);
-            return Presenter.detail(p, seq -> forecaster.forecast(trip, seq, now).orElse(null), issuedBySeq(p), lang);
+            return Presenter.detail(p, seq -> p.lostSince() != null ? null : forecaster.forecast(trip, seq, now).orElse(null), issuedBySeq(p), lang);
         });
     }
 

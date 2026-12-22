@@ -80,6 +80,10 @@ Testy: `cd backend && ./mvnw test` – działają na nagraniach z `testdata/`, b
 
 Mapa na żywo pokazuje osobno „Wzgl. rozkładu” (`delay_min`: rzeczywista minus rozkładowa godzina na ostatnim miniętym przystanku, razem ze spóźnionym wyjazdem z pętli) i „Na trasie” (`en_route_min`: ile z tego przybyło od pierwszego zmierzonego przystanku kursu, czyli o ile dłużej niż w rozkładzie trwa sam przejazd). Szczegóły kursu rozkładają pierwszą liczbę na opóźnienie przy odjeździe i stratę na trasie, także dla przeszłości. Gdy początku kursu nie zmierzono (np. po restarcie aplikacji), „Na trasie” liczy się od pierwszego zmierzonego przystanku i dymek to mówi.
 
+## Brak sygnału
+
+Autobus w trasie, od którego od ponad 3 min nie ma pozycji (`matching.signal-lost-s`), jest na mapie na żywo szary ze znakiem „?”, a tabela i szczegóły kursu pokazują „brak sygnału od …”, bez prognozy. Zostaje tak do godziny od ostatniej pozycji (`matching.signal-lost-shown-min`), potem znika. Gdy wróci na ten sam kurs, szczegóły pokazują, kiedy milczał. Postój na pętli się nie liczy, a czas liczony jest względem ostatniego udanego odpytania, więc awaria API nie oznacza wszystkich autobusów. Przerwy są pamiętane tylko na żywo, nie w bazie.
+
 ## Duże opóźnienia
 
 Nowy kurs jest dopasowywany tylko w oknie od 20 min przed pierwszym odjazdem do 40 min po ostatnim przyjeździe (`matching.pre-min`, `post-min`). Kurs, na którym autobus już jedzie, zostaje jednak dopasowany dłużej: do `matching.sticky-post-min` (180 min) po rozkładowym przyjeździe na pętlę końcową. Dzięki temu autobus spóźniony o ponad 40 min nie wypada z kursu i nie robi się szary. Zmiana podnosi `MATCHER_VERSION` do 2, więc pozycje zapisane wcześniej mają wersję 1.

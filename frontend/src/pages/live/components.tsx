@@ -4,7 +4,7 @@ import { DelayPill, Dot, LiveToggle, StatusItem } from '../../shared/components'
 import { DataTable, type Col } from '../../shared/table';
 import { shortTrip } from '../../shared/format';
 import { t } from '../../shared/i18n';
-import type { StopDetail } from '../../shared/types';
+import type { StopDetail, TripDetail } from '../../shared/types';
 import { dirVar } from '../../map/busLayer';
 import { DelayChart, type ChartPoint } from './DelayChart';
 import * as ctl from './controller';
@@ -55,6 +55,7 @@ function MapLegend() {
         <div><Sym kind="delay" /> {t.live.symDelay}</div>
         <div><Sym kind="tentative" /> {t.live.symTentative}</div>
         <div><Sym kind="planned" /> {t.live.symPlanned}</div>
+        <div><Sym kind="lost" /> {t.live.symLost}</div>
         <div><Sym kind="unmatched" /> {t.live.symUnmatched}</div>
       </div>
       <div class="muted legend-hint">{t.live.legendHint}</div>
@@ -62,11 +63,11 @@ function MapLegend() {
   );
 }
 
-const Sym = ({ kind }: { kind: 'delay' | 'tentative' | 'planned' | 'unmatched' }) => (
+const Sym = ({ kind }: { kind: 'delay' | 'tentative' | 'planned' | 'lost' | 'unmatched' }) => (
   <svg class="sym" width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
     {kind === 'unmatched' ? <circle cx="10" cy="10" r="5" style={{ fill: 'var(--unk)' }} stroke="#fff" stroke-width="1.5" />
       : kind === 'planned' ? <circle cx="10" cy="10" r="7.5" fill="#fff" style={{ stroke: 'var(--dir0)' }} stroke-width="2.5" />
-      : <circle cx="10" cy="10" r="8" style={{ fill: 'var(--d1)' }} stroke="#fff" stroke-width="1.5"
+      : <circle cx="10" cy="10" r="8" style={{ fill: kind === 'lost' ? 'var(--unk)' : 'var(--d1)' }} stroke="#fff" stroke-width="1.5"
                 stroke-dasharray={kind === 'tentative' ? '4 2.5' : undefined} />}
   </svg>
 );
@@ -320,7 +321,8 @@ const BUS_COLS: Col<BusRow>[] = [
   { id: 'brig', label: t.common.brigadeShort, title: t.common.brigade, value: b => b.brigade, wide: true },
   { id: 'veh', label: t.common.vehicle, value: b => b.vehicle, cell: b => b.vehicle ?? '–', wide: true },
   { id: 'delay', label: t.live.vsTimetable, title: t.live.vsTimetableTitle, num: true, value: b => b.delay,
-    cell: b => <><DelayPill d={b.delay} />{!b.lastStop && b.delay != null && b.delayNote && <div class="muted sub">{b.delayNote}</div>}</> },
+    cell: b => <><DelayPill d={b.delay} />{!b.lastStop && b.delay != null && b.delayNote && <div class="muted sub">{b.delayNote}</div>}
+      {b.lostSince && <div class="no-signal sub" title={t.live.noSignalTitle}>{t.live.noSignalSince(b.lostSince)}</div>}</> },
   { id: 'enroute', label: t.live.enRoute, title: t.live.enRouteTitle, num: true, value: b => b.enRoute,
     cell: b => <span title={b.enRouteTitle}><DelayPill d={b.enRoute} />{b.enRouteFrom && <div class="muted sub enroute-since">{t.live.sinceShort(b.enRouteFrom)}</div>}</span> },
   { id: 'stop', label: t.live.colLastStop, value: b => b.lastStop, cls: 'ellip', wide: true,
@@ -477,6 +479,17 @@ function DelaySplit({ stops }: { stops: StopDetail[] }) {
   );
 }
 
+/** The bus is silent now, or was earlier on this trip: what is measured has a hole there. */
+function SignalNote({ trip }: { trip: TripDetail }) {
+  if (!trip.lost_since && !trip.gaps.length) return null;
+  return (
+    <div class="signal-note">
+      {trip.gaps.map(g => <div key={g.from}><span class="no-signal">{t.live.noSignalBetween(g.from, g.to)}</span> <span class="muted">{t.live.noSignalGapHint}</span></div>)}
+      {trip.lost_since && <div><span class="no-signal">{t.live.noSignalSince(trip.lost_since)}</span> <span class="muted">{t.live.noSignalNowHint}</span></div>}
+    </div>
+  );
+}
+
 /** the selected trip's stops: timetable, forecast and what was measured */
 function TripDetailView({ dayLinks }: { dayLinks: boolean }) {
   const d = detail.value;
@@ -496,6 +509,7 @@ function TripDetailView({ dayLinks }: { dayLinks: boolean }) {
         </div>
         <button class="close" title={t.live.close} onClick={ctl.clearSelection}>✕</button>
       </div>
+      <SignalNote trip={trip} />
       <DelaySplit stops={trip.stops} />
       <DelayChart points={trip.stops.map(chartPoint)} />
       <DataTable cols={STOP_COLS} rows={trip.stops} rowKey={s => String(s.seq)}

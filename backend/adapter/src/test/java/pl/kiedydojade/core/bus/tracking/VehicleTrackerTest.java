@@ -72,7 +72,7 @@ class VehicleTrackerTest {
     @Test
     void withTheOldFixedWindowTheSameBusWouldBeDropped() {
         var route = Fixtures.straightRoute();
-        var old = new TrackerSettings(150, 20, 40, 40, 50, 200, 20, 15, 60, 180, 40, 10, 3, 80);   // sticky = post: no extension
+        var old = new TrackerSettings(150, 20, 40, 40, 50, 200, 20, 15, 60, 180, 40, 10, 3, 80, 180);   // sticky = post: no extension
         var tr = new VehicleTracker(old);
         Status st = null;
         for (double[] p : new double[][] {{100, 600}, {500, 1500}, {1000, 2600}, {1500, 2800}}) {

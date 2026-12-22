@@ -77,6 +77,8 @@ kiedy:
     max-early-min: 10            # past the first stop and more than this ahead of a trip's timetable -> not that trip
     early-weight: 3              # buses run late far more often than early: choosing a trip, 1 min early counts as 3 min late
     max-progress-kmh: 80         # a reading further along the route than this speed allows is ignored (position glitch)
+    signal-lost-s: 180           # a bus on its way with no position for longer than this has lost its signal (99.9% of positions come within 150 s)
+    signal-lost-shown-min: 60    # ... and stays on the live map, marked, this long after its last position
 
   # Arrival forecast, the segment model (PLAN.md, stage 3, "Model odcinków"). A segment is two consecutive stops;
   # its typical crossing time is the median over all collected lines on earlier days.

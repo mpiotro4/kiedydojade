@@ -16,6 +16,8 @@ import pl.kiedydojade.adapter.gtfs.GtfsTimetableSource;
 import pl.kiedydojade.domain.bus.AgreementStats;
 import pl.kiedydojade.domain.bus.FilterSettings;
 import pl.kiedydojade.domain.bus.Observation;
+import pl.kiedydojade.domain.bus.Poll;
+import pl.kiedydojade.domain.bus.SignalGap;
 import pl.kiedydojade.domain.bus.TrackerSettings;
 import pl.kiedydojade.core.bus.port.ObservationStore;
 import pl.kiedydojade.support.TestData;
@@ -157,4 +159,44 @@ class LiveTrackingTest {
         assertThat(t.state().timetable().trips()).isNotNull();
     }
 
+    /** One bus on the straight route, polled at the given seconds; NaN along: the poll does not have it. */
+    private LiveTracking oneBus(double[]... polls) {
+        var route = Fixtures.straightRoute();
+        clock.now.set(Fixtures.T0);
+        var left = new java.util.ArrayDeque<>(List.of(polls));
+        var t = new LiveTracking(day -> route.tt(), () -> {
+            double[] p = left.pop();
+            return new Poll(Double.isNaN(p[0]) ? List.of() : List.of(Fixtures.readingAt(route.shape(), p[0], p[1])),
+                    java.util.Map.of(), Fixtures.at(p[1]));
+        }, store, clock, List.of(), FilterSettings.defaults(), TrackerSettings.defaults());
+        for (int i = 0; i < polls.length; i++) {
+            t.pollOnce();
+        }
+        return t;
+    }
+
+    @Test
+    void aBusSilentOnItsWayIsReportedLostSinceItsLastReading() {
+        double[] start = {0, 0}, way = {700, 75};
+        assertThat(oneBus(start, way, new double[] {Double.NaN, 200}).state().lostSince()).isEmpty();   // 125 s: normal
+        var t = oneBus(start, way, new double[] {Double.NaN, 300});
+        assertThat(t.state().lostSince()).containsOnlyKeys("V1").containsValue(Fixtures.at(75));
+        assertThat(t.progress("V1").orElseThrow().lostSince()).isEqualTo(Fixtures.at(75));
+    }
+
+    @Test
+    void aBusSilentAtATerminusIsNotLost() {
+        double[] silent = {Double.NaN, 900};
+        assertThat(oneBus(new double[] {0, 0}, silent).state().lostSince()).isEmpty();
+        assertThat(oneBus(new double[] {0, 0}, new double[] {700, 75}, new double[] {1900, 235}, silent).state().lostSince())
+                .isEmpty();
+    }
+
+    @Test
+    void aBusHeardAgainIsNotLostAndTheGapIsKept() {
+        var t = oneBus(new double[] {0, 0}, new double[] {700, 75}, new double[] {Double.NaN, 600}, new double[] {1100, 900});
+        assertThat(t.state().lostSince()).isEmpty();
+        assertThat(t.progress("V1").orElseThrow().gaps())
+                .containsExactly(new SignalGap(Fixtures.at(75), Fixtures.at(900)));
+    }
 }

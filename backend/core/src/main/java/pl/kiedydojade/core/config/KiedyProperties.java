@@ -86,7 +86,7 @@ public record KiedyProperties(
     public record Matching(double maxDistM, double preMin, double postMin, double minMoveM, double stopRadiusM,
                            double terminusRadiusM, double dwellMinS, double parkedMoveM, int historyLen,
                            double backwardsWindowS, double stickyPostMin, double maxEarlyMin, double earlyWeight,
-                           double maxProgressKmh) {}
+                           double maxProgressKmh, double signalLostS, double signalLostShownMin) {}
 
     /** CARTO needs a key (the browser uses it, so it is visible in the page); without one the OSM fallback is shown dimmed. */
     public record Basemap(String cartoApiKey, Tiles keyed, Tiles fallback) {
@@ -102,7 +102,8 @@ public record KiedyProperties(
         return new TrackerSettings(matching.maxDistM(), matching.preMin(), matching.postMin(), matching.minMoveM(),
                 matching.stopRadiusM(), matching.terminusRadiusM(), matching.dwellMinS(), matching.parkedMoveM(),
                 matching.historyLen(), matching.backwardsWindowS(), matching.stickyPostMin(),
-                matching.maxEarlyMin(), matching.earlyWeight(), matching.maxProgressKmh());
+                matching.maxEarlyMin(), matching.earlyWeight(), matching.maxProgressKmh(),
+                matching.signalLostS());
     }
 
     public List<LiveTracking.Window> windows() {
