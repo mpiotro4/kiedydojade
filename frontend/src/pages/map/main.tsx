@@ -21,7 +21,7 @@ function App() {
       <StatusStrip><Status /></StatusStrip>
       <div class="live-body">
         <MapView tripUrl="/api/trip" />
-        <SidePanel dayLinks={false} />   {/* the day chart (/autobus) asks for the password */}
+        <SidePanel dev={false} />
       </div>
     </div>
   );
