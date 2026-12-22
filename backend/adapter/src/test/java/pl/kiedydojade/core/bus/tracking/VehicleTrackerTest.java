@@ -15,6 +15,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import pl.kiedydojade.adapter.gtfs.GtfsTimetableSource;
 import pl.kiedydojade.domain.geo.Geo;
+import pl.kiedydojade.domain.geo.Polyline;
 import pl.kiedydojade.domain.enums.MatchStatus;
 import pl.kiedydojade.domain.bus.Passage;
 import pl.kiedydojade.domain.enums.PassageMethod;
@@ -254,6 +255,76 @@ class VehicleTrackerTest {
         assertThat(st.delayMin()).isGreaterThan(-1.0);
         run(tr, route, new double[][] {{400, 60}, {700, 90}});
         assertThat(tr.passages()).extracting(Passage::index).containsExactly(0, 1);
+    }
+
+    /** A trip along {@code {x, y}} corners (metres), a stop every 500 m, 1 minute apart from {@code startMin} after T0. */
+    private static Trip tripAlong(String id, String shapeId, Polyline shape, int startMin) {
+        List<StopTime> stops = new ArrayList<>();
+        for (int k = 0; k * 500.0 <= shape.lengthM(); k++) {
+            double[] ll = shape.latLonAt(k * 500.0);
+            Instant t = T0.plus(Duration.ofMinutes(startMin + k));
+            stops.add(new StopTime(k, shapeId + k, shapeId + " " + k, ll[0], ll[1], t, t, k * 500.0, false));
+        }
+        return new Trip(id, "134", Fixtures.DAY, "S", "1", "0", id, "V", shapeId, stops);
+    }
+
+    private static Polyline line(double[][] corners) {
+        double[] o = Geo.toXy(52.25, 20.95);
+        List<double[]> pts = new ArrayList<>();
+        double[] along = new double[corners.length];
+        for (int i = 0; i < corners.length; i++) {
+            pts.add(Geo.toLatLon(o[0] + corners[i][0], o[1] + corners[i][1]));
+            along[i] = i == 0 ? 0 : along[i - 1] + Math.hypot(corners[i][0] - corners[i - 1][0], corners[i][1] - corners[i - 1][1]);
+        }
+        return new Polyline(pts, along);
+    }
+
+    @Test
+    void aStreetTheRouteGoesUpAndBackIsNotMovingBackwards() {
+        // 1 km east, 1 km north up a street and back on its other side, 1 km east; the trip before ran it the other way
+        var out = line(new double[][] {{0, 0}, {1000, 0}, {1000, 1000}, {1010, 1000}, {1010, 0}, {2010, 0}});
+        var back = line(new double[][] {{2010, 0}, {1010, 0}, {1010, 1000}, {1000, 1000}, {1000, 0}, {0, 0}});
+        var tt = new Timetable(List.of(tripAlong("BEFORE", "B", back, -30), tripAlong("NOW", "A", out, 0)),
+                java.util.Map.of("A", out, "B", back));
+        var tr = new VehicleTracker(CFG);
+        for (int s = 0; s <= 460; s += 20) {   // 8.3 m/s = on time; the GPS shows it on the wrong side of the street
+            double[] xy = Geo.toXy(out.latLonAt(s * 500 / 60.0)[0], out.latLonAt(s * 500 / 60.0)[1]);
+            double[] ll = Geo.toLatLon(xy[0] + (s / 20 % 2 == 0 ? 12 : -12), xy[1]);
+            Status st = tr.update(new Reading("V1", "134", "1", at(s), ll[0], ll[1]), tt);
+            assertThat(st.trip().tripId()).isEqualTo("NOW");
+            assertThat(st.delayMin() == null || Math.abs(st.delayMin()) < 1).isTrue();
+        }
+        assertThat(tr.passages()).extracting(Passage::index).contains(4);
+    }
+
+    @Test
+    void aBusLeavingTheTerminusWithoutAStopTakesTheNextTrip() {
+        var out = line(new double[][] {{0, 0}, {2000, 0}});
+        var back = line(new double[][] {{2000, 0}, {0, 0}});
+        var tt = new Timetable(List.of(tripAlong("OUT", "A", out, 0), tripAlong("BACK", "B", back, 5)),
+                java.util.Map.of("A", out, "B", back));
+        var tr = new VehicleTracker(CFG);
+        Status st = null;
+        for (double[] p : new double[][] {{0, 0}, {900, 100}, {1700, 200}, {1960, 230}, {1700, 320}, {1400, 350}, {900, 410}}) {
+            st = tr.update(readingAt(out, p[0], p[1]), tt);
+        }
+        assertThat(st.trip().tripId()).isEqualTo("BACK");
+    }
+
+    @Test
+    void aTripLeftForMovingBackCanBeTakenAgain() {
+        var out = line(new double[][] {{0, 0}, {6000, 0}});
+        var back = line(new double[][] {{6000, 0}, {0, 0}});
+        var tt = new Timetable(List.of(tripAlong("OUT", "A", out, 0), tripAlong("BACK", "B", back, 13)),
+                java.util.Map.of("A", out, "B", back));
+        var tr = new VehicleTracker(CFG);
+        Status st = null;
+        // drives out, a detour takes it back for a while at 12 minutes, then on again
+        for (double[] p : new double[][] {{0, 0}, {900, 100}, {2000, 600}, {3000, 720}, {2500, 780}, {2000, 840},
+                {2600, 1100}, {3200, 1170}, {4000, 1260}}) {
+            st = tr.update(readingAt(out, p[0], p[1]), tt);
+        }
+        assertThat(st.trip().tripId()).isEqualTo("OUT");
     }
 
     // ------------------------------------------------------------ real line 134 timetable

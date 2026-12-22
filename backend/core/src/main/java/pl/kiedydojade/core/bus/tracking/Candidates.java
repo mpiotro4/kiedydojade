@@ -56,18 +56,52 @@ final class Candidates {
         return cands;
     }
 
+    /** Passes of a route this much farther away than the closest one still count: the two sides of a street, GPS noise. */
+    private static final double SAME_STREET_M = 40;
+    /** Moving back along the route counts this many times as much as moving on. */
+    private static final double BACK_WEIGHT = 10;
+
     /**
-     * Project the reading onto a trip's shape. For the trip the bus is already on, {@code nearAlong} (its
-     * last position) restricts the search to just around it, so a looping route does not snap the bus to
-     * the other side of the loop.
+     * Where on the route of the trip it is already on the bus is, given its last position there. A route may use a
+     * street twice (up to a stop and back, a loop), a few metres apart: the place that continues the ride is taken,
+     * not simply the closest one, which would flip between the two and look like driving backwards.
+     * {@code reachableM}: how far along the bus can have driven since.
      */
-    static Projection projectOnto(Polyline shape, Reading r, Double nearAlong, TrackerSettings cfg) {
-        if (nearAlong != null) {
-            Projection p = shape.project(r.lat(), r.lon(), nearAlong - 500, nearAlong + 5000);
-            if (p.distM() <= cfg.maxDistM()) {
-                return p;
+    static Projection projectCurrent(Polyline shape, Reading r, double lastAlong, double reachableM, TrackerSettings cfg) {
+        List<Projection> near = sameStreet(shape.passes(r.lat(), r.lon(), lastAlong - 500, lastAlong + 5000, cfg.maxDistM()));
+        Projection best = null;
+        double bestCost = Double.POSITIVE_INFINITY;
+        for (Projection p : near) {
+            double moved = p.alongM() - lastAlong;
+            if (moved > reachableM) {
+                continue;
+            }
+            double cost = p.distM() + (moved < -cfg.minMoveM() ? -moved * BACK_WEIGHT : Math.abs(moved));
+            if (cost < bestCost) {
+                best = p;
+                bestCost = cost;
             }
         }
-        return shape.project(r.lat(), r.lon());
+        return best != null ? best : shape.project(r.lat(), r.lon());
+    }
+
+    /** Where on a trip's route a bus not yet on it is: of the places it may be at, the one that fits the timetable best. */
+    static Projection projectFresh(Trip trip, Polyline shape, Reading r, TrackerSettings cfg) {
+        Projection best = null;
+        double bestGap = Double.POSITIVE_INFINITY;
+        for (Projection p : sameStreet(shape.passes(r.lat(), r.lon(), Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY,
+                cfg.maxDistM()))) {
+            double gap = TripChoice.gap(trip, p.alongM(), r.time(), cfg);
+            if (gap < bestGap) {
+                best = p;
+                bestGap = gap;
+            }
+        }
+        return best != null ? best : shape.project(r.lat(), r.lon());
+    }
+
+    private static List<Projection> sameStreet(List<Projection> passes) {
+        double closest = passes.stream().mapToDouble(Projection::distM).min().orElse(0);
+        return passes.stream().filter(p -> p.distM() <= closest + SAME_STREET_M).toList();
     }
 }
