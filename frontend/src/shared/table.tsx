@@ -4,7 +4,7 @@ import { EmptyRow } from './components';
 import { t } from './i18n';
 
 /**
- * One column of a DataTable. `value` makes it sortable (null/undefined sort last); `num` right-aligns it.
+ * One column of a DataTable. `value` makes it sortable (a missing value sorts last, ascending and descending); `num` right-aligns it.
  * `cell` defaults to the value itself.
  */
 export interface Col<R> {
@@ -21,10 +21,14 @@ type Sort = { id: string; dir: 1 | -1 } | null;
 
 const collator = new Intl.Collator('pl', { numeric: true, sensitivity: 'base' });
 
-function compare(a: string | number | null | undefined, b: string | number | null | undefined) {
-  if (a == null || a === '') return b == null || b === '' ? 0 : 1;
-  if (b == null || b === '') return -1;
-  return typeof a === 'number' && typeof b === 'number' ? a - b : collator.compare(String(a), String(b));
+type Value = string | number | null | undefined;
+
+const blank = (v: Value) => v == null || v === '';
+
+/** `dir` turns the order of the values only: a missing value goes to the bottom either way. */
+function compare(a: Value, b: Value, dir: 1 | -1) {
+  if (blank(a) || blank(b)) return Number(blank(a)) - Number(blank(b));
+  return dir * (typeof a === 'number' && typeof b === 'number' ? a - b : collator.compare(String(a), String(b)));
 }
 
 /**
@@ -51,7 +55,7 @@ export function DataTable<R>({ cols, rows, rowKey, empty = t.common.none, onRow,
     if (!col?.value) return rows;
     const v = col.value, dir = sort!.dir;
     return rows.map((r, i) => [r, i] as const)
-      .sort(([a, i], [b, j]) => compare(v(a), v(b)) * dir || i - j)    // stable: ties keep the data's order
+      .sort(([a, i], [b, j]) => compare(v(a), v(b), dir) || i - j)    // stable: ties keep the data's order
       .map(([r]) => r);
   }, [rows, sort, cols]);
 
