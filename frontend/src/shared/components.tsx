@@ -3,6 +3,7 @@ import { render } from 'preact';
 import { delayVar, textOnDelay } from './delay';
 import { fmtDelay } from './format';
 import { lang, LANGS, setLang, t } from './i18n';
+import { pageMounted } from './loading';
 import './theme.css';
 import './base.css';
 
@@ -25,6 +26,7 @@ const NAV: { id: PageId; href: string; dev?: boolean }[] = [
 /** Mounts a page's root component into <div id="app">. */
 export function mount(page: ComponentChildren) {
   render(page, document.getElementById('app')!);
+  pageMounted();
 }
 
 /**

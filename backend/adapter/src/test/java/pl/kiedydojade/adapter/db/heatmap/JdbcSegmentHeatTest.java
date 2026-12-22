@@ -52,6 +52,8 @@ class JdbcSegmentHeatTest {
         passages(MONDAY, "m3", "326", MONDAY_14, 0, 90);
         trip(SATURDAY, "s1", "134", "2026-12-05:SbS", SATURDAY_8, "a", "b");
         passages(SATURDAY, "s1", "134", SATURDAY_8, 0, 300);
+
+        new JdbcSegmentCrossings(jdbc).refresh(MONDAY.plusDays(1));
     }
 
     private static void trip(LocalDate day, String id, String line, String serviceId, Instant start, String... stops) {
@@ -110,6 +112,14 @@ class JdbcSegmentHeatTest {
         var rows = heat.heat(new HeatFilter(MONDAY, MONDAY.plusDays(1), null, 0, 48, "326"));
         assertThat(rows).hasSize(1);
         assertThat(row(rows, "a", "b").medianS()).isEqualTo(90.0);
+    }
+
+    @Test
+    void anotherRefreshBuildsOnlyTheDaysNotOverAndDoesNotDoubleThem() {
+        // from Saturday, the first passage, to the 8th: only the 7th and 8th were not over when built
+        assertThat(new JdbcSegmentCrossings(jdbc).refresh(MONDAY.plusDays(1))).isEqualTo(2);
+        var rows = heat.heat(new HeatFilter(SATURDAY, MONDAY.plusDays(1), "weekday", 16, 18, null));
+        assertThat(row(rows, "a", "b").typicalCount()).isEqualTo(3);
     }
 
     @Test
