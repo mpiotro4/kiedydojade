@@ -120,11 +120,22 @@ class WebController {
         return fleet.vehiclesOn(Params.blank(date) ? null : Params.date(date));
     }
 
-    /** A stored trip's stops with the passages measured up to {@code time}, for the time selector. */
+    /** A stored trip's stops with the passages measured up to {@code time}, for the time selector (public). */
     @GetMapping("/api/trip")
     WebJson.VehicleDetail trip(@RequestParam("trip_id") String tripId, @RequestParam String time,
                                @RequestHeader(name = HttpHeaders.ACCEPT_LANGUAGE, required = false) String acceptLanguage) {
-        return fleet.trip(tripId, Params.time(time), Language.fromHeader(acceptLanguage))
+        return storedTrip(tripId, time, false, acceptLanguage);
+    }
+
+    /** The same with a forecast for any date, for the developer's view (behind the password). */
+    @GetMapping("/api/dev/trip")
+    WebJson.VehicleDetail devTrip(@RequestParam("trip_id") String tripId, @RequestParam String time,
+                                  @RequestHeader(name = HttpHeaders.ACCEPT_LANGUAGE, required = false) String acceptLanguage) {
+        return storedTrip(tripId, time, true, acceptLanguage);
+    }
+
+    private WebJson.VehicleDetail storedTrip(String tripId, String time, boolean anyDay, String acceptLanguage) {
+        return fleet.trip(tripId, Params.time(time), anyDay, Language.fromHeader(acceptLanguage))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "trip not stored"));
     }
 

@@ -18,14 +18,14 @@ import {
 // ---------------------------------------------------------------- the map and what floats on it
 
 /** The map with its legend and the time bar on top; Leaflet owns the inner element, the controller draws on it. */
-export function MapView({ timeBar = true }: { timeBar?: boolean }) {
+export function MapView({ tripUrl }: { tripUrl?: string }) {
   const el = useRef<HTMLDivElement>(null);
-  useEffect(() => ctl.init(el.current!), []);
+  useEffect(() => ctl.init(el.current!, tripUrl), []);
   return (
     <section class="map-wrap" aria-label={t.live.map}>
       <div class="map live-map" ref={el} />
       <MapLegend />
-      {timeBar && <TimeBar />}
+      <TimeBar />
     </section>
   );
 }
