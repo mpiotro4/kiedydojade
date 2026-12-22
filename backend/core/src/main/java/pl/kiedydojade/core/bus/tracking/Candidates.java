@@ -65,10 +65,12 @@ final class Candidates {
      * Where on the route of the trip it is already on the bus is, given its last position there. A route may use a
      * street twice (up to a stop and back, a loop), a few metres apart: the place that continues the ride is taken,
      * not simply the closest one, which would flip between the two and look like driving backwards.
+     * In the starting terminus area, where buses shuffle around before leaving, the closest place is taken.
      * {@code reachableM}: how far along the bus can have driven since.
      */
-    static Projection projectCurrent(Polyline shape, Reading r, double lastAlong, double reachableM, TrackerSettings cfg) {
+    static Projection projectCurrent(Trip trip, Polyline shape, Reading r, double lastAlong, double reachableM, TrackerSettings cfg) {
         List<Projection> near = sameStreet(shape.passes(r.lat(), r.lon(), lastAlong - 500, lastAlong + 5000, cfg.maxDistM()));
+        boolean leftStart = TripChoice.leftStart(trip, lastAlong, cfg);
         Projection best = null;
         double bestCost = Double.POSITIVE_INFINITY;
         for (Projection p : near) {
@@ -76,7 +78,10 @@ final class Candidates {
             if (moved > reachableM) {
                 continue;
             }
-            double cost = p.distM() + (moved < -cfg.minMoveM() ? -moved * BACK_WEIGHT : Math.abs(moved));
+            double cost = p.distM();
+            if (leftStart) {
+                cost += moved < -cfg.minMoveM() ? -moved * BACK_WEIGHT : Math.abs(moved);
+            }
             if (cost < bestCost) {
                 best = p;
                 bestCost = cost;

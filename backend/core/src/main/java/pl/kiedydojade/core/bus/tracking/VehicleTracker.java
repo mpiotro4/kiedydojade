@@ -85,7 +85,7 @@ public final class VehicleTracker {
         for (Trip t : cands) {
             var shape = tt.shapes().get(t.shapeId());
             Projection p = near != null && t.equals(trip)
-                    ? Candidates.projectCurrent(shape, r, near, reachableM(r.time()), cfg)
+                    ? Candidates.projectCurrent(t, shape, r, near, reachableM(r.time()), cfg)
                     : Candidates.projectFresh(t, shape, r, cfg);
             nearest = Math.min(nearest, p.distM());
             // the trip it is already on is kept: implausible positions on it are dealt with below
