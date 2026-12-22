@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { getJson, query } from '../../shared/api';
 import { Header, mount, Share, StatusItem, StatusStrip } from '../../shared/components';
 import { hm } from '../../shared/format';
@@ -48,6 +48,12 @@ function App() {
     if (!date || date === new Date().toISOString().slice(0, 10)) loadChart();   // a past day does not change
   }, 60000, true);
 
+  const day = useRef<HTMLElement>(null);
+  const pickLot = (id: string) => {
+    setSel(id);
+    // narrow screens: the lot's day is below the list
+    if (matchMedia('(max-width: 860px)').matches) day.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
   const pickDate = (v: string) => {
     setDate(v);
     if (v) setWeekday(isoWeekday(new Date(v + 'T12:00')));
@@ -81,10 +87,10 @@ function App() {
             </select>
           </div>
           {lots && !lots.length && <p class="muted">{t.parking.noData}</p>}
-          {list.map(l => <LotCard key={l.id} l={l} on={sel === l.id} onClick={() => setSel(l.id)} />)}
+          {list.map(l => <LotCard key={l.id} l={l} on={sel === l.id} onClick={() => pickLot(l.id)} />)}
         </aside>
 
-        <main class="park-main">
+        <main class="park-main" ref={day}>
           <div class="section-head">
             <h2>{chart ? `${chart.name} – ${DAYS[chart.weekday - 1]}` : t.parking.choose}</h2>
             {chart && <span class="section-sub">{t.parking.days(chart.days)}

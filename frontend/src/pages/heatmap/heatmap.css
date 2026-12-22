@@ -36,10 +36,13 @@
 .heat-map { position: absolute; inset: 0; }
 
 @media (max-width: 860px) {
+  .heat-page { height: auto; }
   .heat-body { display: flex; flex-direction: column-reverse; }
-  .heat-map-wrap { height: 60vh; flex: none; }
+  /* stays in view, so a segment tapped in the list shows on it at once */
+  .heat-map-wrap { position: sticky; top: 0; z-index: 2; height: 42vh; flex: none; }
   .heat-side { border-right: 0; border-top: 1px solid var(--line); overflow: visible; }
   .heat-controls label { min-width: 0; }
   .heat-hours select { flex: 1; min-width: 0; }
   .heat-worst td { padding: 8px 4px; }
+  .heat-presets button { font-size: 13px; padding: 6px 11px; }
 }

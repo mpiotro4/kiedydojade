@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { render } from 'preact';
+import { useEffect, useRef } from 'preact/hooks';
 import { delayVar, textOnDelay } from './delay';
 import { fmtDelay } from './format';
 import { lang, LANGS, setLang, t } from './i18n';
@@ -35,12 +36,17 @@ export function mount(page: ComponentChildren) {
  */
 export function Header({ page, title, children }: { page: PageId; title: string; children?: ComponentChildren }) {
   document.title = 'Kiedy dojadę – ' + t.header.titles[page];
+  const nav = useRef<HTMLElement>(null);
+  useEffect(() => {          // on phones the menu scrolls sideways: start with the current page's link in view
+    const el = nav.current!, on = el.querySelector<HTMLElement>('a.on');
+    if (on) el.scrollLeft = on.getBoundingClientRect().right - el.getBoundingClientRect().right + 24;
+  }, []);
   return (
     <header class="page-header">
       <Logo href="/app" />
       <h1>{title}</h1>
       {children}
-      <nav class="page-nav">
+      <nav class="page-nav" ref={nav}>
         {NAV.filter(n => !n.dev).map(n => <NavLink key={n.id} n={n} page={page} />)}
         <span class="nav-dev" title={t.header.devTitle}>
           <span class="nav-group">dev</span>

@@ -60,15 +60,17 @@
 .stop-tip { font-size: 12px; }
 .stop-tip.end { font-weight: 600; }
 
+/* phones: the form, then the map, which stays in view while the buses scroll under it: a tapped bus shows its route at once */
 @media (max-width: 860px) {
-  .plan-page { height: auto; min-height: 100vh; }
-  .plan-layout { display: flex; flex-direction: column; }
-  .plan-side { overflow: visible; border-right: 0; border-bottom: 1px solid var(--line); }
-  .plan-map { height: 55vh; flex: none; }
-  .plan-note { margin-top: 0; }
+  .plan-page { height: auto; min-height: 100vh; min-height: 100dvh; }
+  .plan-layout { display: flex; flex-direction: column; gap: var(--s3); padding-bottom: var(--s4); }
+  .plan-side { display: contents; }
+  .plan-form, .plan-results, .compare, .plan-note { order: 3; margin: 0 var(--s3); }
+  .plan-form { order: 1; margin-top: var(--s3); }
+  .plan-map { order: 2; position: sticky; top: 0; z-index: 2; height: 30vh; min-height: 190px; flex: none;
+              border-block: 1px solid var(--line); }
 }
 @media (max-width: 520px) {
-  .plan-side { padding: var(--s3); gap: var(--s3); }
   .plan-when input { flex: 1 1 150px; min-width: 0; }
   .ride { padding: var(--s2) var(--s3); }
   .ride-top { flex-wrap: wrap; }

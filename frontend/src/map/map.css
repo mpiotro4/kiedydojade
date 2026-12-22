@@ -10,3 +10,10 @@
 .bus svg, .bus-dot svg { display: block; overflow: visible; }
 .bus.hl, .bus-dot.hl { filter: drop-shadow(0 0 0 var(--link)) drop-shadow(0 0 4px var(--link)); }
 .bus.hl svg, .bus-dot.hl svg { transform: scale(1.25); transition: transform .12s; }
+
+/* long tooltips wrap instead of running off a phone's screen */
+@media (max-width: 640px) { .leaflet-tooltip { width: max-content; max-width: 230px; white-space: normal; } }
+/* fingers: pinching zooms, and a tapped bus shows its details in the panel, so its tooltip would only cover the map */
+@media (hover: none) and (max-width: 900px) {
+  .leaflet-control-zoom, .leaflet-tooltip.bus-tip { display: none; }
+}

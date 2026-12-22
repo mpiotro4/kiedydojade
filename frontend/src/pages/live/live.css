@@ -91,31 +91,61 @@
 
 .delay-split { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--s2); padding: 0 var(--s3) var(--s2); font-size: var(--fs-sm); }
 
-/* ---- narrow screens: map on top, the panel below, the page scrolls ---- */
+/* the stop from which "Na trasie" is counted: cut a long name, the full one is in the tooltip */
+.enroute-since { max-width: 9rem; margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.sheet-handle { display: none; }
+
+/* ---- narrow screens: the map fills the window, the panel is a sheet over its lower part (SheetHandle) ---- */
 @media (max-width: 900px) {
-  .live-page { height: auto; }
-  .live-body { display: block; }
-  .map-wrap { height: 62vh; min-height: 340px; }
-  .side-panel { border-left: 0; border-top: 1px solid var(--line); }
+  .live-page { overflow: hidden; }
+  .live-body { --sheet-peek: 66px; --sheet-half: 46%; display: block; position: relative; background: var(--map-bg); }
+  /* the map ends where the sheet begins, so what it is fitted to is never covered */
+  .map-wrap { position: absolute; inset: 0 0 calc(var(--sheet-half) - 12px); }
+  .live-body:has(> .sheet-peek) .map-wrap { bottom: calc(var(--sheet-peek) - 12px); }
+  .live-map { bottom: 12px; }
+  .side-panel { position: absolute; left: 0; right: 0; bottom: 0; height: var(--sheet-half); z-index: 1100; border-left: 0;
+                background: var(--bg); border-radius: 16px 16px 0 0; box-shadow: 0 -2px 14px rgba(0, 0, 0, .2); transition: height .22s ease-out; }
+  .side-panel.sheet-peek { height: var(--sheet-peek); }
+  .side-panel.sheet-full { height: calc(100% - 8px); }
   .resize-handle { display: none; }
-  .panel-body { max-height: 80vh; }
-  .legend-box { max-width: 200px; }
-  .legend-box:not([open]) { padding: 4px 8px; }
-  .timebar.compact { left: var(--s2); transform: none; bottom: 22px; gap: var(--s2); padding: 6px var(--s2); }
+  .sheet-handle { display: block; flex: none; width: 100%; height: 24px; padding: 0; border: 0; background: none; cursor: grab; touch-action: none; }
+  .sheet-handle::before { content: ''; display: block; width: 40px; height: 5px; margin: 0 auto; border-radius: 3px; background: var(--muted); opacity: .55; }
+  .panel-body { overscroll-behavior: contain; }
+
+  .legend-box { max-width: min(260px, calc(100% - 24px)); top: var(--s2); right: var(--s2); max-height: calc(100% - 40px); box-sizing: border-box; }
+  .legend-box summary { padding: 4px 2px; }
+  .timebar { bottom: 34px; }
+  .timebar.compact { left: var(--s2); right: var(--s2); transform: none; gap: var(--s2); padding: 6px var(--s2); }
   .timebar.compact > .muted { font-size: 0; }       /* the input explains itself; hide "chwila:" */
-  .timebar.compact .pick-btn { font-size: var(--fs-sm); padding: 3px 8px; }
-  .timebar { bottom: 22px; }
+  .timebar.compact .pick-btn { font-size: var(--fs-sm); padding: 5px 8px; }
+  .timebar.compact button { flex: none; }
   .tb-sub .mode { margin-left: 0; }
   .tabs { overflow-x: auto; scrollbar-width: none; }
-  .tabs button { flex: none; white-space: nowrap; }
+  .tabs button { flex: none; white-space: nowrap; padding: 9px var(--s3); }
   .scrub { flex: 1 1 100%; order: 5; }               /* the slider gets a row of its own */
   .tb-row .datetime24 { order: 6; flex: 1 1 100%; min-width: 0; }
   .tb-sub select { min-width: 0; max-width: 100%; }
-  .timebar.compact { right: var(--s2); }
-  .timebar.compact button { flex: none; }
-  .linepick button { padding: 4px 10px; }
-  .linepick-pop { position: fixed; top: auto; left: 8px; right: 8px; width: auto; }
+  .linepick button { padding: 6px 10px; white-space: nowrap; }
+  .linepick .linepick-toggle { padding: 6px 8px; }
+  .linepick-bar input { font-size: 16px; }           /* smaller makes iOS zoom in on focus */
+  .live-page .page-header { position: relative; }
+  .linepick { position: static; }                    /* the list hangs from the header, as wide as the screen */
+  .linepick-pop { left: 8px; right: 8px; width: auto; z-index: 1200; }
 }
-
-/* the stop from which "Na trasie" is counted: cut a long name, the full one is in the tooltip */
-.enroute-since { max-width: 9rem; margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 640px) {
+  .tabs { padding: 0 var(--s1); }
+  .tabs button { padding: 9px 8px; gap: 4px; }
+  .panel-body table.data td { padding: 8px 6px; }
+  .panel-body table.data th { padding: 5px 6px; white-space: normal; }
+  .panel-body table.data th:not(.sorted) .sort-mark { display: none; }   /* the headers still sort on a tap */
+  .panel-body table.data th:first-child, .panel-body table.data td:first-child { padding-left: var(--s3); }
+  .panel-body table.data th:last-child, .panel-body table.data td:last-child { padding-right: var(--s3); }
+  .panel-body table.data .ellip { max-width: 0; width: 60%; }          /* takes what the other columns leave */
+  .panel-body table.data .ellip .sub { overflow: hidden; text-overflow: ellipsis; }
+  .panel-body table.data .stop-name, .panel-body table.data .reason { white-space: normal; }
+  .panel-body table.data .stop-name .muted { white-space: nowrap; }
+  .detail-sub { padding: 0; }
+  .detail-head .close { width: 36px; height: 36px; }
+  .enroute-since { max-width: 5.5rem; }
+}

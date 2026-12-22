@@ -162,6 +162,7 @@ export const en: Texts = {
     sourceDefault: 'recorded (past) / timetable (future)',
     sourceSchedule: 'timetable only',
     resize: 'drag to change the width',
+    sheet: 'panel with the tables: drag or tap to change its height',
     tabBuses: 'Vehicles',
     tabUnmatched: 'Unmatched',
     tabDetail: 'Trip details',
