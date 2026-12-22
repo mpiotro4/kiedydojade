@@ -300,7 +300,7 @@ w zbieraniu albo utrata bazy to dane stracone na zawsze), potem trzy widoki z ty
 
 | # | Funkcja | Status | Koszt |
 |---|---|---|---|
-| 1 | Alert, gdy kolektor nie zbiera | ⬜ | mały |
+| 1 | Alert, gdy kolektor nie zbiera | 🟡 | mały |
 | 2 | Kopia zapasowa bazy | ⬜ | mały |
 | 3 | Mapa gorących odcinków (heatmapa) | 🟡 | średni |
 | 4 | Punktualność kursów | ⬜ | średni |
@@ -308,6 +308,8 @@ w zbieraniu albo utrata bazy to dane stracone na zawsze), potem trzy widoki z ty
 | 6 | Skaner podatności | ⬜ | mały |
 
 ### 1. Alert, gdy kolektor nie zbiera
+
+Zrobione: publiczny `/health` (503 po 10 min bez nowych odczytów) dla zewnętrznego monitora, `deploy/README.md`, „Monitoring”.
 
 - Powiadomienie na telefon, gdy przez N minut (np. 10, w konfiguracji) nie przybyła żadna pozycja w `positions`,
   gdy poll kończy się błędem kilka razy z rzędu albo gdy rozkład dnia się nie wczytał. Drugie powiadomienie, gdy

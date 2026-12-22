@@ -22,7 +22,7 @@ One-time setup:
 ## Password
 
 Public: only the live map (`/`) and what it asks for (`/api/live`, `/api/map`, `/api/routes`, `/api/vehicle/{id}`,
-`/static/`). Everything else, including the app under `/app` and its other pages and endpoints, sits behind basic
+`/static/`), plus `/health` for monitoring. Everything else, including the app under `/app` and its other pages and endpoints, sits behind basic
 auth in Caddy. The expensive endpoints are also limited in the app (`kiedy.web` in `application.yml`: requests served
 at once, per client, a separate database pool with a statement timeout). On the server:
 
@@ -31,6 +31,12 @@ at once, per client, a separate database pool with a statement timeout). On the 
 3. `docker compose up -d` (a deploy does this as well)
 
 `deploy/check-access.sh https://<domain> <user> <password>` checks what is public and what is not; CI runs it on every PR.
+
+## Monitoring
+
+`https://<domain>/health` answers 200 `ok` while new bus readings arrive and 503 once there was none for 10 minutes
+(API down or repeating old positions, database not writing, timetable not loaded). An outside uptime monitor (e.g.
+UptimeRobot, HTTP monitor every 5 minutes) checks it, so an alert comes even when the whole server is down.
 
 If deploy.sh changed, reinstall it on the server (`install -m 755 deploy/deploy.sh /usr/local/bin/kiedy-deploy`);
 the installed copy is not updated by a deploy.

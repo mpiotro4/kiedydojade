@@ -1,6 +1,7 @@
 package pl.kiedydojade.core.bus.tracking;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -78,6 +79,8 @@ public final class LiveTracking {
     private int failuresInARow;
     private Instant lastSuccess;
     private Instant timetableLoadedAt;
+    private final Instant startedAt;
+    private Instant lastNewReading;      // the last poll that brought a reading not seen before and not too old
 
     private static final int KEPT_POLLS = 200;
 
@@ -90,6 +93,7 @@ public final class LiveTracking {
         this.hours = hours;
         this.filterCfg = filterCfg;
         this.trackerCfg = trackerCfg;
+        this.startedAt = clock.instant();
     }
 
     /**
@@ -114,6 +118,9 @@ public final class LiveTracking {
             lastError = null;
             lastSuccess = now;
             failuresInARow = 0;
+            if (observations.stream().anyMatch(o -> o.filter() != FilterVerdict.STALE)) {
+                lastNewReading = now;
+            }
             remember(summary(poll, observations, now, (System.nanoTime() - t0) / 1_000_000));
         }
         return observations.size();
@@ -162,6 +169,34 @@ public final class LiveTracking {
         synchronized (lock) {
             return processor != null && processor.timetable().trips().stream().anyMatch(t -> t.serviceDate().equals(today));
         }
+    }
+
+    /**
+     * Whether new readings are still coming in: false once none has been stored for longer than {@code maxSilence}
+     * (the API fails or repeats old positions, the database refuses writes, the timetable does not load). The
+     * silence is counted from the start of the application or of today's collection window at the earliest, and
+     * outside the collection hours none is expected.
+     */
+    public boolean receivingData(Duration maxSilence) {
+        Instant now = clock.instant();
+        Instant since = startedAt;
+        if (!hours.isEmpty()) {
+            var local = Times.local(now);
+            LocalTime t = local.toLocalTime();
+            Window window = hours.stream().filter(w -> !t.isBefore(w.from()) && !t.isAfter(w.to())).findFirst()
+                    .orElse(null);
+            if (window == null) {
+                return true;
+            }
+            Instant opened = local.with(window.from()).toInstant();
+            since = opened.isAfter(since) ? opened : since;
+        }
+        synchronized (lock) {
+            if (lastNewReading != null && lastNewReading.isAfter(since)) {
+                since = lastNewReading;
+            }
+        }
+        return Duration.between(since, now).compareTo(maxSilence) <= 0;
     }
 
     /** How the polling has been going, for the diagnostics page. */

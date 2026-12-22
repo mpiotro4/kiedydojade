@@ -157,4 +157,36 @@ class LiveTrackingTest {
         assertThat(t.state().timetable().trips()).isNotNull();
     }
 
+    @Test
+    void dataStopsBeingReceivedWhenNoNewReadingCameForTooLong() {
+        var t = tracking(List.of());
+        var max = java.time.Duration.ofMinutes(10);
+        var start = clock.instant();
+        clock.now.set(start.plusSeconds(600));
+        assertThat(t.receivingData(max)).isTrue();    // just started: nothing is expected yet
+        clock.now.set(start.plusSeconds(601));
+        assertThat(t.receivingData(max)).isFalse();
+
+        clock.now.set(start);
+        for (int i = 0; i < 24; i++) {
+            t.pollOnce();
+        }
+        clock.now.set(start.plusSeconds(600));
+        t.recordError("API down");
+        assertThat(t.receivingData(max)).isTrue();
+        clock.now.set(start.plusSeconds(601));
+        assertThat(t.receivingData(max)).isFalse();   // failed polls do not count
+    }
+
+    @Test
+    void noDataIsExpectedOutsideCollectionHoursOrRightAfterTheyStart() {
+        var t = tracking(List.of(new LiveTracking.Window(LocalTime.of(14, 0), LocalTime.of(16, 0))));   // it is 12:36
+        var max = java.time.Duration.ofMinutes(10);
+        clock.now.set(Instant.parse("2026-12-06T12:00:00Z"));   // 13:00 local
+        assertThat(t.receivingData(max)).isTrue();
+        clock.now.set(Instant.parse("2026-12-06T13:05:00Z"));   // 14:05
+        assertThat(t.receivingData(max)).isTrue();
+        clock.now.set(Instant.parse("2026-12-06T13:11:00Z"));   // 14:11
+        assertThat(t.receivingData(max)).isFalse();
+    }
 }
