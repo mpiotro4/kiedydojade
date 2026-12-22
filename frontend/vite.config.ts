@@ -6,7 +6,8 @@ import { pl } from './src/i18n/pl';
 // Spring serves the build from the jar as /static/** and maps the page URLs to its HTML files
 // (WebController, ScheduleController, ...). The dev server does the same, and passes /api to the backend.
 const pages: Record<string, string> = {
-  '/': 'planner.html',
+  '/': 'map.html',
+  '/app': 'planner.html',
   '/dev': 'index.html',
   '/rozklad': 'schedule.html',
   '/parkingi': 'parking.html',
