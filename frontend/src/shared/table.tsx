@@ -15,6 +15,8 @@ export interface Col<R> {
   cell?: (r: R) => ComponentChildren;
   num?: boolean;
   cls?: string;
+  /** left out on phones, where only the columns that matter most fit */
+  wide?: boolean;
 }
 
 type Sort = { id: string; dir: 1 | -1 } | null;
@@ -69,7 +71,7 @@ export function DataTable<R>({ cols, rows, rowKey, empty = t.common.none, onRow,
       <thead><tr>{cols.map(c => {
         const on = sort?.id === c.id;
         return (
-          <th key={c.id} title={c.title} class={(c.num ? 'num ' : '') + (c.value ? 'sortable' : '') + (on ? ' sorted' : '')}
+          <th key={c.id} title={c.title} class={(c.num ? 'num ' : '') + (c.value ? 'sortable' : '') + (on ? ' sorted' : '') + (c.wide ? ' wide' : '')}
               aria-sort={on ? (sort!.dir === 1 ? 'ascending' : 'descending') : undefined} onClick={() => clickHeader(c)}>
             {c.label}{c.value && <span class="sort-mark">{on ? (sort!.dir === 1 ? '▲' : '▼') : '↕'}</span>}
           </th>
@@ -82,7 +84,7 @@ export function DataTable<R>({ cols, rows, rowKey, empty = t.common.none, onRow,
               class={[onRow ? 'row' : '', rowClass?.(r) ?? '', isHovered?.(r) ? 'hl' : ''].join(' ').trim() || undefined}
               onClick={onRow && (() => onRow(r))}
               onMouseEnter={onHover && (() => onHover(r))} onMouseLeave={onHover && (() => onHover(null))}>
-            {cols.map(c => <td key={c.id} class={[c.num ? 'num' : '', c.cls ?? ''].join(' ').trim() || undefined}>
+            {cols.map(c => <td key={c.id} class={[c.num ? 'num' : '', c.cls ?? '', c.wide ? 'wide' : ''].join(' ').trim() || undefined}>
               {c.cell ? c.cell(r) : c.value?.(r)}</td>)}
           </tr>
         );

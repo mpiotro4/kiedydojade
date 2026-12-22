@@ -12,7 +12,7 @@ import * as playback from './playback';
 import { DateTimeInput24 } from '../../shared/timeinput';
 import {
   allLines, atTime, detail, error, hovered, lineOn, MAX_ROUTE_LINES, meta, modeLabel, nextPollAt, note, panelTab, playing, routes, schedNow,
-  selection, shownLines, source, speed, speedIndex, SPEEDS, tables, type BusRow, type PanelTab, type UnmatchedRow,
+  selection, sheet, shownLines, source, speed, speedIndex, SPEEDS, tables, type BusRow, type PanelTab, type Sheet, type UnmatchedRow,
 } from './state';
 
 // ---------------------------------------------------------------- the map and what floats on it
@@ -223,7 +223,43 @@ export function LinePicker() {
 
 const PANEL_KEY = 'kiedy.panelWidth';
 
-/** The tables beside the map, in tabs; its left edge can be dragged to make it wider. */
+/**
+ * Narrow screens: the bar on top of the panel, which is a sheet over the map there. Dragging it moves the sheet and
+ * lets go at the nearest of its three heights; a tap opens it one step, and folds it from the full height.
+ */
+function SheetHandle() {
+  const start = (e: PointerEvent) => {
+    const handle = e.currentTarget as HTMLElement, panel = handle.parentElement!, body = panel.parentElement!;
+    const y0 = e.clientY, h0 = panel.offsetHeight, max = body.clientHeight;
+    let moved = false;
+    handle.setPointerCapture(e.pointerId);
+    const move = (ev: PointerEvent) => {
+      if (!moved && Math.abs(ev.clientY - y0) < 6) return;
+      moved = true;
+      panel.style.transition = 'none';
+      panel.style.height = Math.min(Math.max(h0 + y0 - ev.clientY, 60), max) + 'px';
+    };
+    const end = (ev: PointerEvent) => {
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', end);
+      handle.removeEventListener('pointercancel', end);
+      const share = panel.offsetHeight / max;
+      panel.style.transition = panel.style.height = '';       // back to the height of the class
+      if (moved) sheet.value = share < .3 ? 'peek' : share < .72 ? 'half' : 'full';
+      else if (ev.type === 'pointerup') step();
+    };
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', end);
+    handle.addEventListener('pointercancel', end);
+  };
+  const step = () => { sheet.value = ({ peek: 'half', half: 'full', full: 'peek' } as Record<Sheet, Sheet>)[sheet.value]; };
+  return (
+    <button class="sheet-handle" aria-label={t.live.sheet} aria-expanded={sheet.value !== 'peek'} onPointerDown={start}
+            onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); step(); } }} />
+  );
+}
+
+/** The tables beside the map, in tabs; its left edge can be dragged to make it wider. On narrow screens a sheet over the map. */
 export function SidePanel({ dayLinks = true }: { dayLinks?: boolean }) {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -248,17 +284,18 @@ export function SidePanel({ dayLinks = true }: { dayLinks?: boolean }) {
     ['buses', t.live.tabBuses, tb.buses.length], ['unmatched', t.live.tabUnmatched, tb.unmatched.length], ['detail', t.live.tabDetail, null],
   ];
   return (
-    <aside class="side-panel" ref={ref}>
+    <aside class={'side-panel sheet-' + sheet.value} ref={ref}>
+      <SheetHandle />
       <div class="resize-handle" title={t.live.resize} onPointerDown={startResize} />
       <nav class="tabs" role="tablist">
         {tabs.map(([id, label, count]) => (
-          <button key={id} role="tab" aria-selected={tab === id} class={tab === id ? 'on' : ''} onClick={() => { panelTab.value = id; }}>
+          <button key={id} role="tab" aria-selected={tab === id} class={tab === id ? 'on' : ''} onClick={() => { panelTab.value = id; if (sheet.value === 'peek') sheet.value = 'half'; }}>
             {label}{count != null && <span class="count">{count}</span>}
             {id === 'detail' && selection.value && <span class="sel-dot" title={t.live.selectedTrip} />}
           </button>
         ))}
       </nav>
-      <div class="panel-body">
+      <div class="panel-body" key={tab}>
         {tab === 'buses' ? <BusTable /> : tab === 'unmatched' ? <UnmatchedTable /> : <TripDetailView dayLinks={dayLinks} />}
       </div>
     </aside>
@@ -274,20 +311,21 @@ const age = (s: number | undefined) => s != null && <span class={s > 120 ? 'stal
 
 const BUS_COLS: Col<BusRow>[] = [
   { id: 'line', label: t.common.line, value: b => b.line, cls: 'strong' },
-  { id: 'dir', label: t.common.direction, value: b => b.direction, cls: 'ellip' },
-  { id: 'brig', label: t.common.brigadeShort, title: t.common.brigade, value: b => b.brigade },
-  { id: 'veh', label: t.common.vehicle, value: b => b.vehicle, cell: b => b.vehicle ?? '–' },
+  { id: 'dir', label: t.common.direction, value: b => b.direction, cls: 'ellip',
+    cell: b => <>{b.direction}<div class="muted sub narrow-only">{b.lastStop ? `${b.lastStop}${b.actual ? ' · ' + b.actual : ''}` : b.lastStopNote}</div></> },
+  { id: 'brig', label: t.common.brigadeShort, title: t.common.brigade, value: b => b.brigade, wide: true },
+  { id: 'veh', label: t.common.vehicle, value: b => b.vehicle, cell: b => b.vehicle ?? '–', wide: true },
   { id: 'delay', label: t.live.vsTimetable, title: t.live.vsTimetableTitle, num: true, value: b => b.delay,
     cell: b => <><DelayPill d={b.delay} />{!b.lastStop && b.delay != null && b.delayNote && <div class="muted sub">{b.delayNote}</div>}</> },
   { id: 'enroute', label: t.live.enRoute, title: t.live.enRouteTitle, num: true, value: b => b.enRoute,
     cell: b => <span title={b.enRouteTitle}><DelayPill d={b.enRoute} />{b.enRouteFrom && <div class="muted sub enroute-since">{t.live.sinceShort(b.enRouteFrom)}</div>}</span> },
-  { id: 'stop', label: t.live.colLastStop, value: b => b.lastStop, cls: 'ellip',
+  { id: 'stop', label: t.live.colLastStop, value: b => b.lastStop, cls: 'ellip', wide: true,
     cell: b => b.lastStop || <span class="muted">{b.lastStopNote}</span> },
-  { id: 'sched', label: t.common.scheduled, value: b => b.scheduled, cell: b => b.scheduled ?? '' },
-  { id: 'act', label: t.live.colActual, value: b => b.actual, cell: b => <>{b.actual ?? ''} {b.method && <span class="muted">{b.method}</span>}</> },
-  { id: 'age', label: t.live.colAge, title: t.live.colAgeTitle, num: true, value: b => b.ageS, cell: b => age(b.ageS) },
-  { id: 'trip', label: t.common.trip, value: b => b.tripId, cell: b => shortTrip(b.tripId) },
-  { id: 'rt', label: 'GTFS-RT', title: t.live.colRtTitle,
+  { id: 'sched', label: t.common.scheduled, value: b => b.scheduled, cell: b => b.scheduled ?? '', wide: true },
+  { id: 'act', label: t.live.colActual, value: b => b.actual, wide: true, cell: b => <>{b.actual ?? ''} {b.method && <span class="muted">{b.method}</span>}</> },
+  { id: 'age', label: t.live.colAge, title: t.live.colAgeTitle, num: true, value: b => b.ageS, cell: b => age(b.ageS), wide: true },
+  { id: 'trip', label: t.common.trip, value: b => b.tripId, cell: b => shortTrip(b.tripId), wide: true },
+  { id: 'rt', label: 'GTFS-RT', title: t.live.colRtTitle, wide: true,
     value: b => (b.rt ? (b.rt.agrees == null ? 2 : b.rt.agrees ? 0 : 1) : null),
     cell: b => b.rt && (b.rt.agrees == null ? <span class="muted">{t.common.none}</span>
       : b.rt.agrees ? <span class="good">✓</span> : <span class="bad">✗ {shortTrip(b.rt.tripId)}</span>) },
@@ -304,11 +342,11 @@ function BusTable() {
 
 const UNMATCHED_COLS: Col<UnmatchedRow>[] = [
   { id: 'line', label: t.common.line, value: v => v.line, cls: 'strong' },
-  { id: 'brig', label: t.common.brigadeShort, value: v => v.brigade },
+  { id: 'brig', label: t.common.brigadeShort, value: v => v.brigade, wide: true },
   { id: 'veh', label: t.common.vehicle, value: v => v.vehicle },
-  { id: 'reason', label: t.common.reason, value: v => v.reason },
+  { id: 'reason', label: t.common.reason, value: v => v.reason, cls: 'reason' },
   { id: 'age', label: t.live.colAge, num: true, value: v => v.ageS, cell: v => age(v.ageS) },
-  { id: 'rt', label: t.live.colRtTrip, value: v => v.rtTripId, cell: v => v.rtTripId !== undefined && shortTrip(v.rtTripId) },
+  { id: 'rt', label: t.live.colRtTrip, wide: true, value: v => v.rtTripId, cell: v => v.rtTripId !== undefined && shortTrip(v.rtTripId) },
 ];
 
 function UnmatchedTable() {
@@ -379,17 +417,20 @@ function ForecastDelayCell({ s }: { s: StopDetail }) {
 }
 
 const STOP_COLS: Col<StopDetail>[] = [
-  { id: 'seq', label: '#', num: true, value: s => s.seq },
-  { id: 'name', label: t.live.colStop, value: s => s.name, cell: s => <>{s.name}{s.request_stop && <span class="muted">{t.live.requestStopShort}</span>}</> },
+  { id: 'seq', label: '#', num: true, value: s => s.seq, wide: true },
+  { id: 'name', label: t.live.colStop, value: s => s.name, cls: 'stop-name', cell: s => <>{s.name}{s.request_stop && <span class="muted">{t.live.requestStopShort}</span>}</> },
   { id: 'sched', label: t.common.scheduled, value: s => s.scheduled },
-  { id: 'fc', label: t.common.forecast, title: t.common.forecastRangeTitle,
+  { id: 'fc', label: t.common.forecast, title: t.common.forecastRangeTitle, wide: true,
     cell: s => <ForecastCell s={s} /> },
-  { id: 'act', label: t.live.colActual, value: s => s.actual, cell: s => s.actual ?? '' },
-  { id: 'method', label: t.live.colMethod, value: s => s.method, cls: 'muted', cell: s => s.method ?? '' },
-  { id: 'delay', label: t.common.delay, num: true, value: s => s.delay_min, cell: s => <DelayPill d={s.delay_min} empty="" /> },
-  { id: 'fcdelay', label: t.common.forecastDelay, title: t.common.forecastDelayTitle, num: true,
+  // on phones the forecast has no columns of its own: a stop ahead shows it where the measurement will be
+  { id: 'act', label: <>{t.live.colActual}<span class="narrow-only">/<wbr />{t.common.forecast.toLowerCase()}</span></>, value: s => s.actual,
+    cell: s => s.actual ?? <span class="narrow-only"><ForecastCell s={s} /></span> },
+  { id: 'method', wide: true, label: t.live.colMethod, value: s => s.method, cls: 'muted', cell: s => s.method ?? '' },
+  { id: 'delay', label: t.common.delay, num: true, value: s => s.delay_min,
+    cell: s => s.delay_min != null ? <DelayPill d={s.delay_min} /> : <span class="narrow-only"><ForecastDelayCell s={s} /></span> },
+  { id: 'fcdelay', label: t.common.forecastDelay, title: t.common.forecastDelayTitle, num: true, wide: true,
     cell: s => <ForecastDelayCell s={s} /> },
-  { id: 'fchit', label: t.common.forecastHit, title: t.common.forecastHitTitle, cell: s => <HitCell s={s} /> },
+  { id: 'fchit', label: t.common.forecastHit, title: t.common.forecastHitTitle, wide: true, cell: s => <HitCell s={s} /> },
 ];
 
 /** a stop as the delay chart draws it: the same delay and forecast as the table's columns */

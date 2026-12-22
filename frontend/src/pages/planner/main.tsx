@@ -233,13 +233,14 @@ function RideMap({ ride }: { ride: PlanRide | null }) {
     const link = cssVar('--link'), bg = cssVar('--bg'), fg = cssVar('--fg');
     L.polyline(ride.path, { color: bg, weight: 9, opacity: 0.9 }).addTo(g);
     const route = L.polyline(ride.path, { color: link, weight: 5 }).addTo(g);
+    const small = el.current!.clientHeight < 350;       // the strip on a phone: labels above and below, less margin
     ride.stops.forEach((s, i) => {
       const end = i === 0 || i === ride.stops.length - 1;
       const m = L.circleMarker([s.lat, s.lon], {
         radius: end ? 7 : 4, color: end ? fg : link, weight: end ? 3 : 2, fillColor: bg, fillOpacity: 1,
       }).addTo(g);
       m.bindTooltip(`${esc(s.name)} <span class="muted">${esc(s.scheduled)}</span>`,
-        end ? { permanent: true, direction: i === 0 ? 'left' : 'right', className: 'stop-tip end' } : { className: 'stop-tip' });
+        end ? { permanent: true, direction: small ? (s.lat >= ride.stops[i === 0 ? ride.stops.length - 1 : 0].lat ? 'top' : 'bottom') : i === 0 ? 'left' : 'right', className: 'stop-tip end' } : { className: 'stop-tip' });
     });
     if (ride.bus) {
       const d = ride.arrival_delay_min;
@@ -252,7 +253,7 @@ function RideMap({ ride }: { ride: PlanRide | null }) {
       fitted.current = ride.trip_id;
       const b = route.getBounds();
       if (ride.bus) b.extend([ride.bus.lat, ride.bus.lon]);
-      map.current!.fitBounds(b, { padding: [60, 60], maxZoom: 16 });
+      map.current!.fitBounds(b, { padding: small ? [60, 42] : [60, 60], maxZoom: 16 });
     }
   }, [ride]);
 

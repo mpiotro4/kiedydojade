@@ -173,6 +173,7 @@ export const pl = {
     sourceSchedule: 'tylko rozkład',
     // the side panel
     resize: 'przeciągnij, aby zmienić szerokość',
+    sheet: 'panel z tabelami: przeciągnij albo dotknij, aby zmienić wysokość',
     tabBuses: 'Pojazdy',
     tabUnmatched: 'Niedopasowane',
     tabDetail: 'Szczegóły kursu',

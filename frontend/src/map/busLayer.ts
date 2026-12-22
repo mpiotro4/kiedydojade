@@ -153,7 +153,8 @@ export class BusLayer {
       : L.marker([b.lat, b.lon], { icon: icon(b), zIndexOffset: zIndex(b) });
     if (layer instanceof LabelledDot) layer.label = dotText(b);
     const entry: Entry = { layer, sig: signature(b), bus: b };
-    layer.bindTooltip(() => entry.bus.tooltip(), { direction: 'top', offset: [0, dot ? -6 : b.kind === 'unmatched' ? -8 : -16] });
+    layer.bindTooltip(() => entry.bus.tooltip(), { direction: 'top', offset: [0, dot ? -6 : b.kind === 'unmatched' ? -8 : -16],
+      className: b.onClick ? 'bus-tip' : '' });
     layer.on('click', ev => { L.DomEvent.stopPropagation(ev); entry.bus.onClick?.(); });
     layer.on('mouseover', () => this.onHover?.(entry.bus.key));
     layer.on('mouseout', () => this.onHover?.(null));
