@@ -45,6 +45,7 @@ export function Header({ page, title, children }: { page: PageId; title: string;
         <span class="nav-dev" title={t.header.devTitle}>
           <span class="nav-group">dev</span>
           {NAV.filter(n => n.dev).map(n => <NavLink key={n.id} n={n} page={page} />)}
+          <a href="https://mpiotro4.goatcounter.com" target="_blank" rel="noopener">GoatCounter</a>
         </span>
         <LangSwitch />
       </nav>
