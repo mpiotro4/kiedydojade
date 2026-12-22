@@ -11,6 +11,7 @@ import pl.kiedydojade.domain.bus.Passage;
 import pl.kiedydojade.domain.enums.Message;
 import pl.kiedydojade.domain.geo.Projection;
 import pl.kiedydojade.domain.bus.Reading;
+import pl.kiedydojade.domain.bus.SignalGap;
 import pl.kiedydojade.domain.bus.Status;
 import pl.kiedydojade.domain.timetable.Timetable;
 import pl.kiedydojade.domain.time.Times;
@@ -39,6 +40,8 @@ public final class VehicleTracker {
     private final java.util.Map<String, Instant> setAside = new java.util.HashMap<>();   // trip_id -> not considered until: left for moving back
     private Double previousTripDelay;
     private double maxAlong = Double.NEGATIVE_INFINITY;
+    private Instant lastReading;                            // on the current trip, position glitches included
+    private List<SignalGap> gaps = new ArrayList<>();       // times without readings on the current trip
     private List<Passage> newPassages = List.of();          // found by the latest update()
 
     public VehicleTracker(TrackerSettings cfg) {
@@ -57,6 +60,11 @@ public final class VehicleTracker {
     /** Stops the latest {@link #update} showed as newly passed; empty if it found none or did not match. */
     public List<Passage> newPassages() {
         return newPassages;
+    }
+
+    /** When the bus sent nothing for longer than {@code signalLostS} while driving the current trip. */
+    public List<SignalGap> gaps() {
+        return List.copyOf(gaps);
     }
 
     private boolean arrived() {
@@ -108,6 +116,8 @@ public final class VehicleTracker {
         Trip tr = chosen.pick().trip();
         Projection proj = chosen.pick().proj();
 
+        noteGap(r.time());
+
         // 3. stop passages
         if (implausibleJump(proj.alongM(), r.time())) {   // keep what is known: no stops are made up over the gap
             TrackPoint last = history.getLast();
@@ -141,6 +151,15 @@ public final class VehicleTracker {
             status = status.withReason(chosen.reason());
         }
         return status;
+    }
+
+    /** Only between its first and last stop: a bus waiting at a terminus with its equipment off has lost nothing. */
+    private void noteGap(Instant now) {
+        if (lastReading != null && !passages.isEmpty() && !arrived()
+                && Times.seconds(lastReading, now) > cfg.signalLostS()) {
+            gaps.add(new SignalGap(lastReading, now));
+        }
+        lastReading = now;
     }
 
     /** Further along the route than the bus can have driven since its last reading on this trip. */
@@ -283,6 +302,8 @@ public final class VehicleTracker {
         nextIdx = 0;
         passages = new ArrayList<>();
         maxAlong = Double.NEGATIVE_INFINITY;
+        lastReading = null;
+        gaps = new ArrayList<>();
     }
 
     private Status unmatched(Note reason) {

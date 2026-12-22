@@ -30,7 +30,11 @@ let detailAt = 0, loadSeq = 0;
 /** what was fetched last, so a change of lines or selection redraws without fetching again */
 let picture: { kind: 'live'; snap: LiveSnapshot } | { kind: 'at'; buses: AtBus[] } | null = null;
 
-export function init(el: HTMLElement) {
+/** where a stored trip is asked for; the public page may use only the public one (forecasts for recent days only) */
+let tripUrl = '/api/dev/trip';
+
+export function init(el: HTMLElement, trips = tripUrl) {
+  tripUrl = trips;
   map = createMap(el);
   map.createPane('stops').style.zIndex = '450';   // above route lines, below buses
   routeLayer = L.layerGroup().addTo(map);          // all routes, faint: context only
@@ -150,9 +154,10 @@ function liveBus(v: MatchedVehicle): MapBus {
   const sel = selection.value;
   return {
     key: v.vehicle, kind: 'delay', lat: v.lat, lon: v.lon, line: v.line, delay_min: v.delay_min,
-    tentative: v.status === 'tentative', bearing: v.bearing, direction_id: v.direction_id,
+    lost: v.lost_since != null, tentative: v.status === 'tentative', bearing: v.bearing, direction_id: v.direction_id,
     selected: sel?.kind === 'vehicle' && sel.id === v.vehicle,
     tooltip: () => `${esc(v.line)} → ${esc(v.direction)} · ${t.live.brigadeTip(esc(v.brigade))} · ${esc(v.vehicle)}<br>`
+      + (v.lost_since ? `<b>${t.live.noSignalSince(v.lost_since)}</b><br>` : '')
       + `${t.live.vsTimetable}: ${fmtDelay(v.delay_min)} · ${esc(v.last_stop || v.delay_note)}`
       + (v.en_route_min == null ? '' : `<br>${t.live.enRoute}: ${fmtDelay(v.en_route_min)} · ${esc(enRouteSince(v))}`),
     onClick: () => selectVehicle(v.vehicle),
@@ -185,7 +190,7 @@ const liveRow = (v: MatchedVehicle): BusRow => ({
   lastStop: v.last_stop, lastStopNote: v.delay_note, scheduled: v.last_stop_scheduled, actual: v.last_stop_actual,
   method: v.last_stop_method, delay: v.delay_min, delayNote: v.delay_note,
   enRoute: v.en_route_min, enRouteTitle: v.en_route_min == null ? undefined : enRouteSince(v),
-  enRouteFrom: v.en_route_whole ? null : v.en_route_from, ageS: v.age_s, tripId: v.trip_id,
+  enRouteFrom: v.en_route_whole ? null : v.en_route_from, lostSince: v.lost_since, ageS: v.age_s, tripId: v.trip_id,
   rt: { agrees: v.rt_agrees, tripId: v.rt_trip_id },
 });
 
@@ -333,7 +338,7 @@ export async function showTripDetail(force: boolean, clicked = false) {
   const sel = selection.value, now = Date.now();
   if (sel?.kind !== 'trip' || (!force && now - detailAt < 2000)) return;
   detailAt = now;
-  const d = await fetchDetail('/api/trip?' + query({ trip_id: sel.id, time: tripMoment() }), clicked);
+  const d = await fetchDetail(tripUrl + '?' + query({ trip_id: sel.id, time: tripMoment() }), clicked);
   if (!isSelected('trip', sel.id)) return;
   if (!d) {
     detail.value = { message: t.live.tripNotStored };

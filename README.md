@@ -52,7 +52,7 @@ GTFS: przy pierwszym starcie aplikacja sama pobiera go do `./data/gtfs`, a potem
 (`kiedy.gtfs-refresh-cron`, strefa Europe/Warsaw) i bez restartu wczytuje nowy rozkład. Nowy plik jest
 sprawdzany przed podmianą; przy błędzie pobierania zostaje poprzedni i błąd trafia do logu.
 
-- http://localhost:8134/ – publiczna strona: mapa na żywo z panelem bocznym (autobusy, niedopasowane, trasa klikniętego) i wyborem linii (na telefonie panel jest arkuszem wysuwanym od dołu na mapę, a tabele pokazują tylko najważniejsze kolumny). Na serwerze wszystko poza nią wymaga hasła (deploy/README.md).
+- http://localhost:8134/ – publiczna strona: mapa na żywo z wyborem chwili i odtwarzaniem, z panelem bocznym (autobusy, niedopasowane, trasa klikniętego) i wyborem linii (na telefonie panel jest arkuszem wysuwanym od dołu na mapę, a tabele pokazują tylko najważniejsze kolumny). Na serwerze wszystko poza nią wymaga hasła (deploy/README.md).
 - http://localhost:8134/app – planer podróży dla pasażerów: wybór przystanku początkowego i końcowego (nazwy bez numeru słupka), najbliższe autobusy jadące bez przesiadki z godziną odjazdu i przyjazdu, opóźnieniem i trasą na mapie z bieżącą pozycją autobusu (`GET /api/plan/stops`, `GET /api/plan?from=...&to=...[&at=...]`). Na razie tylko pierwsza linia z `kiedy.lines` (134). Przewidywane godziny liczy model z `Wiring.forecaster()` (`segments-v1`). Przy każdym kursie opóźnienie na przystanku docelowym w dwóch wersjach obok siebie, każda z ±: `naive-keep-delay-v1` (opóźnienie z ostatniego przystanku zostaje; ± = 1,6 × MAE tej metody z backtestu przy danym wyprzedzeniu, czyli ok. 80% przy błędach o rozkładzie normalnym) i `segments-v1` (± = połowa zakresu p10–p90 modelu). „Na żywo” tylko wtedy, gdy tracker ma dane o autobusie: jest na mapie albo minął przystanek w ciągu ostatnich 20 min.
 - http://localhost:8134/dev – widok deweloperski: mapa i tabela opóźnień, kliknięcie pojazdu pokazuje przystanki kursu z czasami. Przycisk „Wybierz linie” w nagłówku otwiera listę zbieranych linii: które z nich widać na mapie i w tabelach (na żywo, w wybranej chwili i przy odtwarzaniu). Po otwarciu strony widać zawsze wszystkie linie z `kiedy.lines`, wybór nie jest zapamiętywany; przycisk „wszystkie” / „żadna” zaznacza lub odznacza wszystkie naraz.
 - http://localhost:8134/rozklad – rozkład jazdy: wybór linii (na razie tylko 134), kierunku, przystanku, daty i godziny; wszystkie godziny z rozkładu, obok nagrane rzeczywiste czasy i opóźnienia oraz miejsce na prognozę (`GET /api/schedule/options`, `GET /api/schedule`).
@@ -79,6 +79,10 @@ Testy: `cd backend && ./mvnw test` – działają na nagraniach z `testdata/`, b
 ## Dwa opóźnienia
 
 Mapa na żywo pokazuje osobno „Wzgl. rozkładu” (`delay_min`: rzeczywista minus rozkładowa godzina na ostatnim miniętym przystanku, razem ze spóźnionym wyjazdem z pętli) i „Na trasie” (`en_route_min`: ile z tego przybyło od pierwszego zmierzonego przystanku kursu, czyli o ile dłużej niż w rozkładzie trwa sam przejazd). Szczegóły kursu rozkładają pierwszą liczbę na opóźnienie przy odjeździe i stratę na trasie, także dla przeszłości. Gdy początku kursu nie zmierzono (np. po restarcie aplikacji), „Na trasie” liczy się od pierwszego zmierzonego przystanku i dymek to mówi.
+
+## Brak sygnału
+
+Autobus w trasie, od którego od ponad 3 min nie ma pozycji (`matching.signal-lost-s`), jest na mapie na żywo szary ze znakiem „?”, a tabela i szczegóły kursu pokazują „brak sygnału od …”, bez prognozy. Zostaje tak do godziny od ostatniej pozycji (`matching.signal-lost-shown-min`), potem znika. Gdy wróci na ten sam kurs, szczegóły pokazują, kiedy milczał. Postój na pętli się nie liczy, a czas liczony jest względem ostatniego udanego odpytania, więc awaria API nie oznacza wszystkich autobusów. Przerwy są pamiętane tylko na żywo, nie w bazie.
 
 ## Duże opóźnienia
 

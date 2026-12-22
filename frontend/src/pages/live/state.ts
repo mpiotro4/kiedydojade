@@ -50,6 +50,7 @@ export interface BusRow {
   delay: number | null; delayNote?: string;            // against the timetable
   enRoute?: number | null; enRouteTitle?: string;      // the part lost on the road, and since when (live)
   enRouteFrom?: string | null;                         // set when it covers only a part of the trip: since this stop
+  lostSince?: string | null;                           // no signal since HH:MM (live)
   ageS?: number; tripId: string | null;
   rt?: { agrees: boolean | null; tripId: string | null };
 }

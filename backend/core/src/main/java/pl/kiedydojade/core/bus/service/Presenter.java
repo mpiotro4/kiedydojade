@@ -37,6 +37,7 @@ final class Presenter {
     private Presenter() {}
 
     static WebJson.LiveSnapshot live(LiveTracking.State state, List<String> lines, Instant now, double maxAgeS,
+                                     double lostShownS,
                                      java.time.Duration pollInterval, Language lang) {
         var snap = new WebJson.LiveSnapshot(Times.local(now).format(
                 TimeFormat.DATE_TIME.formatter()), lines, new ArrayList<>(),
@@ -50,7 +51,8 @@ final class Presenter {
             Reading r = v.reading();
             Status st = v.status();
             double age = Times.seconds(r.time(), now);
-            if (age > maxAgeS) {
+            Instant lost = state.lostSince().get(r.vehicle());
+            if (age > (lost != null ? Math.max(maxAgeS, lostShownS) : maxAgeS)) {
                 continue;
             }
             String rtTrip = v.rt() != null ? v.rt().tripId() : null;
@@ -75,7 +77,8 @@ final class Presenter {
                     st.enRouteMin() != null && st.firstPassage().index() == 0,
                     v.rt() != null ? v.rt().tripId().equals(trip.tripId()) : null,
                     Math.round(st.distM()), trip.directionId(),
-                    shape != null && st.alongM() != null ? Math.round(shape.bearingAt(st.alongM())) : null));
+                    shape != null && st.alongM() != null ? Math.round(shape.bearingAt(st.alongM())) : null,
+                    lost != null ? Times.hm(lost) : null));
         }
         return snap;
     }
@@ -101,7 +104,8 @@ final class Presenter {
                 List.of())).toList();
         return new WebJson.VehicleDetail(t.tripId(), t.line(), t.headsign(), t.directionId(), t.brigade(),
                 t.shape().isEmpty() ? t.stops().stream().map(s -> new double[] {Precision.COORDINATE.round(s.lat()), Precision.COORDINATE.round(s.lon())}).toList()
-                        : t.shape().stream().map(p -> new double[] {Precision.COORDINATE.round(p[0]), Precision.COORDINATE.round(p[1])}).toList(), stops);
+                        : t.shape().stream().map(p -> new double[] {Precision.COORDINATE.round(p[0]), Precision.COORDINATE.round(p[1])}).toList(), stops,
+                null, List.of());
     }
 
 
@@ -133,7 +137,9 @@ final class Presenter {
                             f.p90() == null ? null : Times.hm(f.p90()), f.model())).toList()));
         }
         return new WebJson.VehicleDetail(t.tripId(), t.line(), t.headsign(), t.directionId(), t.brigade(),
-                latLons(p.shapes().get(t.shapeId())), stops);
+                latLons(p.shapes().get(t.shapeId())), stops,
+                p.lostSince() != null ? Times.hm(p.lostSince()) : null,
+                p.gaps().stream().map(g -> new WebJson.GapJson(Times.hm(g.from()), Times.hm(g.to()))).toList());
     }
 
     /**

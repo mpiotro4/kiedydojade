@@ -15,6 +15,8 @@ export interface MatchedVehicle {
   en_route_min: number | null; en_route_from: string | null; en_route_whole: boolean;
   rt_agrees: boolean | null; dist_from_route_m: number;
   direction_id: string; bearing: number | null;
+  /** HH:MM of the last position, when the bus went silent on its way */
+  lost_since: string | null;
 }
 
 export interface UnmatchedVehicle {
@@ -56,6 +58,8 @@ export interface StopDetail {
 export interface TripDetail {
   trip_id: string; line: string; direction: string; direction_id: string; brigade: string;
   points: LatLon[]; stops: StopDetail[];
+  /** live vehicles only: silent now (since HH:MM), and the times it was silent earlier on this trip */
+  lost_since: string | null; gaps: { from: string; to: string }[];
 }
 
 /** One stop of a vehicle's day: t = minutes since the service day's midnight; lo/hi/mid in minutes after the timetable */

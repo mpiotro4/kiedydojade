@@ -67,6 +67,11 @@ public final class Processor {
         return Map.copyOf(views);
     }
 
+    /** The vehicle's latest state, or null. */
+    public VehicleView view(String vehicle) {
+        return views.get(vehicle);
+    }
+
     public Map<String, VehicleTracker> trackers() {
         return trackers;
     }

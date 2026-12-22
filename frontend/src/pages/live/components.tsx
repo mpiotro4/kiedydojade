@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { signal } from '@preact/signals';
 import { delayVar, textOnDelay } from '../../shared/delay';
 import { DelayPill, Dot, LiveToggle, StatusItem } from '../../shared/components';
 import { DataTable, type Col } from '../../shared/table';
 import { shortTrip } from '../../shared/format';
 import { t } from '../../shared/i18n';
-import type { StopDetail } from '../../shared/types';
+import type { StopDetail, TripDetail } from '../../shared/types';
 import { dirVar } from '../../map/busLayer';
 import { DelayChart, type ChartPoint } from './DelayChart';
 import * as ctl from './controller';
@@ -18,14 +19,14 @@ import {
 // ---------------------------------------------------------------- the map and what floats on it
 
 /** The map with its legend and the time bar on top; Leaflet owns the inner element, the controller draws on it. */
-export function MapView({ timeBar = true }: { timeBar?: boolean }) {
+export function MapView({ tripUrl }: { tripUrl?: string }) {
   const el = useRef<HTMLDivElement>(null);
-  useEffect(() => ctl.init(el.current!), []);
+  useEffect(() => ctl.init(el.current!, tripUrl), []);
   return (
     <section class="map-wrap" aria-label={t.live.map}>
       <div class="map live-map" ref={el} />
       <MapLegend />
-      {timeBar && <TimeBar />}
+      <TimeBar />
     </section>
   );
 }
@@ -55,6 +56,7 @@ function MapLegend() {
         <div><Sym kind="delay" /> {t.live.symDelay}</div>
         <div><Sym kind="tentative" /> {t.live.symTentative}</div>
         <div><Sym kind="planned" /> {t.live.symPlanned}</div>
+        <div><Sym kind="lost" /> {t.live.symLost}</div>
         <div><Sym kind="unmatched" /> {t.live.symUnmatched}</div>
       </div>
       <div class="muted legend-hint">{t.live.legendHint}</div>
@@ -62,11 +64,11 @@ function MapLegend() {
   );
 }
 
-const Sym = ({ kind }: { kind: 'delay' | 'tentative' | 'planned' | 'unmatched' }) => (
+const Sym = ({ kind }: { kind: 'delay' | 'tentative' | 'planned' | 'lost' | 'unmatched' }) => (
   <svg class="sym" width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
     {kind === 'unmatched' ? <circle cx="10" cy="10" r="5" style={{ fill: 'var(--unk)' }} stroke="#fff" stroke-width="1.5" />
       : kind === 'planned' ? <circle cx="10" cy="10" r="7.5" fill="#fff" style={{ stroke: 'var(--dir0)' }} stroke-width="2.5" />
-      : <circle cx="10" cy="10" r="8" style={{ fill: 'var(--d1)' }} stroke="#fff" stroke-width="1.5"
+      : <circle cx="10" cy="10" r="8" style={{ fill: kind === 'lost' ? 'var(--unk)' : 'var(--d1)' }} stroke="#fff" stroke-width="1.5"
                 stroke-dasharray={kind === 'tentative' ? '4 2.5' : undefined} />}
   </svg>
 );
@@ -268,13 +270,13 @@ export function SidePanel({ dayLinks = true }: { dayLinks?: boolean }) {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     const w = Number(localStorage.getItem(PANEL_KEY));
-    if (w) ref.current!.parentElement!.style.setProperty('--panel-w', w + 'px');
+    if (w) ref.current!.parentElement!.style.setProperty('--panel-w', Math.max(w, 380) + 'px');
   }, []);
   const startResize = (e: PointerEvent) => {
     const handle = e.currentTarget as HTMLElement, body = ref.current!.parentElement!;
     handle.setPointerCapture(e.pointerId);
     const move = (ev: PointerEvent) => {
-      const w = Math.round(Math.min(Math.max(window.innerWidth - ev.clientX, 340), window.innerWidth - 320));
+      const w = Math.round(Math.min(Math.max(window.innerWidth - ev.clientX, 380), window.innerWidth - 320));
       body.style.setProperty('--panel-w', w + 'px');
       localStorage.setItem(PANEL_KEY, String(w));
     };
@@ -306,6 +308,16 @@ export function SidePanel({ dayLinks = true }: { dayLinks?: boolean }) {
   );
 }
 
+/**
+ * On a computer the panel is narrow for all these values, so related ones share a column, one above the other,
+ * and nothing has to be scrolled sideways. Phones and tablets keep their own columns (`wide` ones hidden on phones).
+ */
+const desktopQuery = matchMedia('(min-width: 901px)');
+const desktop = signal(desktopQuery.matches);
+desktopQuery.addEventListener('change', e => { desktop.value = e.matches; });
+
+const byId = <R,>(cols: Col<R>[], id: string) => cols.find(c => c.id === id)!;
+
 const isSelectedRow = (b: BusRow) => {
   const s = selection.value;
   return !!s && !!b.select && s.kind === b.select.kind && s.id === b.select.id;
@@ -320,7 +332,8 @@ const BUS_COLS: Col<BusRow>[] = [
   { id: 'brig', label: t.common.brigadeShort, title: t.common.brigade, value: b => b.brigade, wide: true },
   { id: 'veh', label: t.common.vehicle, value: b => b.vehicle, cell: b => b.vehicle ?? '–', wide: true },
   { id: 'delay', label: t.live.vsTimetable, title: t.live.vsTimetableTitle, num: true, value: b => b.delay,
-    cell: b => <><DelayPill d={b.delay} />{!b.lastStop && b.delay != null && b.delayNote && <div class="muted sub">{b.delayNote}</div>}</> },
+    cell: b => <><DelayPill d={b.delay} />{!b.lastStop && b.delay != null && b.delayNote && <div class="muted sub">{b.delayNote}</div>}
+      {b.lostSince && <div class="no-signal sub" title={t.live.noSignalTitle}>{t.live.noSignalSince(b.lostSince)}</div>}</> },
   { id: 'enroute', label: t.live.enRoute, title: t.live.enRouteTitle, num: true, value: b => b.enRoute,
     cell: b => <span title={b.enRouteTitle}><DelayPill d={b.enRoute} />{b.enRouteFrom && <div class="muted sub enroute-since">{t.live.sinceShort(b.enRouteFrom)}</div>}</span> },
   { id: 'stop', label: t.live.colLastStop, value: b => b.lastStop, cls: 'ellip', wide: true,
@@ -335,9 +348,28 @@ const BUS_COLS: Col<BusRow>[] = [
       : b.rt.agrees ? <span class="good">✓</span> : <span class="bad">✗ {shortTrip(b.rt.tripId)}</span>) },
 ];
 
+const BUS_COLS_DESKTOP: Col<BusRow>[] = [
+  byId(BUS_COLS, 'line'),
+  { ...byId(BUS_COLS, 'dir'), cls: 'main', cell: b => (
+    <>
+      {b.direction}
+      <div class="muted sub">{b.lastStop || b.lastStopNote}</div>
+      <div class="muted sub">
+        {[t.live.brigadeTip(b.brigade), b.vehicle, shortTrip(b.tripId)].filter(Boolean).join(' · ')}
+        {b.ageS != null && <> · {age(b.ageS)}</>}
+        {b.rt && b.rt.agrees != null && <span title={t.live.colRtTitle}> · GTFS-RT {byId(BUS_COLS, 'rt').cell!(b)}</span>}
+      </div>
+    </>
+  ) },
+  { ...byId(BUS_COLS, 'sched'), label: <>{t.common.scheduled}<br />{t.live.colActual}</>,
+    cell: b => <>{b.scheduled ?? ''}<div>{b.actual ?? ''}</div>{b.method && <div class="muted sub">{b.method}</div>}</> },
+  byId(BUS_COLS, 'delay'),
+  byId(BUS_COLS, 'enroute'),
+];
+
 function BusTable() {
   return (
-    <DataTable cols={BUS_COLS} rows={tables.value.buses} rowKey={b => b.key} empty={t.live.noVehicles}
+    <DataTable cols={desktop.value ? BUS_COLS_DESKTOP : BUS_COLS} rows={tables.value.buses} rowKey={b => b.key} empty={t.live.noVehicles}
                rowTitle={b => b.title} rowClass={b => (b.tentative ? 'tent' : '') + (isSelectedRow(b) ? ' sel' : '')}
                onRow={b => ctl.selectRow(b.select)}
                onHover={b => { hovered.value = b?.mapKey ?? null; }} isHovered={b => hovered.value === b.mapKey} />
@@ -353,9 +385,18 @@ const UNMATCHED_COLS: Col<UnmatchedRow>[] = [
   { id: 'rt', label: t.live.colRtTrip, wide: true, value: v => v.rtTripId, cell: v => v.rtTripId !== undefined && shortTrip(v.rtTripId) },
 ];
 
+const UNMATCHED_COLS_DESKTOP: Col<UnmatchedRow>[] = [
+  byId(UNMATCHED_COLS, 'line'),
+  { ...byId(UNMATCHED_COLS, 'veh'), cell: v => <>{v.vehicle}<div class="muted sub">{t.live.brigadeTip(v.brigade)}</div></> },
+  { ...byId(UNMATCHED_COLS, 'reason'), cls: 'main', cell: v => (
+    <>{v.reason}{v.rtTripId !== undefined && <div class="muted sub">{t.live.colRtTrip}: {shortTrip(v.rtTripId)}</div>}</>
+  ) },
+  byId(UNMATCHED_COLS, 'age'),
+];
+
 function UnmatchedTable() {
   return (
-    <DataTable cols={UNMATCHED_COLS} rows={tables.value.unmatched} rowKey={v => v.key}
+    <DataTable cols={desktop.value ? UNMATCHED_COLS_DESKTOP : UNMATCHED_COLS} rows={tables.value.unmatched} rowKey={v => v.key}
                onHover={v => { hovered.value = v?.mapKey ?? null; }} isHovered={v => hovered.value === v.mapKey} />
   );
 }
@@ -437,6 +478,17 @@ const STOP_COLS: Col<StopDetail>[] = [
   { id: 'fchit', label: t.common.forecastHit, title: t.common.forecastHitTitle, wide: true, cell: s => <HitCell s={s} /> },
 ];
 
+const STOP_COLS_DESKTOP: Col<StopDetail>[] = [
+  { ...byId(STOP_COLS, 'seq'), wide: false },
+  { ...byId(STOP_COLS, 'name'), cls: 'main' },
+  byId(STOP_COLS, 'sched'),
+  { id: 'act', label: t.live.colActual, value: s => s.actual,
+    cell: s => <>{s.actual ?? ''}{s.method && <div class="muted sub">{s.method}</div>}</> },
+  { id: 'fc', label: t.common.forecast, title: t.common.forecastRangeTitle + '\n' + t.common.forecastDelayTitle, num: true,
+    cell: s => <><ForecastCell s={s} /><div><ForecastDelayCell s={s} /> <HitCell s={s} /></div></> },
+  byId(STOP_COLS, 'delay'),
+];
+
 /** a stop as the delay chart draws it: the same delay and forecast as the table's columns */
 function chartPoint(s: StopDetail): ChartPoint {
   const shown = shownForecast(s);
@@ -477,6 +529,17 @@ function DelaySplit({ stops }: { stops: StopDetail[] }) {
   );
 }
 
+/** The bus is silent now, or was earlier on this trip: what is measured has a hole there. */
+function SignalNote({ trip }: { trip: TripDetail }) {
+  if (!trip.lost_since && !trip.gaps.length) return null;
+  return (
+    <div class="signal-note">
+      {trip.gaps.map(g => <div key={g.from}><span class="no-signal">{t.live.noSignalBetween(g.from, g.to)}</span> <span class="muted">{t.live.noSignalGapHint}</span></div>)}
+      {trip.lost_since && <div><span class="no-signal">{t.live.noSignalSince(trip.lost_since)}</span> <span class="muted">{t.live.noSignalNowHint}</span></div>}
+    </div>
+  );
+}
+
 /** the selected trip's stops: timetable, forecast and what was measured */
 function TripDetailView({ dayLinks }: { dayLinks: boolean }) {
   const d = detail.value;
@@ -496,9 +559,10 @@ function TripDetailView({ dayLinks }: { dayLinks: boolean }) {
         </div>
         <button class="close" title={t.live.close} onClick={ctl.clearSelection}>✕</button>
       </div>
+      <SignalNote trip={trip} />
       <DelaySplit stops={trip.stops} />
       <DelayChart points={trip.stops.map(chartPoint)} />
-      <DataTable cols={STOP_COLS} rows={trip.stops} rowKey={s => String(s.seq)}
+      <DataTable cols={desktop.value ? STOP_COLS_DESKTOP : STOP_COLS} rows={trip.stops} rowKey={s => String(s.seq)}
                  rowClass={s => (s.seq === lastMeasured ? 'cur' : s.actual ? '' : 'future')} />
     </>
   );
