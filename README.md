@@ -76,6 +76,10 @@ Konfiguracja: [backend/app/src/main/resources/application.yml](backend/app/src/m
 Testy: `cd backend && ./mvnw test` – działają na nagraniach z `testdata/`, bez sieci. Test z PostgreSQL
 (`JdbcObservationStoreTest`, Testcontainers) wymaga Dockera i bez niego jest pomijany.
 
+## Dwa opóźnienia
+
+Mapa na żywo pokazuje osobno „Wzgl. rozkładu” (`delay_min`: rzeczywista minus rozkładowa godzina na ostatnim miniętym przystanku, razem ze spóźnionym wyjazdem z pętli) i „Na trasie” (`en_route_min`: ile z tego przybyło od pierwszego zmierzonego przystanku kursu, czyli o ile dłużej niż w rozkładzie trwa sam przejazd). Szczegóły kursu rozkładają pierwszą liczbę na opóźnienie przy odjeździe i stratę na trasie, także dla przeszłości. Gdy początku kursu nie zmierzono (np. po restarcie aplikacji), „Na trasie” liczy się od pierwszego zmierzonego przystanku i dymek to mówi.
+
 ## Duże opóźnienia
 
 Nowy kurs jest dopasowywany tylko w oknie od 20 min przed pierwszym odjazdem do 40 min po ostatnim przyjeździe (`matching.pre-min`, `post-min`). Kurs, na którym autobus już jedzie, zostaje jednak dopasowany dłużej: do `matching.sticky-post-min` (180 min) po rozkładowym przyjeździe na pętlę końcową. Dzięki temu autobus spóźniony o ponad 40 min nie wypada z kursu i nie robi się szary. Zmiana podnosi `MATCHER_VERSION` do 2, więc pozycje zapisane wcześniej mają wersję 1.

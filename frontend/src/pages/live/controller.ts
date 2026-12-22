@@ -146,6 +146,8 @@ export function showLines(lines: Set<string>) {
 const unmatchedTip = (x: { line: string; brigade: string; vehicle: string | null }, reason?: string) =>
   `${esc(x.line)} ${t.live.brigadeTip(esc(x.brigade))} (${esc(x.vehicle)}): ${t.live.unmatched}${reason ? ' – ' + esc(reason) : ''}`;
 
+const enRouteSince = (v: MatchedVehicle) => (v.en_route_whole ? t.live.sinceDeparture : t.live.sinceStop(v.en_route_from ?? ''));
+
 function liveBus(v: MatchedVehicle): MapBus {
   const sel = selection.value;
   return {
@@ -153,7 +155,8 @@ function liveBus(v: MatchedVehicle): MapBus {
     tentative: v.status === 'tentative', bearing: v.bearing, direction_id: v.direction_id,
     selected: sel?.kind === 'vehicle' && sel.id === v.vehicle,
     tooltip: () => `${esc(v.line)} → ${esc(v.direction)} · ${t.live.brigadeTip(esc(v.brigade))} · ${esc(v.vehicle)}<br>`
-      + `${fmtDelay(v.delay_min)} · ${esc(v.last_stop || v.delay_note)}`,
+      + `${t.live.vsTimetable}: ${fmtDelay(v.delay_min)} · ${esc(v.last_stop || v.delay_note)}`
+      + (v.en_route_min == null ? '' : `<br>${t.live.enRoute}: ${fmtDelay(v.en_route_min)} · ${esc(enRouteSince(v))}`),
     onClick: () => selectVehicle(v.vehicle),
   };
 }
@@ -182,7 +185,9 @@ const liveRow = (v: MatchedVehicle): BusRow => ({
   key: v.vehicle, mapKey: v.vehicle, select: { kind: 'vehicle', id: v.vehicle }, tentative: v.status === 'tentative', title: v.note,
   line: v.line, direction: v.direction, brigade: v.brigade, vehicle: v.vehicle,
   lastStop: v.last_stop, lastStopNote: v.delay_note, scheduled: v.last_stop_scheduled, actual: v.last_stop_actual,
-  method: v.last_stop_method, delay: v.delay_min, delayNote: v.delay_note, ageS: v.age_s, tripId: v.trip_id,
+  method: v.last_stop_method, delay: v.delay_min, delayNote: v.delay_note,
+  enRoute: v.en_route_min, enRouteTitle: v.en_route_min == null ? undefined : enRouteSince(v),
+  enRouteFrom: v.en_route_whole ? null : v.en_route_from, ageS: v.age_s, tripId: v.trip_id,
   rt: { agrees: v.rt_agrees, tripId: v.rt_trip_id },
 });
 

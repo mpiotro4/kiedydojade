@@ -277,8 +277,10 @@ const BUS_COLS: Col<BusRow>[] = [
   { id: 'dir', label: t.common.direction, value: b => b.direction, cls: 'ellip' },
   { id: 'brig', label: t.common.brigadeShort, title: t.common.brigade, value: b => b.brigade },
   { id: 'veh', label: t.common.vehicle, value: b => b.vehicle, cell: b => b.vehicle ?? '–' },
-  { id: 'delay', label: t.common.delay, num: true, value: b => b.delay,
+  { id: 'delay', label: t.live.vsTimetable, title: t.live.vsTimetableTitle, num: true, value: b => b.delay,
     cell: b => <><DelayPill d={b.delay} />{!b.lastStop && b.delay != null && b.delayNote && <div class="muted sub">{b.delayNote}</div>}</> },
+  { id: 'enroute', label: t.live.enRoute, title: t.live.enRouteTitle, num: true, value: b => b.enRoute,
+    cell: b => <span title={b.enRouteTitle}><DelayPill d={b.enRoute} />{b.enRouteFrom && <div class="muted sub enroute-since">{t.live.sinceShort(b.enRouteFrom)}</div>}</span> },
   { id: 'stop', label: t.live.colLastStop, value: b => b.lastStop, cls: 'ellip',
     cell: b => b.lastStop || <span class="muted">{b.lastStopNote}</span> },
   { id: 'sched', label: t.common.scheduled, value: b => b.scheduled, cell: b => b.scheduled ?? '' },
@@ -414,6 +416,22 @@ function dayLink(tripId: string): string | null {
   return '/autobus?' + new URLSearchParams(date ? { vehicle, date } : { vehicle });
 }
 
+/** The delay taken apart: against the timetable = what it was at the first measured stop + what was lost on the road. */
+function DelaySplit({ stops }: { stops: StopDetail[] }) {
+  const measured = stops.filter(s => s.delay_min != null);
+  if (measured.length < 2) return null;
+  const first = measured[0], last = measured[measured.length - 1];
+  return (
+    <div class="delay-split">
+      <span title={t.live.vsTimetableTitle}><span class="muted">{t.live.vsTimetable}</span> <DelayPill d={last.delay_min} /></span>
+      <span class="muted">=</span>
+      <span><span class="muted">{first === stops[0] ? t.live.atDeparture : t.live.atStop(first.name)}</span> <DelayPill d={first.delay_min} /></span>
+      <span class="muted">+</span>
+      <span title={t.live.enRouteTitle}><span class="muted">{t.live.enRoute}</span> <DelayPill d={last.delay_min! - first.delay_min!} /></span>
+    </div>
+  );
+}
+
 /** the selected trip's stops: timetable, forecast and what was measured */
 function TripDetailView({ dayLinks }: { dayLinks: boolean }) {
   const d = detail.value;
@@ -433,6 +451,7 @@ function TripDetailView({ dayLinks }: { dayLinks: boolean }) {
         </div>
         <button class="close" title={t.live.close} onClick={ctl.clearSelection}>✕</button>
       </div>
+      <DelaySplit stops={trip.stops} />
       <DelayChart points={trip.stops.map(chartPoint)} />
       <DataTable cols={STOP_COLS} rows={trip.stops} rowKey={s => String(s.seq)}
                  rowClass={s => (s.seq === lastMeasured ? 'cur' : s.actual ? '' : 'future')} />

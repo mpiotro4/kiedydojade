@@ -10,11 +10,16 @@ import java.util.List;
 public final class WebJson {
     private WebJson() {}
 
+    /**
+     * {@code delayMin}: against the timetable at the last stop passed. {@code enRouteMin}: the part of it lost since
+     * {@code enRouteFrom}, the first stop measured on this trip ({@code enRouteWhole}: the one it starts at).
+     */
     public record MatchedVehicle(String line, String brigade, String vehicle, double lat, double lon, long ageS,
                                  String time, String rtTripId, String status, String note, String tripId,
                                  String direction, String variant, String tripStart, String lastStop,
                                  String lastStopScheduled, String lastStopActual, String lastStopMethod,
-                                 Double delayMin, String delayNote, Boolean rtAgrees, long distFromRouteM,
+                                 Double delayMin, String delayNote, Double enRouteMin, String enRouteFrom,
+                                 boolean enRouteWhole, Boolean rtAgrees, long distFromRouteM,
                                  String directionId, Long bearing) {}
 
     public record UnmatchedVehicle(String line, String brigade, String vehicle, double lat, double lon, long ageS,

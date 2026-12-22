@@ -173,6 +173,8 @@ class TrackingStepsTest {
         assertThat(summary(detected.passages())).containsExactly("0:DWELL", "1:INTERPOLATED");
         Status st = StatusBuilder.build(a, new Projection(3, 560), hist, 560, detected.passages(), false, null, at(100), CFG);
         assertThat(st.status()).isEqualTo(MatchStatus.CONFIRMED);
+        // left on time + 30 s: the other 8 s were lost on the way to stop 1
+        assertThat(st.enRouteMin()).isEqualTo(8 / 60.0, org.assertj.core.data.Offset.offset(1e-9));
         assertThat(st.delayMin()).isEqualTo((98 - 60) / 60.0, org.assertj.core.data.Offset.offset(1e-9));   // passed at 98 s, scheduled 60 s
     }
 
@@ -182,6 +184,7 @@ class TrackingStepsTest {
         Status st = StatusBuilder.build(a, new Projection(3, 0), pts(0, 0), 0, List.of(), false, 2.5, T0, CFG);
         assertThat(st.status()).isEqualTo(MatchStatus.TENTATIVE);
         assertThat(st.delayMin()).isNull();
+        assertThat(st.enRouteMin()).isNull();
         assertThat(st.delayNote().text(Language.PL)).isEqualTo("na pętli, odjazd 12:10 (poprzedni kurs: +2.5 min)");
     }
 }
