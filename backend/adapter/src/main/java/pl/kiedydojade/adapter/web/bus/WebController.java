@@ -38,7 +38,13 @@ class WebController {
         this.maxFrames = props.web().maxFrames();
     }
 
-    /** The live map: the developer's view (the main page "/" is the trip planner for riders). */
+    /** The public page: only the live map. Everything except it and what it asks for is behind a password (deploy/Caddyfile). */
+    @GetMapping("/")
+    ResponseEntity<Resource> publicMap() {
+        return Pages.html("map.html");
+    }
+
+    /** The developer's live map, with the tables and the time selector. */
     @GetMapping("/dev")
     ResponseEntity<Resource> index() {
         return Pages.html("index.html");

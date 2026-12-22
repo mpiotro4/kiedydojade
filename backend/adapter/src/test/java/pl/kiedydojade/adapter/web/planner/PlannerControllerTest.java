@@ -215,7 +215,7 @@ class PlannerControllerTest {
 
     @Test
     void thePageIsServedAsTheMainPage() throws Exception {
-        mvc.perform(get("/")).andExpect(status().isOk())
+        mvc.perform(get("/app")).andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("planer podróży</title>")));
     }
 

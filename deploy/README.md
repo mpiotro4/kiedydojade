@@ -19,16 +19,18 @@ One-time setup:
    kiedydojade -> Package settings -> Change visibility; appears after the first deploy has pushed it), or log in once
    on the server: `echo <PAT with read:packages> | docker login ghcr.io -u mpiotro4 --password-stdin`.
 
-## Diagnostics password
+## Password
 
-The site is public; only the diagnostics page (`/diagnostyka`) and its JSON (`/api/diag`, `/api/diag/logs`: logs and
-database state) sit behind basic auth in Caddy. The expensive endpoints are limited in the app instead
-(`kiedy.web` in `application.yml`: requests served at once, per client, a separate database pool with a statement
-timeout). On the server:
+Public: only the live map (`/`) and what it asks for (`/api/live`, `/api/map`, `/api/routes`, `/api/vehicle/{id}`,
+`/static/`). Everything else, including the app under `/app` and its other pages and endpoints, sits behind basic
+auth in Caddy. The expensive endpoints are also limited in the app (`kiedy.web` in `application.yml`: requests served
+at once, per client, a separate database pool with a statement timeout). On the server:
 
 1. `docker run --rm caddy:2 caddy hash-password` (type the password, copy the `$2a$...` line)
 2. In `.env`: `AUTH_USER=<login>` and `AUTH_HASH='<hash>'` (single quotes)
 3. `docker compose up -d` (a deploy does this as well)
+
+`deploy/check-access.sh https://<domain> <user> <password>` checks what is public and what is not; CI runs it on every PR.
 
 If deploy.sh changed, reinstall it on the server (`install -m 755 deploy/deploy.sh /usr/local/bin/kiedy-deploy`);
 the installed copy is not updated by a deploy.
