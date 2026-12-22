@@ -47,7 +47,9 @@ export interface BusRow {
   line: string; direction: string; brigade: string; vehicle: string | null;
   lastStop: string | null; lastStopNote?: string;      // lastStopNote: shown when there is no last stop (live)
   scheduled: string | null; actual: string | null; method?: string | null;
-  delay: number | null; delayNote?: string;
+  delay: number | null; delayNote?: string;            // against the timetable
+  enRoute?: number | null; enRouteTitle?: string;      // the part lost on the road, and since when (live)
+  enRouteFrom?: string | null;                         // set when it covers only a part of the trip: since this stop
   ageS?: number; tripId: string | null;
   rt?: { agrees: boolean | null; tripId: string | null };
 }

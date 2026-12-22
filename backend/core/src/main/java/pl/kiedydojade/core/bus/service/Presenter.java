@@ -70,6 +70,9 @@ final class Presenter {
                     lp != null ? Times.hms(lp.actual()) : null,
                     lp != null ? lp.method().label(lang) : null,
                     st.delayMin() != null ? Precision.TENTH.round(st.delayMin()) : null, st.delayNote().text(lang),
+                    st.enRouteMin() != null ? Precision.TENTH.round(st.enRouteMin()) : null,
+                    st.enRouteMin() != null ? st.firstPassage().stop().name() : null,
+                    st.enRouteMin() != null && st.firstPassage().index() == 0,
                     v.rt() != null ? v.rt().tripId().equals(trip.tripId()) : null,
                     Math.round(st.distM()), trip.directionId(),
                     shape != null && st.alongM() != null ? Math.round(shape.bearingAt(st.alongM())) : null));

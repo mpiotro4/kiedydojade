@@ -54,7 +54,7 @@ class JdbcBackfillStoreTest {
     }
 
     private static Observation matched(Observation before) {
-        var st = new Status(MatchStatus.CONFIRMED, Note.NONE, trip(), 100.0, 3.0, null, 0.5, Note.NONE);
+        var st = new Status(MatchStatus.CONFIRMED, Note.NONE, trip(), 100.0, 3.0, null, null, 0.5, Note.NONE);
         return new Observation(before.fetchedAt(), before.reading(), FilterVerdict.OK, st, null, 3);
     }
 
