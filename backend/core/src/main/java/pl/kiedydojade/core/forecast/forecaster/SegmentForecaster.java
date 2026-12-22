@@ -68,7 +68,9 @@ public final class SegmentForecaster implements Forecaster {
             return Optional.ofNullable(forecastTrip(trip, asOf).get(stopSeq));
         } catch (RuntimeException e) {
             // a forecast is an extra: a failed query must not take the page down with it
-            LOG.log(System.Logger.Level.WARNING, "forecast failed for trip " + trip.tripId() + " at " + asOf, e);
+            // the trip id can come from a request: without line breaks it cannot forge log lines
+            String tripId = trip.tripId().replace("\r", "").replace("\n", "");
+            LOG.log(System.Logger.Level.WARNING, "forecast failed for trip " + tripId + " at " + asOf, e);
             return Optional.empty();
         }
     }
