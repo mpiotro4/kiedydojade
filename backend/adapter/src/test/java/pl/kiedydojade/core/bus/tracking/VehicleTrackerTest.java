@@ -237,6 +237,18 @@ class VehicleTrackerTest {
     }
 
     @Test
+    void drivingByTheStartOfAMuchLaterTripDoesNotStartIt() {
+        var route = Fixtures.straightRoute();
+        var tt = new Timetable(List.of(later(route.trip(), "T2", 100)), java.util.Map.of("S1", route.shape()));
+        var tr = new VehicleTracker(CFG);
+        for (double[] p : new double[][] {{0, 0}, {0, 30}, {300, 60}, {700, 90}, {1100, 120}}) {
+            tr.update(readingAt(route.shape(), p[0], p[1]), tt);
+            assertThat(tr.passages()).isEmpty();
+        }
+        assertThat(tr.trip()).isNull();
+    }
+
+    @Test
     void aBusLateByMoreThanHalfTheHeadwayIsNotPutOnTheNextTripAsEarly() {
         var route = Fixtures.straightRoute();
         var tt = new Timetable(List.of(route.trip(), later(route.trip(), "T2", 30)),

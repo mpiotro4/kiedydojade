@@ -88,8 +88,10 @@ public final class VehicleTracker {
                     ? Candidates.projectCurrent(t, shape, r, near, reachableM(r.time()), cfg)
                     : Candidates.projectFresh(t, shape, r, cfg);
             nearest = Math.min(nearest, p.distM());
-            // the trip it is already on is kept: implausible positions on it are dealt with below
-            if (p.distM() <= cfg.maxDistM() && (t.equals(trip) || !TripChoice.tooEarly(t, p.alongM(), r.time(), cfg))) {
+            // a trip it has passed stops on is kept: implausible positions on it are dealt with below. One it only
+            // waited for (or drove by the start of) is not: leaving far ahead of its time, the bus runs something else
+            boolean running = t.equals(trip) && !passages.isEmpty();
+            if (p.distM() <= cfg.maxDistM() && (running || !TripChoice.tooEarly(t, p.alongM(), r.time(), cfg))) {
                 onRoute.add(new OnRoute(t, p));
             }
         }
