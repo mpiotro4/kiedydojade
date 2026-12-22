@@ -74,6 +74,9 @@ kiedy:
     backwards-window-s: 180
     sticky-post-min: 180         # the trip a bus is already on stays matched this long after its last arrival, so heavy delays
                                  # (post-min applies to choosing a new trip) do not drop it
+    max-early-min: 10            # past the first stop and more than this ahead of a trip's timetable -> not that trip
+    early-weight: 3              # buses run late far more often than early: choosing a trip, 1 min early counts as 3 min late
+    max-progress-kmh: 80         # a reading further along the route than this speed allows is ignored (position glitch)
 
   # Arrival forecast, the segment model (PLAN.md, stage 3, "Model odcinków"). A segment is two consecutive stops;
   # its typical crossing time is the median over all collected lines on earlier days.

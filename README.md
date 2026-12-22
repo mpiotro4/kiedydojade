@@ -79,6 +79,16 @@ Testy: `cd backend && ./mvnw test` – działają na nagraniach z `testdata/`, b
 
 Nowy kurs jest dopasowywany tylko w oknie od 20 min przed pierwszym odjazdem do 40 min po ostatnim przyjeździe (`matching.pre-min`, `post-min`). Kurs, na którym autobus już jedzie, zostaje jednak dopasowany dłużej: do `matching.sticky-post-min` (180 min) po rozkładowym przyjeździe na pętlę końcową. Dzięki temu autobus spóźniony o ponad 40 min nie wypada z kursu i nie robi się szary. Zmiana podnosi `MATCHER_VERSION` do 2, więc pozycje zapisane wcześniej mają wersję 1.
 
+## Fałszywe „przed czasem”
+
+`MATCHER_VERSION` 4. Trzy błędy dawały opóźnienia rzędu -40 min:
+
+- autobus widziany na przystanku końcowym kursu, który się jeszcze nie zaczął (np. dojazd na początek trasy), „kończył” ten kurs; przyjazd liczy się teraz tylko, gdy autobus był wcześniej widziany dalej na trasie;
+- autobus spóźniony o ponad pół odstępu między kursami trafiał na następny kurs jako „przed czasem”; przy wyborze kursu minuta przed czasem liczy się jak 3 min spóźnienia (`matching.early-weight`), a na kurs, względem którego autobus w trasie byłby ponad 10 min przed czasem (`matching.max-early-min`), nie trafia wcale;
+- skok pozycji o kilka km dopisywał przystanki po drodze; odczyt dalej na trasie, niż pozwala `matching.max-progress-kmh`, jest pomijany.
+
+Zapisane wcześniej pozycje i przejazdy zostają bez zmian (backfill uzupełnia tylko niedopasowane).
+
 ## Selektor czasu
 
 Obok tytułu jest przełącznik „Na żywo” (włączony = widok na żywo, z czerwoną pulsującą kropką obok, wyłączony = szara nieruchoma kropka; wyłączenie przechodzi do widoku wybranej chwili, od bieżącej minuty). Dalej jest pole daty i godziny (czas Warszawy), przyciski ±5 min, odtwarzanie (▶) z suwakiem tempa (od czasu rzeczywistego do 1 s = 5 min).

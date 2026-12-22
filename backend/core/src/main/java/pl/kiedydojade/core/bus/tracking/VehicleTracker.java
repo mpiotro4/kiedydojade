@@ -28,6 +28,7 @@ import pl.kiedydojade.core.bus.tracking.TripChoice.Verdict;
  * (confirmed / tentative, delay, note). This class holds the state between readings and runs them in order.
  */
 public final class VehicleTracker {
+    private static final double JUMP_SLACK_M = 300;         // GPS noise and uneven reporting
     private final TrackerSettings cfg;
     private Trip trip;
     private List<TrackPoint> history = new ArrayList<>();   // readings on the current trip
@@ -83,12 +84,14 @@ public final class VehicleTracker {
         for (Trip t : cands) {
             Projection p = Candidates.projectOnto(tt.shapes().get(t.shapeId()), r, t.equals(trip) ? near : null, cfg);
             nearest = Math.min(nearest, p.distM());
-            if (p.distM() <= cfg.maxDistM()) {
+            // the trip it is already on is kept: implausible positions on it are dealt with below
+            if (p.distM() <= cfg.maxDistM() && (t.equals(trip) || !TripChoice.tooEarly(t, p.alongM(), r.time(), cfg))) {
                 onRoute.add(new OnRoute(t, p));
             }
         }
         if (onRoute.isEmpty()) {
-            return unmatched(Note.of(Message.OFF_ROUTE, r.brigade(), nearest));
+            return unmatched(nearest <= cfg.maxDistM() ? Note.of(Message.NO_MATCHING_TRIP)
+                    : Note.of(Message.OFF_ROUTE, r.brigade(), nearest));
         }
 
         // 2. which trip
@@ -100,13 +103,19 @@ public final class VehicleTracker {
         Projection proj = chosen.pick().proj();
 
         // 3. stop passages
+        if (implausibleJump(proj.alongM(), r.time())) {   // keep what is known: no stops are made up over the gap
+            TrackPoint last = history.getLast();
+            return StatusBuilder.build(tr, new Projection(last.dist(), last.along()), history, maxAlong, passages,
+                    arrived(), previousTripDelay, r.time(), cfg);
+        }
         history.add(new TrackPoint(r.time(), proj.alongM(), proj.distM()));
         if (history.size() > cfg.historyLen()) {
             history = new ArrayList<>(history.subList(history.size() - cfg.historyLen(), history.size()));
         }
         maxAlong = Math.max(maxAlong, proj.alongM());
         Instant since = passages.isEmpty() ? null : passages.getLast().actual();
-        Passages.Detected d = Passages.detect(tr, history, nextIdx, since, cfg);
+        // until a stop has a time, nothing is settled: a bus that drove to the start along the route starts over
+        Passages.Detected d = Passages.detect(tr, history, passages.isEmpty() ? 0 : nextIdx, since, cfg);
         passages.addAll(d.passages());
         newPassages = List.copyOf(d.passages());
         nextIdx = d.nextIdx();
@@ -118,6 +127,16 @@ public final class VehicleTracker {
             status = status.withReason(chosen.reason());
         }
         return status;
+    }
+
+    /** Further along the route than the bus can have driven since its last reading on this trip. */
+    private boolean implausibleJump(double along, Instant now) {
+        if (history.isEmpty()) {
+            return false;
+        }
+        TrackPoint last = history.getLast();
+        double reachableM = cfg.maxProgressKmh() / 3.6 * Times.seconds(last.t(), now) + JUMP_SLACK_M;
+        return along - last.along() > reachableM;
     }
 
     private void finish(Trip t, Note why) {
@@ -201,7 +220,9 @@ public final class VehicleTracker {
                 finish(trip, Note.of(Message.TRIP_HANDOVER));
             }
             if (a.verdict() == Verdict.WRONG_DIRECTION) {
-                finish(trip, Note.of(Message.MOVED_BACK));
+                if (!passages.isEmpty()) {   // never driven (a run to the start along its route): it is still to come
+                    finish(trip, Note.of(Message.MOVED_BACK));
+                }
                 reason = Note.of(Message.MOVED_BACK_SWITCHED);
             }
             onRoute = others;
