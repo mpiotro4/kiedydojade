@@ -32,7 +32,10 @@ COPY db db
 # test sources are compiled (the tests themselves still do not run)
 RUN mvn -B -q -f backend/pom.xml -DskipTests -Dskip.installnodenpm -Dskip.npm package
 
-FROM eclipse-temurin:25-jre
+FROM eclipse-temurin:25-jre AS run
+# Ubuntu's security fixes that the base image does not carry yet. pebble is a service manager that comes with the base
+# image; nothing here uses it, and its old Go libraries have known holes.
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* /usr/bin/pebble
 WORKDIR /app
 COPY --from=build /build/backend/app/target/kiedy-*.jar app.jar
 ENV KIEDY_GTFS_DIR=/data/gtfs
