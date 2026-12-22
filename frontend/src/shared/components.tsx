@@ -9,11 +9,11 @@ import './base.css';
 
 const logo = import.meta.env.BASE_URL + 'logo.png';
 
-export type PageId = 'planner' | 'live' | 'schedule' | 'parking' | 'heatmap' | 'diagnostics' | 'agreement' | 'bus';
+export type PageId = 'map' | 'planner' | 'live' | 'schedule' | 'parking' | 'heatmap' | 'diagnostics' | 'agreement' | 'bus';
 
 /** dev: pages about the collector itself rather than for passengers */
-const NAV: { id: PageId; href: string; dev?: boolean }[] = [
-  { id: 'planner', href: '/' },
+const NAV: { id: Exclude<PageId, 'map'>; href: string; dev?: boolean }[] = [
+  { id: 'planner', href: '/app' },
   { id: 'schedule', href: '/rozklad' },
   { id: 'parking', href: '/parkingi' },
   { id: 'live', href: '/dev', dev: true },
@@ -37,7 +37,7 @@ export function Header({ page, title, children }: { page: PageId; title: string;
   document.title = 'Kiedy dojadę – ' + t.header.titles[page];
   return (
     <header class="page-header">
-      <a href="/" class="logo-link"><img class="logo" src={logo} alt="Kiedy dojadę?" width={35} height={36} /></a>
+      <Logo href="/app" />
       <h1>{title}</h1>
       {children}
       <nav class="page-nav">
@@ -52,11 +52,14 @@ export function Header({ page, title, children }: { page: PageId; title: string;
   );
 }
 
+export const Logo = ({ href }: { href: string }) =>
+  <a href={href} class="logo-link"><img class="logo" src={logo} alt="Kiedy dojadę?" width={35} height={36} /></a>;
+
 const NavLink = ({ n, page }: { n: (typeof NAV)[number]; page: PageId }) =>
   <a href={n.href} class={n.id === page ? 'on' : undefined} aria-current={n.id === page ? 'page' : undefined}>{t.header.nav[n.id]}</a>;
 
 /** PL | EN; a switch reloads the page in the other language */
-const LangSwitch = () => (
+export const LangSwitch = () => (
   <span class="lang-switch" role="group" aria-label={t.header.language}>
     {LANGS.map(l => (
       <button key={l} class={l === lang ? 'on' : ''} aria-pressed={l === lang} lang={l} onClick={() => setLang(l)}>{l.toUpperCase()}</button>

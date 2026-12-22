@@ -22,7 +22,7 @@ class PlannerController {
         this.planner = planner;
     }
 
-    @GetMapping("/")
+    @GetMapping("/app")
     ResponseEntity<Resource> page() {
         return Pages.html("planner.html");
     }
