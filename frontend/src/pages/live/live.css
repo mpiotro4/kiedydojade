@@ -8,6 +8,13 @@
                    border-radius: 6px; background: var(--bg); color: var(--soft); cursor: pointer; }
 .linepick button.on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 .linepick button.all { font-weight: 400; white-space: nowrap; }
+/* the page's main control: it has to look like something to press */
+.linepick .linepick-toggle { display: inline-flex; align-items: center; gap: var(--s2); padding: 8px 14px; font-size: 15px; white-space: nowrap;
+                             border: 0; border-radius: 10px; background: var(--accent); color: #fff; box-shadow: var(--shadow); }
+.linepick .linepick-toggle:hover { filter: brightness(1.12); }
+.linepick .linepick-toggle:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.linepick-toggle svg { flex: none; }
+.linepick-count { font-size: 13px; padding: 1px 8px; border-radius: 9px; background: rgba(255, 255, 255, .22); }
 .linepick-pop { position: absolute; top: calc(100% + 4px); left: 0; z-index: 1000; width: min(420px, calc(100vw - 16px));
                 background: var(--bg); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); padding: var(--s2); }
 .linepick-bar { display: flex; gap: var(--s1); margin-bottom: var(--s2); }
@@ -127,13 +134,17 @@
   .tb-row .datetime24 { order: 6; flex: 1 1 100%; min-width: 0; }
   .tb-sub select { min-width: 0; max-width: 100%; }
   .linepick button { padding: 6px 10px; white-space: nowrap; }
-  .linepick .linepick-toggle { padding: 6px 8px; }
   .linepick-bar input { font-size: 16px; }           /* smaller makes iOS zoom in on focus */
   .live-page .page-header { position: relative; }
   .linepick { position: static; }                    /* the list hangs from the header, as wide as the screen */
   .linepick-pop { left: 8px; right: 8px; width: auto; z-index: 1200; }
 }
 @media (max-width: 640px) {
+  /* a row of its own under the title, as wide as the screen */
+  .page-header .linepick { order: 1; flex: 1 1 100%; margin: 0 -72px 2px 0; }
+  .live-page .page-nav { order: 2; }
+  .linepick .linepick-toggle { width: 100%; padding: 10px 14px; font-size: 16px; }
+  .linepick-caret { margin-left: auto; }
   .tabs { padding: 0 var(--s1); }
   .tabs button { padding: 9px 8px; gap: 4px; }
   .panel-body table.data td { padding: 8px 6px; }

@@ -196,11 +196,15 @@ export function LinePicker() {
   const needle = q.trim().toLowerCase();
   const visible = needle ? lines.filter(l => l.toLowerCase().startsWith(needle)) : lines;
   const count = lines.filter(l => shown.has(l)).length;
-  // a short list stays inline, as before; a long one goes into the dropdown
   const label = count === lines.length ? t.live.allLinesCount(count) : t.live.linesCount(count, lines.length);
   return (
     <span class="linepick" title={t.live.linesTitle} ref={root}>
-      <button class="linepick-toggle" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen(!open)}>{label} ▾</button>
+      <button class="linepick-toggle" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen(!open)}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M6 2h12a3 3 0 0 1 3 3v12a2 2 0 0 1-1 1.7V21a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-2H7v2a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-2.3A2 2 0 0 1 3 17V5a3 3 0 0 1 3-3Zm-1 5v5h14V7H5Zm2.5 7a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Zm9 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z" />
+        </svg>
+        <span>{t.live.pickLines}</span><span class="linepick-count">{label}</span><span class="linepick-caret" aria-hidden="true">▾</span>
+      </button>
       {open && (
         <div class="linepick-pop">
           <div class="linepick-bar">
