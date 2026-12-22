@@ -16,6 +16,8 @@
 .card dl { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px var(--s3); font-size: 13px; }
 .card dt { color: var(--soft); }
 .card dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.lines summary { cursor: pointer; }
+.lines div { max-height: 8em; overflow: auto; }
 .light { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--unk); }
 .light.ok { background: var(--ok); } .light.warn { background: var(--d3); } .light.bad { background: var(--d6); }
 

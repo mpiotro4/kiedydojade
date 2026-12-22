@@ -14,10 +14,29 @@ const pages: Record<string, string> = {
   '/autobus': 'bus.html',
 };
 
+// The "loading" pill, written into every page's HTML with its own styles: it shows while the script and the page's
+// stylesheet are still downloading, when nothing else is on screen. src/shared/loading.ts hides and shows it later.
+const loadingHtml = `<style>
+#loading { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 3000; display: flex;
+  align-items: center; gap: 10px; padding: 10px 18px; border-radius: 999px; pointer-events: none;
+  font: 14px system-ui, sans-serif; color: #222; background: #fff; box-shadow: 0 2px 12px rgba(0, 0, 0, .25); }
+#loading[hidden] { display: none; }
+#loading i { width: 20px; height: 20px; border: 3px solid #d0d0d0; border-top-color: #1a6fd4; border-radius: 50%;
+  animation: loading-spin .8s linear infinite; }
+@keyframes loading-spin { to { transform: rotate(360deg); } }
+@media (prefers-color-scheme: dark) { #loading { color: #eee; background: #2a2a2a; } #loading i { border-color: #555; border-top-color: #6ab0ff; } }
+</style>
+<div id="loading" role="status"><i></i><span>Ładowanie…</span></div>
+<script>if (localStorage.getItem('kiedy.lang') === 'en') document.querySelector('#loading span').textContent = 'Loading…';</script>`;
+
 export default defineConfig({
   base: '/static/',
   plugins: [
     preact(),
+    {
+      name: 'kiedy-loading',
+      transformIndexHtml: html => html.replace('<div id="app"></div>', '<div id="app"></div>\n' + loadingHtml),
+    },
     {
       name: 'kiedy-page-routes',
       configureServer(server) {
