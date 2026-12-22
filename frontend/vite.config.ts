@@ -1,5 +1,7 @@
 import { defineConfig } from 'vite';
 import preact from '@preact/preset-vite';
+import { en } from './src/i18n/en';
+import { pl } from './src/i18n/pl';
 
 // Spring serves the build from the jar as /static/** and maps the page URLs to its HTML files
 // (WebController, ScheduleController, ...). The dev server does the same, and passes /api to the backend.
@@ -21,13 +23,22 @@ const loadingHtml = `<style>
   align-items: center; gap: 10px; padding: 10px 18px; border-radius: 999px; pointer-events: none;
   font: 14px system-ui, sans-serif; color: #222; background: #fff; box-shadow: 0 2px 12px rgba(0, 0, 0, .25); }
 #loading[hidden] { display: none; }
+#loading span::first-letter { text-transform: uppercase; }
 #loading i { width: 20px; height: 20px; border: 3px solid #d0d0d0; border-top-color: #1a6fd4; border-radius: 50%;
   animation: loading-spin .8s linear infinite; }
 @keyframes loading-spin { to { transform: rotate(360deg); } }
 @media (prefers-color-scheme: dark) { #loading { color: #eee; background: #2a2a2a; } #loading i { border-color: #555; border-top-color: #6ab0ff; } }
 </style>
-<div id="loading" role="status"><i></i><span>Ładowanie…</span></div>
-<script>if (localStorage.getItem('kiedy.lang') === 'en') document.querySelector('#loading span').textContent = 'Loading…';</script>`;
+<div id="loading" role="status"><i></i><span></span></div>
+<script>
+// the same choice of language as src/shared/i18n.ts, which has not been downloaded yet
+(() => {
+  let lang = localStorage.getItem('kiedy.lang');
+  if (lang !== 'pl' && lang !== 'en') lang = (navigator.languages || [navigator.language])
+    .map(l => l.slice(0, 2).toLowerCase()).find(l => l === 'pl' || l === 'en') || 'pl';
+  document.querySelector('#loading span').textContent = ${JSON.stringify({ pl: pl.common.loading, en: en.common.loading })}[lang];
+})();
+</script>`;
 
 export default defineConfig({
   base: '/static/',
