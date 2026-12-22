@@ -13,6 +13,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.UrlPathHelper;
 import pl.kiedydojade.core.config.KiedyProperties;
 
 /**
@@ -23,7 +24,7 @@ import pl.kiedydojade.core.config.KiedyProperties;
  */
 @Component
 public class HeavyRequestLimit extends OncePerRequestFilter {
-    static final List<String> HEAVY = List.of("/api/frames", "/api/at", "/api/trip", "/api/schedule",
+    static final List<String> HEAVY = List.of("/api/frames", "/api/at", "/api/trip", "/api/dev/trip", "/api/schedule",
             "/api/plan", "/api/parking/chart", "/api/agreement", "/api/diag", "/api/segments/heat");
     static final String RETRY_AFTER_S = "3";
 
@@ -38,7 +39,8 @@ public class HeavyRequestLimit extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        String path = request.getRequestURI().substring(request.getContextPath().length());
+        // decoded, as the app routes it: "/api/%61t" is "/api/at" and counts as one
+        String path = UrlPathHelper.defaultInstance.getPathWithinApplication(request);
         return HEAVY.stream().noneMatch(p -> path.equals(p) || path.startsWith(p + "/"));
     }
 

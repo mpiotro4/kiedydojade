@@ -30,7 +30,11 @@ let detailAt = 0, loadSeq = 0;
 /** what was fetched last, so a change of lines or selection redraws without fetching again */
 let picture: { kind: 'live'; snap: LiveSnapshot } | { kind: 'at'; buses: AtBus[] } | null = null;
 
-export function init(el: HTMLElement) {
+/** where a stored trip is asked for; the public page may use only the public one (forecasts for recent days only) */
+let tripUrl = '/api/dev/trip';
+
+export function init(el: HTMLElement, trips = tripUrl) {
+  tripUrl = trips;
   map = createMap(el);
   map.createPane('stops').style.zIndex = '450';   // above route lines, below buses
   routeLayer = L.layerGroup().addTo(map);          // all routes, faint: context only
@@ -333,7 +337,7 @@ export async function showTripDetail(force: boolean, clicked = false) {
   const sel = selection.value, now = Date.now();
   if (sel?.kind !== 'trip' || (!force && now - detailAt < 2000)) return;
   detailAt = now;
-  const d = await fetchDetail('/api/trip?' + query({ trip_id: sel.id, time: tripMoment() }), clicked);
+  const d = await fetchDetail(tripUrl + '?' + query({ trip_id: sel.id, time: tripMoment() }), clicked);
   if (!isSelected('trip', sel.id)) return;
   if (!d) {
     detail.value = { message: t.live.tripNotStored };

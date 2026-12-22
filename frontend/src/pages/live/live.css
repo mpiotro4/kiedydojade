@@ -103,6 +103,27 @@
 
 .sheet-handle { display: none; }
 
+/* a computer: the tables fit the panel's width, long texts and headers wrap (see *_COLS_DESKTOP) */
+@media (min-width: 901px) {
+  .panel-body table.data { width: 100%; }
+  .panel-body table.data th, .panel-body table.data td { padding: 5px 4px; vertical-align: top; }
+  .panel-body table.data th { white-space: normal; }
+  .panel-body table.data th:first-child, .panel-body table.data td:first-child { padding-left: var(--s2); }
+  .panel-body table.data th:last-child, .panel-body table.data td:last-child { padding-right: var(--s2); }
+  .panel-body table.data th:not(.sorted) .sort-mark { display: none; }   /* the headers still sort on a click */
+  .panel-body table.data .main { white-space: normal; overflow-wrap: anywhere; width: 100%; min-width: 7rem; }
+  .panel-body .enroute-since { max-width: 5.5rem; }
+  .panel-body { container-type: inline-size; }
+}
+/* a small window or a panel dragged narrow */
+@container (max-width: 460px) {
+  .panel-body table.data { font-size: 12px; }
+  .panel-body table.data th, .panel-body table.data td { padding: 5px 2px; }
+  .panel-body table.data .main { min-width: 4.5rem; }
+  .panel-body table.data .pill { padding-left: 4px; padding-right: 4px; font-size: 11px; }
+  .panel-body .enroute-since { max-width: 3.5rem; }
+}
+
 /* ---- narrow screens: the map fills the window, the panel is a sheet over its lower part (SheetHandle) ---- */
 @media (max-width: 900px) {
   .live-page { overflow: hidden; }
