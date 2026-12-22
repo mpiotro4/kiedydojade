@@ -10,9 +10,9 @@ import pl.kiedydojade.domain.timetable.Trip;
 
 /**
  * Which trip the bus is on: stay on the current one, or pick a new one. The choice is sticky. A bus stays
- * on its current trip until it parks at the last stop and a next trip is available (HANDOVER), moves
- * backwards along it, i.e. goes the other way (WRONG_DIRECTION), or is no longer near that trip's route or
- * time window (LOST). Otherwise the current trip is kept (KEEP), also while it waits at the last stop.
+ * on its current trip until it parks at the last stop or drives off from it and a next trip is available
+ * (HANDOVER), moves backwards along it, i.e. goes the other way (WRONG_DIRECTION), or is no longer near that
+ * trip's route or time window (LOST). Otherwise the current trip is kept (KEEP), also while it waits at the last stop.
  */
 final class TripChoice {
     enum Verdict { KEEP, HANDOVER, WRONG_DIRECTION, LOST }
@@ -32,6 +32,12 @@ final class TripChoice {
     /** On the road far ahead of the trip's timetable: it is running something else, or not running yet. */
     static boolean tooEarly(Trip trip, double along, Instant now, TrackerSettings cfg) {
         return leftStart(trip, along, cfg) && Times.minutes(now, trip.scheduledAt(along)) > cfg.maxEarlyMin();
+    }
+
+    /** How badly being at {@code along} now fits the trip's timetable, seconds; early on the road weighs more than late. */
+    static double gap(Trip trip, double along, Instant now, TrackerSettings cfg) {
+        double early = Times.seconds(now, trip.scheduledAt(along));
+        return early <= 0 ? -early : early * (leftStart(trip, along, cfg) ? cfg.earlyWeight() : 1);
     }
 
     /** Clearly behind the furthest point of the last few minutes (shuffling in the start area does not count). */
@@ -64,7 +70,9 @@ final class TripChoice {
             boolean parked = along >= trip.stops().getLast().alongM() - cfg.radiusM()
                     || (!history.isEmpty() && Math.abs(along - history.getLast().along()) < cfg.parkedMoveM());
             boolean hasNext = onRoute.stream().anyMatch(o -> !o.trip().equals(trip));
-            return new Assessment(parked && hasNext ? Verdict.HANDOVER : Verdict.KEEP, cur);
+            boolean leaving = along < trip.stops().getLast().alongM() - cfg.terminusRadiusM()   // back along the route without a stop
+                    && movedBackwards(trip, history, along, now, cfg);
+            return new Assessment((parked || leaving) && hasNext ? Verdict.HANDOVER : Verdict.KEEP, cur);
         }
         if (movedBackwards(trip, history, along, now, cfg)) {
             return new Assessment(Verdict.WRONG_DIRECTION, cur);
@@ -87,8 +95,7 @@ final class TripChoice {
         OnRoute best = null;
         double bestGap = Double.POSITIVE_INFINITY;
         for (OnRoute o : pool) {
-            double early = Times.seconds(now, o.trip().scheduledAt(o.proj().alongM()));
-            double gap = early <= 0 ? -early : early * (leftStart(o.trip(), o.proj().alongM(), cfg) ? cfg.earlyWeight() : 1);
+            double gap = gap(o.trip(), o.proj().alongM(), now, cfg);
             if (best == null || gap < bestGap) {
                 best = o;
                 bestGap = gap;
