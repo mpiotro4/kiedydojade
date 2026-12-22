@@ -47,6 +47,14 @@ jobs:
           format: sarif
           output: trivy-image.sarif
           limit-severities-for-sarif: true
+      # the same findings, readable in the job log
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: kiedy-app:scan
+          scanners: vuln
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          format: table
       - uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: trivy-image.sarif

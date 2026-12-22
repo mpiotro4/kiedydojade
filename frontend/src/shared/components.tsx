@@ -9,10 +9,10 @@ import './base.css';
 
 const logo = import.meta.env.BASE_URL + 'logo.png';
 
-export type PageId = 'map' | 'planner' | 'live' | 'schedule' | 'parking' | 'heatmap' | 'diagnostics' | 'agreement' | 'bus';
+export type PageId = 'planner' | 'live' | 'schedule' | 'parking' | 'heatmap' | 'diagnostics' | 'agreement' | 'bus';
 
 /** dev: pages about the collector itself rather than for passengers */
-const NAV: { id: Exclude<PageId, 'map'>; href: string; dev?: boolean }[] = [
+const NAV: { id: PageId; href: string; dev?: boolean }[] = [
   { id: 'planner', href: '/app' },
   { id: 'schedule', href: '/rozklad' },
   { id: 'parking', href: '/parkingi' },

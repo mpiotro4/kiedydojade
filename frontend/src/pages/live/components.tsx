@@ -224,7 +224,7 @@ export function LinePicker() {
 const PANEL_KEY = 'kiedy.panelWidth';
 
 /** The tables beside the map, in tabs; its left edge can be dragged to make it wider. */
-export function SidePanel() {
+export function SidePanel({ dayLinks = true }: { dayLinks?: boolean }) {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     const w = Number(localStorage.getItem(PANEL_KEY));
@@ -259,7 +259,7 @@ export function SidePanel() {
         ))}
       </nav>
       <div class="panel-body">
-        {tab === 'buses' ? <BusTable /> : tab === 'unmatched' ? <UnmatchedTable /> : <TripDetailView />}
+        {tab === 'buses' ? <BusTable /> : tab === 'unmatched' ? <UnmatchedTable /> : <TripDetailView dayLinks={dayLinks} />}
       </div>
     </aside>
   );
@@ -415,7 +415,7 @@ function dayLink(tripId: string): string | null {
 }
 
 /** the selected trip's stops: timetable, forecast and what was measured */
-function TripDetailView() {
+function TripDetailView({ dayLinks }: { dayLinks: boolean }) {
   const d = detail.value;
   if (!d) {
     return <p class="panel-hint muted">{selection.value ? t.common.loading : t.live.detailHint}</p>;
@@ -429,7 +429,7 @@ function TripDetailView() {
         <div>
           <div class="detail-title"><span class="line-badge">{trip.line}</span> → {trip.direction}</div>
           <div class="muted detail-sub">{d.title} · {t.live.brigadeTip(trip.brigade)} · <span title={trip.trip_id}>{shortTrip(trip.trip_id)}</span>
-            {dayLink(trip.trip_id) && <> · <a href={dayLink(trip.trip_id)!} title={t.bus.dayLinkTitle}>{t.bus.dayLink}</a></>}</div>
+            {dayLinks && dayLink(trip.trip_id) && <> · <a href={dayLink(trip.trip_id)!} title={t.bus.dayLinkTitle}>{t.bus.dayLink}</a></>}</div>
         </div>
         <button class="close" title={t.live.close} onClick={ctl.clearSelection}>✕</button>
       </div>

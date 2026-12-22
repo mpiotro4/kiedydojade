@@ -113,8 +113,12 @@ public final class GtfsDownloader {
                 if (!UNPACKED.contains(name)) {
                     continue;
                 }
+                Path file = into.resolve(name).normalize();
+                if (!file.startsWith(into)) {   // cannot happen with the names above; keeps that true if they change
+                    throw new IOException("GTFS archive entry leaves the target directory: " + entry.getName());
+                }
                 try (InputStream in = zf.getInputStream(entry)) {
-                    Files.copy(in, into.resolve(name), StandardCopyOption.REPLACE_EXISTING);
+                    Files.copy(in, file, StandardCopyOption.REPLACE_EXISTING);
                 }
             }
         }

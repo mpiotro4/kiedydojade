@@ -32,6 +32,8 @@
   <properties>
     <java.version>25</java.version>
     <archunit.version>1.5.1</archunit.version>
+    <!-- ahead of Spring Boot 4.1.3 (11.0.27) for CVE-2026-118028; drop once Boot brings 11.0.29 or newer -->
+    <tomcat.version>11.0.29</tomcat.version>
     <!-- only the app module is an application; `./mvnw -pl app -am spring-boot:run` skips the others -->
     <spring-boot.run.skip>true</spring-boot.run.skip>
   </properties>
