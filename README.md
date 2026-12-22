@@ -83,7 +83,7 @@ Nowy kurs jest dopasowywany tylko w oknie od 20 min przed pierwszym odjazdem do 
 
 `MATCHER_VERSION` 4. Trzy błędy dawały opóźnienia rzędu -40 min:
 
-- autobus widziany na przystanku końcowym kursu, który się jeszcze nie zaczął (np. dojazd na początek trasy), „kończył” ten kurs; przyjazd liczy się teraz tylko, gdy autobus był wcześniej widziany dalej na trasie;
+- autobus widziany na przystanku końcowym kursu, który się jeszcze nie zaczął (np. dojazd na początek trasy), „kończył” ten kurs; przyjazd liczy się teraz dopiero od planowej godziny rozpoczęcia kursu;
 - autobus spóźniony o ponad pół odstępu między kursami trafiał na następny kurs jako „przed czasem”; przy wyborze kursu minuta przed czasem liczy się jak 3 min spóźnienia (`matching.early-weight`), a na kurs, względem którego autobus w trasie byłby ponad 10 min przed czasem (`matching.max-early-min`), nie trafia wcale;
 - skok pozycji o kilka km dopisywał przystanki po drodze; odczyt dalej na trasie, niż pozwala `matching.max-progress-kmh`, jest pomijany.
 

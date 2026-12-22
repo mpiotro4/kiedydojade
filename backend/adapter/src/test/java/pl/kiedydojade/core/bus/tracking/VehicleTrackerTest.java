@@ -223,11 +223,12 @@ class VehicleTrackerTest {
     void appearingAtTheEndOfATripNotStartedYetIsNotAnArrival() {
         var route = Fixtures.straightRoute();   // 11:00-11:04
         var tr = new VehicleTracker(CFG);
-        // at the last stop 8 minutes before the trip even starts, then back along the route to its first stop
-        Status st = run(tr, route, new double[][] {{2000, -480}})[0];
+        // at the last stop 6 minutes before the trip even starts, then back along the route to its first stop
+        Status st = run(tr, route, new double[][] {{2000, -360}})[0];
+        assertThat(st.trip().tripId()).isEqualTo("T1");
         assertThat(st.delayMin()).isNull();
         assertThat(tr.passages()).isEmpty();
-        st = run(tr, route, new double[][] {{1500, -420}, {800, -300}, {0, -120}, {0, -60}, {0, 0},
+        st = run(tr, route, new double[][] {{1500, -300}, {800, -200}, {0, -100}, {0, -60}, {0, 0},
                 {300, 30}, {700, 75}, {1200, 135}})[0];
         assertThat(st.trip().tripId()).isEqualTo("T1");
         assertThat(tr.passages()).extracting(Passage::index).containsExactly(0, 1, 2);

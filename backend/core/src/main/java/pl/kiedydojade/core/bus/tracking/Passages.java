@@ -20,8 +20,8 @@ import pl.kiedydojade.domain.timetable.Trip;
  * invented one.
  *
  * <p>Termini: the first stop counts as left only beyond the whole terminus area; the last stop records an
- * arrival when the bus reaches the stop point or stops in a bay up to {@code terminusRadiusM} short of it, and was
- * seen further back on the route before.
+ * arrival when the bus reaches the stop point or stops in a bay up to {@code terminusRadiusM} short of it. No
+ * arrival before the trip's scheduled start: such a bus has not driven it.
  */
 final class Passages {
     /** New passages and the index of the next stop still ahead. */
@@ -39,10 +39,6 @@ final class Passages {
             }
         }
         return null;
-    }
-
-    private static boolean seenOnTheWay(StopTime last, List<TrackPoint> history, TrackerSettings cfg) {
-        return history.stream().anyMatch(p -> p.along() < last.alongM() - cfg.terminusRadiusM());
     }
 
     private static Instant terminusArrival(StopTime s, List<TrackPoint> history, Instant since, TrackerSettings cfg) {
@@ -84,10 +80,8 @@ final class Passages {
             if (nextIdx == last) {
                 Instant t = terminusArrival(s, history, since, cfg);
                 // a bus that turns up at the last stop before the trip has even started did not drive it
-                if (t != null && (seenOnTheWay(s, history, cfg) || !trip.start().isAfter(cur.t()))) {
-                    if (seenOnTheWay(s, history, cfg)) {   // otherwise it is over, at a time we do not know
-                        fresh.add(new Passage(s, nextIdx, t, PassageMethod.ARRIVAL));
-                    }
+                if (t != null && !trip.start().isAfter(cur.t())) {
+                    fresh.add(new Passage(s, nextIdx, t, PassageMethod.ARRIVAL));
                     nextIdx++;
                 }
                 break;
