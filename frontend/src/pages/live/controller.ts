@@ -4,6 +4,7 @@ import { apiFetch, getJson, query } from '../../shared/api';
 import { cssVar, delayVarName } from '../../shared/delay';
 import { esc, fmtDelay, localInput, warsaw } from '../../shared/format';
 import { t } from '../../shared/i18n';
+import { withLoading } from '../../shared/loading';
 import type { AtBus, AtSnapshot, LiveSnapshot, MatchedVehicle, Route, TripDetail, UnmatchedVehicle } from '../../shared/types';
 import { BusLayer, type MapBus } from '../../map/busLayer';
 import { createMap } from '../../map/map';
@@ -285,41 +286,48 @@ function selectTrip(tripId: string | null) {
   if (!tripId) return;
   selection.value = { kind: 'trip', id: tripId };
   panelTab.value = 'detail';
-  showTripDetail(true);
+  showTripDetail(true, true);
   render();                                // a playback redraws by itself
 }
 
+/** a vehicle's or trip's detail, null when there is none; `clicked`: show the loading indicator, the user waits */
+function fetchDetail(url: string, clicked: boolean): Promise<TripDetail | null> {
+  const get = async () => {
+    const r = await apiFetch(url);
+    return r.ok ? await r.json() as TripDetail : null;
+  };
+  return clicked ? withLoading(url, get, true) : get();
+}
+
 async function showVehicleDetail(vehicle: string, quiet = false) {
-  const r = await apiFetch('/api/vehicle/' + encodeURIComponent(vehicle));
+  const d = await fetchDetail('/api/vehicle/' + encodeURIComponent(vehicle), !quiet);
   if (!isSelected('vehicle', vehicle)) return;      // selection changed while loading
-  if (!r.ok) {
+  if (!d) {
     selLayer.clearLayers(); shownTrip = null;
     fadeRoutes(false);
     if (!quiet) detail.value = { message: t.live.notMatched };
     return;
   }
-  const d: TripDetail = await r.json();
-  if (isSelected('vehicle', vehicle)) showDetail(d, t.live.vehicleTitle(vehicle));
+  showDetail(d, t.live.vehicleTitle(vehicle));
 }
 
 /** the moment whose measurements the trip detail shows */
 const tripMoment = () => playing.value ? new Date(playback.simTime() * 1000).toISOString() : atTime.value || new Date().toISOString();
 
 /** force = false: during playback, refresh a few times a second at most */
-export async function showTripDetail(force: boolean) {
+export async function showTripDetail(force: boolean, clicked = false) {
   const sel = selection.value, now = Date.now();
   if (sel?.kind !== 'trip' || (!force && now - detailAt < 2000)) return;
   detailAt = now;
-  const r = await apiFetch('/api/trip?' + query({ trip_id: sel.id, time: tripMoment() }));
+  const d = await fetchDetail('/api/trip?' + query({ trip_id: sel.id, time: tripMoment() }), clicked);
   if (!isSelected('trip', sel.id)) return;
-  if (!r.ok) {
+  if (!d) {
     detail.value = { message: t.live.tripNotStored };
     selLayer.clearLayers(); shownTrip = null;
     fadeRoutes(false);
     return;
   }
-  const d: TripDetail = await r.json();
-  if (isSelected('trip', sel.id)) showDetail(d, t.live.tripTitle);
+  showDetail(d, t.live.tripTitle);
 }
 
 function showDetail(d: TripDetail, title: string) {

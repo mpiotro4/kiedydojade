@@ -21,9 +21,12 @@ export function pageMounted() {
   if (!pending) later(true, HIDE_AFTER_MS);
 }
 
-/** Shows the indicator while `request` for `url` runs, unless that URL was already loaded once. */
-export async function withLoading<T>(url: string, request: () => Promise<T>): Promise<T> {
-  if (loaded.has(url)) return request();
+/**
+ * Shows the indicator while `request` for `url` runs, unless that URL was already loaded once.
+ * `always`: the user asked for it just now (a click), so it shows for a loaded URL too.
+ */
+export async function withLoading<T>(url: string, request: () => Promise<T>, always = false): Promise<T> {
+  if (!always && loaded.has(url)) return request();
   if (++pending === 1) {
     if (el && !el.hidden) clearTimeout(timer);       // still on screen: keep it there
     else later(false, SHOW_AFTER_MS);
