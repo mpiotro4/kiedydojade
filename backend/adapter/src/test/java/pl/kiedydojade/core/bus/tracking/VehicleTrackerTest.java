@@ -71,7 +71,7 @@ class VehicleTrackerTest {
     @Test
     void withTheOldFixedWindowTheSameBusWouldBeDropped() {
         var route = Fixtures.straightRoute();
-        var old = new TrackerSettings(150, 20, 40, 40, 50, 200, 20, 15, 60, 180, 40);   // sticky = post: no extension
+        var old = new TrackerSettings(150, 20, 40, 40, 50, 200, 20, 15, 60, 180, 40, 10, 3, 80);   // sticky = post: no extension
         var tr = new VehicleTracker(old);
         Status st = null;
         for (double[] p : new double[][] {{100, 600}, {500, 1500}, {1000, 2600}, {1500, 2800}}) {
@@ -207,6 +207,53 @@ class VehicleTrackerTest {
         assertThat(st.status()).isEqualTo(MatchStatus.TENTATIVE);
         assertThat(st.delayMin()).isCloseTo(3.0, within(1e-9));
         assertThat(st.delayNote().text(Language.PL)).contains("nie odjechał");
+    }
+
+    /** The straight route's trip run again {@code min} minutes later, as trip {@code id}. */
+    private static Trip later(Trip first, String id, int min) {
+        List<StopTime> stops = first.stops().stream()
+                .map(s -> new StopTime(s.seq(), s.stopId(), s.name(), s.lat(), s.lon(), s.arr().plus(Duration.ofMinutes(min)),
+                        s.dep().plus(Duration.ofMinutes(min)), s.alongM(), s.requestStop()))
+                .toList();
+        return new Trip(id, first.line(), first.serviceDate(), first.serviceId(), first.brigade(), first.directionId(),
+                first.headsign(), first.variant(), first.shapeId(), stops);
+    }
+
+    @Test
+    void appearingAtTheEndOfATripNotStartedYetIsNotAnArrival() {
+        var route = Fixtures.straightRoute();   // 11:00-11:04
+        var tr = new VehicleTracker(CFG);
+        // at the last stop 6 minutes before the trip even starts, then back along the route to its first stop
+        Status st = run(tr, route, new double[][] {{2000, -360}})[0];
+        assertThat(st.trip().tripId()).isEqualTo("T1");
+        assertThat(st.delayMin()).isNull();
+        assertThat(tr.passages()).isEmpty();
+        st = run(tr, route, new double[][] {{1500, -300}, {800, -200}, {0, -100}, {0, -60}, {0, 0},
+                {300, 30}, {700, 75}, {1200, 135}})[0];
+        assertThat(st.trip().tripId()).isEqualTo("T1");
+        assertThat(tr.passages()).extracting(Passage::index).containsExactly(0, 1, 2);
+        assertThat(st.delayMin()).isBetween(-1.0, 1.0);
+    }
+
+    @Test
+    void aBusLateByMoreThanHalfTheHeadwayIsNotPutOnTheNextTripAsEarly() {
+        var route = Fixtures.straightRoute();
+        var tt = new Timetable(List.of(route.trip(), later(route.trip(), "T2", 30)),
+                java.util.Map.of("S1", route.shape()));
+        // 1000 m (scheduled 11:02) at 11:18: 16 min late on T1, or 14 min early on T2
+        Status st = new VehicleTracker(CFG).update(readingAt(route.shape(), 1000, 18 * 60), tt);
+        assertThat(st.trip().tripId()).isEqualTo("T1");
+    }
+
+    @Test
+    void aJumpAheadAlongTheRouteMakesUpNoStops() {
+        var route = Fixtures.straightRoute();
+        var tr = new VehicleTracker(CFG);
+        Status st = run(tr, route, new double[][] {{0, -20}, {0, 0}, {300, 30}, {1900, 45}})[0];   // 1.6 km in 15 s
+        assertThat(tr.passages()).extracting(Passage::index).containsExactly(0);
+        assertThat(st.delayMin()).isGreaterThan(-1.0);
+        run(tr, route, new double[][] {{400, 60}, {700, 90}});
+        assertThat(tr.passages()).extracting(Passage::index).containsExactly(0, 1);
     }
 
     // ------------------------------------------------------------ real line 134 timetable
