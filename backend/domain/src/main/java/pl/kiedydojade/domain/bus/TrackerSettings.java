@@ -12,9 +12,12 @@ public record TrackerSettings(
         double parkedMoveM,       // moved less than this since the previous reading = standing
         int historyLen,
         double backwardsWindowS,
-        double stickyPostMin) {   // the trip the bus is already on stays a candidate this long after its last arrival (heavy delays)
+        double stickyPostMin,     // the trip the bus is already on stays a candidate this long after its last arrival (heavy delays)
+        double maxEarlyMin,       // a bus on the road more than this ahead of a trip's timetable is not put on that trip
+        double earlyWeight,       // choosing a trip, a minute ahead of the timetable counts as this many minutes late
+        double maxProgressKmh) {  // faster progress along the route is a position glitch, not driving
 
     public static TrackerSettings defaults() {
-        return new TrackerSettings(150, 20, 40, 40, 50, 200, 20, 15, 60, 180, 180);
+        return new TrackerSettings(150, 20, 40, 40, 50, 200, 20, 15, 60, 180, 180, 10, 3, 80);
     }
 }

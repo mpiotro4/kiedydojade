@@ -20,7 +20,8 @@ import pl.kiedydojade.domain.timetable.Trip;
  * invented one.
  *
  * <p>Termini: the first stop counts as left only beyond the whole terminus area; the last stop records an
- * arrival when the bus reaches the stop point or stops in a bay up to {@code terminusRadiusM} short of it.
+ * arrival when the bus reaches the stop point or stops in a bay up to {@code terminusRadiusM} short of it. No
+ * arrival before the trip's scheduled start: such a bus has not driven it.
  */
 final class Passages {
     /** New passages and the index of the next stop still ahead. */
@@ -78,7 +79,8 @@ final class Passages {
             StopTime s = trip.stops().get(nextIdx);
             if (nextIdx == last) {
                 Instant t = terminusArrival(s, history, since, cfg);
-                if (t != null) {
+                // a bus that turns up at the last stop before the trip has even started did not drive it
+                if (t != null && !trip.start().isAfter(cur.t())) {
                     fresh.add(new Passage(s, nextIdx, t, PassageMethod.ARRIVAL));
                     nextIdx++;
                 }

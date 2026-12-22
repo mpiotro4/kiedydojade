@@ -29,6 +29,11 @@ final class TripChoice {
         return along > trip.stops().getFirst().alongM() + cfg.terminusRadiusM();
     }
 
+    /** On the road far ahead of the trip's timetable: it is running something else, or not running yet. */
+    static boolean tooEarly(Trip trip, double along, Instant now, TrackerSettings cfg) {
+        return leftStart(trip, along, cfg) && Times.minutes(now, trip.scheduledAt(along)) > cfg.maxEarlyMin();
+    }
+
     /** Clearly behind the furthest point of the last few minutes (shuffling in the start area does not count). */
     static boolean movedBackwards(Trip trip, List<TrackPoint> history, double along, Instant now, TrackerSettings cfg) {
         double top = Double.NEGATIVE_INFINITY;
@@ -68,7 +73,9 @@ final class TripChoice {
     }
 
     /**
-     * The trip where the bus is closest to its own schedule at its current position. Never a trip the bus
+     * The trip where the bus is closest to its own schedule at its current position; once past the first stop's
+     * area, being ahead of it counts {@code earlyWeight} times as much as being behind (a bus 16 minutes late on a
+     * half-hourly line is not 14 minutes early on the next trip). Never a trip the bus
      * has already driven to its terminus (e.g. we started while it waits on a layover) unless there is
      * nothing else.
      */
@@ -80,7 +87,8 @@ final class TripChoice {
         OnRoute best = null;
         double bestGap = Double.POSITIVE_INFINITY;
         for (OnRoute o : pool) {
-            double gap = Math.abs(Times.seconds(o.trip().scheduledAt(o.proj().alongM()), now));
+            double early = Times.seconds(now, o.trip().scheduledAt(o.proj().alongM()));
+            double gap = early <= 0 ? -early : early * (leftStart(o.trip(), o.proj().alongM(), cfg) ? cfg.earlyWeight() : 1);
             if (best == null || gap < bestGap) {
                 best = o;
                 bestGap = gap;
