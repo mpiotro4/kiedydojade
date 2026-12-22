@@ -35,7 +35,7 @@ export const en: Texts = {
 
   header: {
     titles: {
-      map: 'live map', planner: 'trip planner', live: 'live map (dev)', schedule: 'timetable', parking: 'car parks', heatmap: 'hot segments (dev)', diagnostics: 'diagnostics', agreement: 'agreement with GTFS-RT', bus: 'one bus all day (dev)',
+      planner: 'trip planner', live: 'live map (dev)', schedule: 'timetable', parking: 'car parks', heatmap: 'hot segments (dev)', diagnostics: 'diagnostics', agreement: 'agreement with GTFS-RT', bus: 'one bus all day (dev)',
     },
     nav: {
       planner: 'trip planner', live: 'live map', schedule: 'timetable', parking: 'car parks', heatmap: 'heatmap', diagnostics: 'diagnostics', agreement: 'agreement with GTFS-RT', bus: 'bus',
