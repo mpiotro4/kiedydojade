@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { signal } from '@preact/signals';
 import { delayVar, textOnDelay } from '../../shared/delay';
 import { DelayPill, Dot, LiveToggle, StatusItem } from '../../shared/components';
 import { DataTable, type Col } from '../../shared/table';
@@ -268,13 +269,13 @@ export function SidePanel({ dayLinks = true }: { dayLinks?: boolean }) {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     const w = Number(localStorage.getItem(PANEL_KEY));
-    if (w) ref.current!.parentElement!.style.setProperty('--panel-w', w + 'px');
+    if (w) ref.current!.parentElement!.style.setProperty('--panel-w', Math.max(w, 380) + 'px');
   }, []);
   const startResize = (e: PointerEvent) => {
     const handle = e.currentTarget as HTMLElement, body = ref.current!.parentElement!;
     handle.setPointerCapture(e.pointerId);
     const move = (ev: PointerEvent) => {
-      const w = Math.round(Math.min(Math.max(window.innerWidth - ev.clientX, 340), window.innerWidth - 320));
+      const w = Math.round(Math.min(Math.max(window.innerWidth - ev.clientX, 380), window.innerWidth - 320));
       body.style.setProperty('--panel-w', w + 'px');
       localStorage.setItem(PANEL_KEY, String(w));
     };
@@ -306,6 +307,16 @@ export function SidePanel({ dayLinks = true }: { dayLinks?: boolean }) {
   );
 }
 
+/**
+ * On a computer the panel is narrow for all these values, so related ones share a column, one above the other,
+ * and nothing has to be scrolled sideways. Phones and tablets keep their own columns (`wide` ones hidden on phones).
+ */
+const desktopQuery = matchMedia('(min-width: 901px)');
+const desktop = signal(desktopQuery.matches);
+desktopQuery.addEventListener('change', e => { desktop.value = e.matches; });
+
+const byId = <R,>(cols: Col<R>[], id: string) => cols.find(c => c.id === id)!;
+
 const isSelectedRow = (b: BusRow) => {
   const s = selection.value;
   return !!s && !!b.select && s.kind === b.select.kind && s.id === b.select.id;
@@ -335,9 +346,28 @@ const BUS_COLS: Col<BusRow>[] = [
       : b.rt.agrees ? <span class="good">✓</span> : <span class="bad">✗ {shortTrip(b.rt.tripId)}</span>) },
 ];
 
+const BUS_COLS_DESKTOP: Col<BusRow>[] = [
+  byId(BUS_COLS, 'line'),
+  { ...byId(BUS_COLS, 'dir'), cls: 'main', cell: b => (
+    <>
+      {b.direction}
+      <div class="muted sub">{b.lastStop || b.lastStopNote}</div>
+      <div class="muted sub">
+        {[t.live.brigadeTip(b.brigade), b.vehicle, shortTrip(b.tripId)].filter(Boolean).join(' · ')}
+        {b.ageS != null && <> · {age(b.ageS)}</>}
+        {b.rt && b.rt.agrees != null && <span title={t.live.colRtTitle}> · GTFS-RT {byId(BUS_COLS, 'rt').cell!(b)}</span>}
+      </div>
+    </>
+  ) },
+  { ...byId(BUS_COLS, 'sched'), label: <>{t.common.scheduled}<br />{t.live.colActual}</>,
+    cell: b => <>{b.scheduled ?? ''}<div>{b.actual ?? ''}</div>{b.method && <div class="muted sub">{b.method}</div>}</> },
+  byId(BUS_COLS, 'delay'),
+  byId(BUS_COLS, 'enroute'),
+];
+
 function BusTable() {
   return (
-    <DataTable cols={BUS_COLS} rows={tables.value.buses} rowKey={b => b.key} empty={t.live.noVehicles}
+    <DataTable cols={desktop.value ? BUS_COLS_DESKTOP : BUS_COLS} rows={tables.value.buses} rowKey={b => b.key} empty={t.live.noVehicles}
                rowTitle={b => b.title} rowClass={b => (b.tentative ? 'tent' : '') + (isSelectedRow(b) ? ' sel' : '')}
                onRow={b => ctl.selectRow(b.select)}
                onHover={b => { hovered.value = b?.mapKey ?? null; }} isHovered={b => hovered.value === b.mapKey} />
@@ -353,9 +383,18 @@ const UNMATCHED_COLS: Col<UnmatchedRow>[] = [
   { id: 'rt', label: t.live.colRtTrip, wide: true, value: v => v.rtTripId, cell: v => v.rtTripId !== undefined && shortTrip(v.rtTripId) },
 ];
 
+const UNMATCHED_COLS_DESKTOP: Col<UnmatchedRow>[] = [
+  byId(UNMATCHED_COLS, 'line'),
+  { ...byId(UNMATCHED_COLS, 'veh'), cell: v => <>{v.vehicle}<div class="muted sub">{t.live.brigadeTip(v.brigade)}</div></> },
+  { ...byId(UNMATCHED_COLS, 'reason'), cls: 'main', cell: v => (
+    <>{v.reason}{v.rtTripId !== undefined && <div class="muted sub">{t.live.colRtTrip}: {shortTrip(v.rtTripId)}</div>}</>
+  ) },
+  byId(UNMATCHED_COLS, 'age'),
+];
+
 function UnmatchedTable() {
   return (
-    <DataTable cols={UNMATCHED_COLS} rows={tables.value.unmatched} rowKey={v => v.key}
+    <DataTable cols={desktop.value ? UNMATCHED_COLS_DESKTOP : UNMATCHED_COLS} rows={tables.value.unmatched} rowKey={v => v.key}
                onHover={v => { hovered.value = v?.mapKey ?? null; }} isHovered={v => hovered.value === v.mapKey} />
   );
 }
@@ -437,6 +476,17 @@ const STOP_COLS: Col<StopDetail>[] = [
   { id: 'fchit', label: t.common.forecastHit, title: t.common.forecastHitTitle, wide: true, cell: s => <HitCell s={s} /> },
 ];
 
+const STOP_COLS_DESKTOP: Col<StopDetail>[] = [
+  { ...byId(STOP_COLS, 'seq'), wide: false },
+  { ...byId(STOP_COLS, 'name'), cls: 'main' },
+  byId(STOP_COLS, 'sched'),
+  { id: 'act', label: t.live.colActual, value: s => s.actual,
+    cell: s => <>{s.actual ?? ''}{s.method && <div class="muted sub">{s.method}</div>}</> },
+  { id: 'fc', label: t.common.forecast, title: t.common.forecastRangeTitle + '\n' + t.common.forecastDelayTitle, num: true,
+    cell: s => <><ForecastCell s={s} /><div><ForecastDelayCell s={s} /> <HitCell s={s} /></div></> },
+  byId(STOP_COLS, 'delay'),
+];
+
 /** a stop as the delay chart draws it: the same delay and forecast as the table's columns */
 function chartPoint(s: StopDetail): ChartPoint {
   const shown = shownForecast(s);
@@ -498,7 +548,7 @@ function TripDetailView({ dayLinks }: { dayLinks: boolean }) {
       </div>
       <DelaySplit stops={trip.stops} />
       <DelayChart points={trip.stops.map(chartPoint)} />
-      <DataTable cols={STOP_COLS} rows={trip.stops} rowKey={s => String(s.seq)}
+      <DataTable cols={desktop.value ? STOP_COLS_DESKTOP : STOP_COLS} rows={trip.stops} rowKey={s => String(s.seq)}
                  rowClass={s => (s.seq === lastMeasured ? 'cur' : s.actual ? '' : 'future')} />
     </>
   );
