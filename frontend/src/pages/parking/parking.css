@@ -24,14 +24,15 @@
 .forecast { margin: var(--s2) 0; }
 .forecast .big { font-size: 20px; }
 .chart-box { border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s2) var(--s3); }
-.chart { width: 100%; height: auto; display: block; }
+.chart { display: block; }
 .chart text { fill: var(--soft); font-size: 11px; }
 .chart-legend { gap: 6px 16px; font-size: 12px; color: var(--soft); margin-top: var(--s1); }
 .chart-legend i { display: inline-block; width: 18px; height: 3px; margin-right: 5px; vertical-align: middle; }
 
 @media (max-width: 860px) {
   .park-layout { display: block; }
-  .lots { position: static; max-height: 50vh; border-right: 0; border-bottom: 1px solid var(--line); }
+  .lots { position: static; max-height: none; border-right: 0; border-bottom: 1px solid var(--line); }
   .park-main { padding-left: var(--s3); padding-right: var(--s3); }
   .lot-name { overflow-wrap: anywhere; }
+  .lots-head select { font-size: 16px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
 }

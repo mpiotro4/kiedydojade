@@ -96,7 +96,7 @@ function App() {
             <label>{t.schedule.stop} <select value={pick.stop} onChange={e => choose({ stop: e.currentTarget.value })}>
               {stopsOf(pick.direction).map(s => <option key={s.stop_id} value={s.stop_id}>{s.name}</option>)}
             </select></label>
-            <div class="when">
+            <div class={'when' + (live ? ' off' : '')}>
               <label>{t.schedule.date} <DateInput24 value={live ? now.slice(0, 10) : date} disabled={live}
                                  onChange={v => { scrollNext.current = true; setDate(v); }} /></label>
               <label>{t.schedule.time} <TimeInput24 value={live ? now.slice(11, 16) : time} disabled={live}
@@ -146,7 +146,9 @@ function Board({ s, loaded, scrollNext }: { s: Schedule | null; loaded: boolean;
     if (!s || !scrollNext.current) return;
     scrollNext.current = false;
     const el = body.current?.querySelector('tr.next') ?? body.current?.querySelector('tr:last-child');
-    el?.scrollIntoView({ block: 'center' });
+    // the board's own box only: the page stays where it is (on a phone the board is below the choices)
+    const box = el?.closest('.table-box');
+    if (el && box) box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - (box.clientHeight - el.clientHeight) / 2;
   }, [s]);
 
   let rows;
@@ -164,7 +166,7 @@ function Board({ s, loaded, scrollNext }: { s: Schedule | null; loaded: boolean;
   return (
     <TableBox tall><table class="data board">
       <thead><tr><th>{t.common.scheduled}</th><th>{t.schedule.actual}</th><th>{t.common.delay}</th><th title={t.common.forecastTitle}>{t.common.forecast}</th>
-        <th>{t.common.brigade}</th><th>{t.common.direction}</th><th>{t.common.trip}</th></tr></thead>
+        <th class="wide">{t.common.brigade}</th><th class="wide">{t.common.direction}</th><th class="wide">{t.common.trip}</th></tr></thead>
       <tbody ref={body}>{rows}</tbody>
     </table></TableBox>
   );
@@ -176,10 +178,10 @@ function BoardRow({ r, past, next }: { r: ScheduleRow; past: boolean; next: bool
   return (
     <tr class={next ? 'next' : past ? 'past' : ''}>
       <td class="t">{r.scheduled}{r.day_offset ? <> <small>{t.schedule.nextDay}</small></> : null}</td>
-      <td>{r.actual ? <>{r.actual} <span class="muted">{r.method ?? ''}</span></> : past ? <span class="nodata">{t.schedule.noData}</span> : null}</td>
+      <td>{r.actual ? <>{r.actual} <span class="muted wide">{r.method ?? ''}</span></> : past ? <span class="nodata">{t.schedule.noData}</span> : null}</td>
       <td><DelayPill d={r.delay_min} empty="" /></td>
-      <td>{r.forecast ? <>{r.forecast.at} {r.forecast.p10 && r.forecast.p90 ? <span class="muted">({r.forecast.p10}–{r.forecast.p90})</span> : null}</> : <span class="muted">–</span>}</td>
-      <td>{r.brigade}</td><td>{r.headsign}</td><td class="muted">{shortTrip(r.trip_id)}</td>
+      <td>{r.forecast ? <>{r.forecast.at} {r.forecast.p10 && r.forecast.p90 ? <span class="muted fc-range">({r.forecast.p10}–{r.forecast.p90})</span> : null}</> : <span class="muted">–</span>}</td>
+      <td class="wide">{r.brigade}</td><td class="wide">{r.headsign}</td><td class="muted wide">{shortTrip(r.trip_id)}</td>
     </tr>
   );
 }

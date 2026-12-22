@@ -35,11 +35,22 @@ tr.next td.t::before { content: '▶ '; color: var(--link); font-size: 12px; }
 .nodata { color: var(--muted); font-style: italic; }
 .empty { padding: 26px 10px; color: var(--soft); }
 
+/* phones: the choices, the board right under them, then the summary and the explanations */
 @media (max-width: 860px) {
-  .sched-layout { display: block; }
-  .sched-side { position: static; max-height: none; border-right: 0; border-bottom: 1px solid var(--line); }
-  .sched-main .table-box.tall { max-height: 75vh; }
-  .sched-side, .sched-main { padding-left: var(--s3); padding-right: var(--s3); }
-  .board-head { flex-wrap: wrap; gap: var(--s1) var(--s3); }
-  .board-title { font-size: 16px; }
+  .sched-layout { display: flex; flex-direction: column; align-items: stretch; gap: var(--s4); padding: var(--s3) var(--s3) var(--s5); }
+  .sched-side { display: contents; }
+  .sched-side > * { order: 3; }
+  .sched-side > .controls { order: 1; }
+  .sched-main { order: 2; padding: 0; max-width: none; }
+  .sched-main .table-box.tall { max-height: 62vh; }
+  .controls.stacked { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: var(--s2) var(--s3); }
+  .controls.stacked > :nth-child(n+3) { grid-column: 1 / -1; }
+  .controls .when.off { display: none; }             /* nothing to choose while live; the hint says how */
+  .board-head { gap: var(--s1) var(--s3); }
+  .board-title { font-size: 16px; min-width: 0; }
+  .jump { flex: none; padding: 6px 10px; }
+}
+@media (max-width: 640px) {
+  .sched-main .table-box table.data th, .sched-main .table-box table.data td { padding: 7px 8px; }
+  .board .fc-range { display: block; font-size: var(--fs-xs); }
 }

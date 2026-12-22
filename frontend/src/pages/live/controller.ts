@@ -11,11 +11,14 @@ import { createMap } from '../../map/map';
 import * as playback from './playback';
 import {
   allLines, atTime, detail, error, hovered, lineOn, MAX_ROUTE_LINES, meta, modeLabel, nextPollAt, note, panelTab, playing, routes,
-  schedNow, selection, shownLines, source, tables, type BusRow, type Selection, type UnmatchedRow,
+  schedNow, selection, sheet, shownLines, source, tables, type BusRow, type Selection, type UnmatchedRow,
 } from './state';
 
 // The live page's behaviour: what to fetch for the chosen view, and drawing it on the map. Components call the
 // exported actions; tables and texts reach them through the signals in state.ts.
+
+/** the layout with the panel as a sheet over the map; the same width as in live.css */
+const NARROW = '(max-width: 900px)';
 
 let map: L.Map, routeLayer: L.LayerGroup, selLayer: L.LayerGroup, buses: BusLayer;
 let fitted = false;            // the map is placed once, when the chosen lines are known
@@ -277,12 +280,22 @@ const isSelected = (kind: Selection['kind'], id: string) => selection.value?.kin
 
 export function selectRow(sel: Selection | null) {
   if (sel?.kind === 'vehicle') selectVehicle(sel.id); else if (sel) selectTrip(sel.id);
+  if (sel && matchMedia(NARROW).matches) showOnMap(sel);
+}
+
+/** the map is small on a phone: a bus chosen in the table is brought into view */
+function showOnMap(sel: Selection) {
+  const list: { vehicle: string | null; trip_id: string | null; lat: number; lon: number }[] =
+    picture?.kind === 'live' ? picture.snap.vehicles : picture?.buses ?? [];
+  const b = list.find(x => (sel.kind === 'vehicle' ? x.vehicle : x.trip_id) === sel.id);
+  if (b && !map.getBounds().pad(-0.1).contains([b.lat, b.lon])) map.panTo([b.lat, b.lon]);
 }
 
 function selectVehicle(vehicle: string) {
   if (atTime.value) return;                // the vehicle detail is live-only
   selection.value = { kind: 'vehicle', id: vehicle };
   panelTab.value = 'detail';
+  sheet.value = 'half';                    // on a phone: the stops below, the route on the map above
   showVehicleDetail(vehicle);
   render();                                // the selection ring
 }
@@ -291,6 +304,7 @@ function selectTrip(tripId: string | null) {
   if (!tripId) return;
   selection.value = { kind: 'trip', id: tripId };
   panelTab.value = 'detail';
+  sheet.value = 'half';                    // on a phone: the stops below, the route on the map above
   showTripDetail(true, true);
   render();                                // a playback redraws by itself
 }

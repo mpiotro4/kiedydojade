@@ -73,3 +73,7 @@ export const hovered = signal<string | null>(null);
 /** the side panel's tab; selecting a bus opens its detail */
 export type PanelTab = 'buses' | 'unmatched' | 'detail';
 export const panelTab = signal<PanelTab>('buses');
+
+/** phones and narrow windows: the panel is a sheet over the map (live.css), pulled up as far as this */
+export type Sheet = 'peek' | 'half' | 'full';
+export const sheet = signal<Sheet>('half');
