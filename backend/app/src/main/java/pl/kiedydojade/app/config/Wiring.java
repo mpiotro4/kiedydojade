@@ -24,7 +24,9 @@ import pl.kiedydojade.adapter.gtfs.GtfsTimetableSource;
 import pl.kiedydojade.core.forecast.forecaster.SegmentForecaster;
 import pl.kiedydojade.adapter.db.forecast.JdbcForecastStore;
 import pl.kiedydojade.adapter.db.forecast.JdbcSegmentHistory;
+import pl.kiedydojade.adapter.db.heatmap.JdbcSegmentCrossings;
 import pl.kiedydojade.adapter.db.heatmap.JdbcSegmentHeat;
+import pl.kiedydojade.core.heatmap.port.SegmentCrossingStore;
 import pl.kiedydojade.core.heatmap.port.SegmentHeatStore;
 import pl.kiedydojade.core.bus.port.FleetHistory;
 import pl.kiedydojade.core.forecast.port.ForecastStore;
@@ -169,6 +171,12 @@ class Wiring {
     @Bean
     SegmentHeatStore segmentHeatStore(WebDatabase web) {
         return new JdbcSegmentHeat(web.jdbc());
+    }
+
+    /** Filled through Spring's pool: it writes, and building a long history outlasts the page pool's timeout. */
+    @Bean
+    SegmentCrossingStore segmentCrossingStore(JdbcTemplate jdbc) {
+        return new JdbcSegmentCrossings(jdbc);
     }
 
     @Bean
