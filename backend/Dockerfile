@@ -9,7 +9,7 @@ RUN npm ci --no-audit --no-fund
 COPY frontend ./
 RUN npm run build
 
-FROM maven:3.9-eclipse-temurin-25 AS build
+FROM maven:3.10.2-eclipse-temurin-27 AS build
 WORKDIR /build
 # Maven Central sometimes answers 429 Too Many Requests to the shared CI runners: wait and retry longer than the
 # default (3 tries, 5 s apart) instead of failing the build
