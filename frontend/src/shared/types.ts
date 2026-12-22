@@ -10,7 +10,10 @@ export interface MatchedVehicle {
   time: string; rt_trip_id: string | null; status: string; note: string; trip_id: string;
   direction: string; variant: string; trip_start: string; last_stop: string | null;
   last_stop_scheduled: string | null; last_stop_actual: string | null; last_stop_method: string | null;
-  delay_min: number | null; delay_note: string; rt_agrees: boolean | null; dist_from_route_m: number;
+  delay_min: number | null; delay_note: string;
+  /** the part of delay_min lost since en_route_from, the first stop measured (en_route_whole: the trip's first one) */
+  en_route_min: number | null; en_route_from: string | null; en_route_whole: boolean;
+  rt_agrees: boolean | null; dist_from_route_m: number;
   direction_id: string; bearing: number | null;
 }
 

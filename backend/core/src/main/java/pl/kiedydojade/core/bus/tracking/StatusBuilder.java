@@ -52,6 +52,7 @@ final class StatusBuilder {
         if (arrived) {
             note = Note.of(Message.REACHED_TERMINUS);
         }
-        return new Status(status, reason, trip, proj.alongM(), proj.distM(), last, delay, note);
+        return new Status(status, reason, trip, proj.alongM(), proj.distM(),
+                passages.isEmpty() ? null : passages.getFirst(), last, delay, note);
     }
 }

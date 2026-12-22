@@ -187,6 +187,8 @@ class WebControllerTest {
                 .andExpect(jsonPath("$.vehicles[0].age_s").exists())
                 .andExpect(jsonPath("$.vehicles[?(@.vehicle=='1710')].last_stop_actual").isNotEmpty())
                 .andExpect(jsonPath("$.vehicles[0].dist_from_route_m").exists())
+                .andExpect(jsonPath("$.vehicles[?(@.vehicle=='1710')].en_route_min").isNotEmpty())
+                .andExpect(jsonPath("$.vehicles[?(@.vehicle=='1710')].en_route_from").isNotEmpty())
                 .andExpect(jsonPath("$.vehicles[0].rt_agrees").exists())
                 .andExpect(jsonPath("$.unmatched").isEmpty())
                 .andExpect(jsonPath("$.last_poll").exists())

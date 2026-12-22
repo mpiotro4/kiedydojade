@@ -89,6 +89,8 @@
                       width: 28px; height: 28px; cursor: pointer; flex: none; }
 .detail-head .close:hover { color: var(--fg); }
 
+.delay-split { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--s2); padding: 0 var(--s3) var(--s2); font-size: var(--fs-sm); }
+
 /* ---- narrow screens: map on top, the panel below, the page scrolls ---- */
 @media (max-width: 900px) {
   .live-page { height: auto; }
@@ -114,3 +116,6 @@
   .linepick button { padding: 4px 10px; }
   .linepick-pop { position: fixed; top: auto; left: 8px; right: 8px; width: auto; }
 }
+
+/* the stop from which "Na trasie" is counted: cut a long name, the full one is in the tooltip */
+.enroute-since { max-width: 9rem; margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
