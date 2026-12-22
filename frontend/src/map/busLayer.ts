@@ -13,6 +13,7 @@ export interface MapBus {
   lat: number; lon: number;
   line: string;
   delay_min?: number | null;
+  lost?: boolean;                 // no signal: grey, at its last known position
   tentative?: boolean;            // direction not confirmed: dashed outline
   bearing?: number | null;        // direction of travel, degrees
   direction_id?: string;
@@ -27,7 +28,7 @@ const arrow = (bearing: number | null | undefined, fill: string) => bearing == n
   `<g transform="rotate(${bearing} 20 20)"><path d="M20 -2 L29 12 L11 12 Z" style="fill:${fill}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></g>`;
 
 /** the delay in whole minutes, as written on the bus */
-const delayLabel = (d: number | null | undefined) => (d == null ? '?' : (d > 0 ? '+' : '') + Math.round(d));
+const delayLabel = ({ lost, delay_min: d }: MapBus) => lost ? '?' : (d == null ? '?' : (d > 0 ? '+' : '') + Math.round(d));
 
 /** the line's badge is under the circle, or over it when the arrow points down */
 const badgeAbove = (b: MapBus) => b.bearing != null && Math.cos(b.bearing * Math.PI / 180) < -.4;
@@ -50,16 +51,16 @@ function iconHtml(b: MapBus): string {
       <text x="20" y="24" text-anchor="middle" font-size="11" font-weight="700" font-family="system-ui, sans-serif" fill="#1a202c">${esc(b.line)}</text></svg>`;
   }
   // measured: circle in the delay colour with the delay in minutes, an arrow for the direction of travel
-  const fill = delayVar(b.delay_min), d = b.delay_min;
+  const fill = b.lost ? 'var(--unk)' : delayVar(b.delay_min), textFill = b.lost ? '#fff' : textOnDelay(b.delay_min);
   const ring = b.selected ? `<circle cx="20" cy="20" r="17" fill="none" style="stroke:var(--ring)" stroke-width="3"/>` : '';
-  const label = delayLabel(d);
+  const label = delayLabel(b);
   return `<svg width="40" height="40" viewBox="0 0 40 40">${ring}${arrow(b.bearing, fill)}
     <circle cx="20" cy="20" r="12.5" style="fill:${fill}" stroke="#fff" stroke-width="2.5" ${b.tentative ? 'stroke-dasharray="7 4"' : ''}/>
-    <text x="20" y="24.2" text-anchor="middle" font-size="11.5" font-weight="700" font-family="system-ui, sans-serif" fill="${textOnDelay(d)}">${label}</text>${badge(b)}</svg>`;
+    <text x="20" y="24.2" text-anchor="middle" font-size="11.5" font-weight="700" font-family="system-ui, sans-serif" fill="${textFill}">${label}</text>${badge(b)}</svg>`;
 }
 
 /** what the icon shows: when it changes, the icon is rebuilt */
-const signature = (b: MapBus) => `${b.kind}|${b.line}|${b.delay_min}|${b.tentative}|${b.selected}|${b.bearing ?? ''}|${b.direction_id}`;
+const signature = (b: MapBus) => `${b.kind}|${b.line}|${b.delay_min}|${b.lost}|${b.tentative}|${b.selected}|${b.bearing ?? ''}|${b.direction_id}`;
 
 const icon = (b: MapBus) => L.divIcon({ className: b.kind === 'unmatched' ? 'bus-dot' : 'bus', iconSize: [40, 40], iconAnchor: [20, 20], html: iconHtml(b) });
 
@@ -73,7 +74,7 @@ function dotStyle(b: MapBus, highlighted: boolean): L.CircleMarkerOptions {
     radius: unmatched ? (highlighted ? 7 : 4) : highlighted ? 12 : 9,
     weight: highlighted ? 3 : planned ? 2.5 : 1.5,
     color: highlighted ? cssVar('--link') : planned ? cssVar(`--dir${Number(b.direction_id) % 2 ? 1 : 0}`) : '#fff',
-    fillColor: planned ? '#fff' : cssVar(unmatched ? '--unk' : delayVarName(b.delay_min)),
+    fillColor: planned ? '#fff' : cssVar(unmatched || b.lost ? '--unk' : delayVarName(b.delay_min)),
     fillOpacity: 1,
     dashArray: b.tentative && !highlighted ? '3 2' : '',
   };
@@ -83,7 +84,7 @@ function dotStyle(b: MapBus, highlighted: boolean): L.CircleMarkerOptions {
 function dotText(b: MapBus): { text: string; color: string } | null {
   if (b.kind === 'unmatched') return null;
   if (b.kind === 'planned') return { text: b.line, color: '#1a202c' };
-  return { text: delayLabel(b.delay_min), color: textOnDelay(b.delay_min) };
+  return { text: delayLabel(b), color: b.lost ? '#fff' : textOnDelay(b.delay_min) };
 }
 
 /** half the badge's width, and how far below the dot's centre it ends */

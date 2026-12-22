@@ -62,7 +62,7 @@ class ReferenceParityTest {
     @Test
     void settingsDefaultsAreTheConfigValuesUsedForTheGoldenFiles() {
         assertThat(FilterSettings.defaults()).isEqualTo(new FilterSettings(300, 80, 3));
-        assertThat(TrackerSettings.defaults()).isEqualTo(new TrackerSettings(150, 20, 40, 40, 50, 200, 20, 15, 60, 180, 180, 10, 3, 80));   // the last four are new, the reference has none
+        assertThat(TrackerSettings.defaults()).isEqualTo(new TrackerSettings(150, 20, 40, 40, 50, 200, 20, 15, 60, 180, 180, 10, 3, 80, 180));   // the last five are new, the reference has none
     }
 
     // ------------------------------------------------------------ the rows, in the golden files' shape

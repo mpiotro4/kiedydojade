@@ -1,0 +1,7 @@
+# CI only: Caddy on other host ports, because on some GitHub runners something already listens on 443 and the
+# container would not start. Inside the container it still serves 80 and 443, as in prod.
+services:
+  caddy:
+    ports: !override
+      - "18080:80"
+      - "18443:443"
