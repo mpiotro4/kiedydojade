@@ -41,6 +41,8 @@ ENV KIEDY_GTFS_DIR=/data/gtfs
 RUN useradd --system --uid 10001 --user-group --no-create-home kiedy && mkdir /data && chown kiedy:kiedy /data
 USER 10001:10001
 EXPOSE 8134
-# the planner page is a static file: it answers as soon as the web server is up, without touching the database
-HEALTHCHECK --interval=30s --timeout=5s --start-period=3m --retries=3 CMD curl -fsS -o /dev/null http://localhost:8134/ || exit 1
+# the planner page is a static file: it answers as soon as the web server is up, without touching the database.
+# Plain bash, because the JRE image ships without curl.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=3m --retries=3 \
+  CMD ["bash", "-c", "exec 3<>/dev/tcp/localhost/8134 && printf 'GET / HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && head -n1 <&3 | grep -q ' 200'"]
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]

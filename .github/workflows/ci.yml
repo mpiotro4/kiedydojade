@@ -48,5 +48,6 @@ jobs:
             sleep 5
           done
           docker compose logs app | tail -50
+          docker inspect -f '{{json .State.Health}}' "$(docker compose ps -q app)"
           [ "$status" = healthy ]
           docker compose exec -T app sh -c 'test "$(id -u)" = 10001 && touch /data/gtfs/.write-test'
