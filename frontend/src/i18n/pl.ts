@@ -25,7 +25,6 @@ export const pl = {
     delay: 'Opóźnienie',
     scheduled: 'Rozkład',
     forecast: 'Prognoza',
-    forecastTitle: 'przewidywana godzina: autobus zachowuje bieżące opóźnienie',
     forecastDelay: 'Opóźn. (prognoza)',
     forecastHit: 'Trafiona',
     forecastHitTitle: 'czy autobus przyjechał w przedziale prognozy (tej sprzed ok. 15 min przed przyjazdem). Tylko dla minionych przystanków: ✓ trafiona, ✗ nie trafiona',
@@ -40,10 +39,10 @@ export const pl = {
 
   header: {
     titles: {
-      map: 'mapa na żywo', planner: 'planer podróży', live: 'mapa na żywo (dev)', schedule: 'rozkład jazdy', parking: 'parkingi', heatmap: 'gorące odcinki (dev)', diagnostics: 'diagnostyka', agreement: 'zgodność z GTFS-RT', bus: 'autobus przez cały dzień (dev)',
+      map: 'mapa', planner: 'planer podróży', live: 'mapa na żywo (dev)', schedule: 'rozkład jazdy', parking: 'parkingi', heatmap: 'mapa cieplna', diagnostics: 'diagnostyka', agreement: 'zgodność z GTFS-RT', bus: 'dzień brygady',
     },
     nav: {
-      planner: 'planer podróży', live: 'mapa na żywo', schedule: 'rozkład jazdy', parking: 'parkingi', heatmap: 'heatmapa', diagnostics: 'diagnostyka', agreement: 'zgodność z GTFS-RT', bus: 'autobus',
+      map: 'mapa', planner: 'planer podróży', live: 'mapa na żywo', schedule: 'rozkład jazdy', parking: 'parkingi', heatmap: 'mapa cieplna', diagnostics: 'diagnostyka', agreement: 'zgodność z GTFS-RT', bus: 'dzień brygady',
     },
     devTitle: 'strony o samym kolektorze danych',
     language: 'język',
@@ -139,11 +138,12 @@ export const pl = {
     bySchedule: 'wg rozkładu',
     byScheduleTitle: 'gdzie autobusy powinny być teraz według rozkładu',
     // lines
-    linesTitle: 'które linie pokazać na mapie i w tabelach (zapamiętywane w tej przeglądarce)',
+    linesTitle: 'które linie pokazać na mapie i w tabelach',
+    pickLines: 'Wybierz linie',
     noLines: 'żadna',
     allLines: 'wszystkie',
-    allLinesCount: (n: number) => `Linie: wszystkie (${n})`,
-    linesCount: (n: number, of: number) => `Linie: ${n} z ${of}`,
+    allLinesCount: (n: number) => `wszystkie (${n})`,
+    linesCount: (n: number, of: number) => `${n} z ${of}`,
     linesSearch: 'szukaj linii…',
     addFound: 'dodaj znalezione',
     removeFound: 'usuń znalezione',
@@ -153,9 +153,10 @@ export const pl = {
     noLineChosen: 'nie wybrano żadnej linii',
     routesHidden: (max: number) => `trasy widać przy wyborze do ${max} linii`,
     legendDelays: ['przed czasem ≥1', 'na czas <1', '1–3', '3–6', '>6 min'],
-    symDelay: 'liczba = opóźnienie w min, strzałka = kierunek jazdy',
+    symDelay: 'w kółku opóźnienie względem rozkładu w min, na plakietce numer linii, strzałka = kierunek jazdy',
     symTentative: 'kierunek niepotwierdzony',
     symPlanned: 'pozycja z rozkładu (numer linii)',
+    symLost: 'brak sygnału: ostatnia znana pozycja',
     symUnmatched: 'niedopasowany do kursu',
     legendHint: 'kliknij autobus, aby pokazać tylko jego i trasę kursu z przystankami; kliknij w mapę, aby wrócić',
     // the time bar
@@ -173,10 +174,26 @@ export const pl = {
     sourceSchedule: 'tylko rozkład',
     // the side panel
     resize: 'przeciągnij, aby zmienić szerokość',
+    sheet: 'panel z tabelami: przeciągnij albo dotknij, aby zmienić wysokość',
     tabBuses: 'Pojazdy',
     tabUnmatched: 'Niedopasowane',
     tabDetail: 'Szczegóły kursu',
     selectedTrip: 'wybrany kurs',
+    // the delay in two parts
+    vsTimetable: 'Wzgl. rozkładu',
+    vsTimetableTitle: 'o ile później niż w rozkładzie autobus minął ostatni przystanek (razem z późnym wyjazdem z pętli)',
+    enRoute: 'Na trasie',
+    enRouteTitle: 'o ile dłużej niż w rozkładzie trwa sam przejazd: czas stracony po drodze, bez spóźnionego wyjazdu (minus = nadrobiony)',
+    sinceDeparture: 'od odjazdu z pierwszego przystanku',
+    sinceStop: (stop: string) => `od przystanku ${stop} (wcześniej brak pomiaru)`,
+    sinceShort: (stop: string) => `od: ${stop}`,
+    atDeparture: 'przy odjeździe',
+    atStop: (stop: string) => `na ${stop}`,
+    noSignalSince: (hm: string) => `brak sygnału od ${hm}`,
+    noSignalBetween: (from: string, to: string) => `brak sygnału ${from}–${to}`,
+    noSignalTitle: 'autobus nie wysyła pozycji; opóźnienie i miejsce są z ostatniego sygnału',
+    noSignalNowHint: '· opóźnienie i miejsce z ostatniego sygnału, bez prognozy',
+    noSignalGapHint: '· czasy na przystankach z tej przerwy są szacowane',
     colLastStop: 'Ostatni miniony przystanek',
     colActual: 'Rzecz.',
     colAge: 'Wiek',
@@ -220,8 +237,9 @@ export const pl = {
     legendNote: '▶ najbliższy kurs · szare wiersze: już po wybranej chwili',
     helpTitle: 'Jak czytać.',
     help: '„Rozkład” to godzina odjazdu z wybranego przystanku według rozkładu (na ostatnim przystanku: przyjazdu). '
-      + '„Rzeczywiście” to godzina, o której autobus faktycznie odjechał, ustalona z jego pozycji GPS; puste oznacza, że nic nie zmierzono '
-      + '(kurs jeszcze się nie odbył albo kolektor go nie zarejestrował). „Prognoza” to przewidywana godzina: na razie autobus zachowuje opóźnienie zmierzone na ostatnim przystanku (gdy kurs już jedzie). '
+      + '„Rzecz.” to godzina, o której autobus faktycznie odjechał, ustalona z jego pozycji GPS; puste oznacza, że nic nie zmierzono '
+      + '(kurs jeszcze się nie odbył albo kolektor go nie zarejestrował). „Prognoza” to przedział, w którym autobus mieści się w ok. 80% przypadków, '
+      + 'a pod nim opóźnienie, jakie z niego wynika. Przy minionym kursie to prognoza sprzed ok. 15 min przed przyjazdem: ✓ trafiona, ✗ nie. '
       + 'Godziny po północy mają przy sobie „+1 dzień”. Rozkład pochodzi z zapisanych kopii dnia: dla dat spoza zapisanego okresu nie ma danych.',
     choose: 'Wybierz linię, kierunek i przystanek',
     nearest: '▶ najbliższy kurs',
@@ -232,7 +250,6 @@ export const pl = {
     noSchedule: 'Brak rozkładu zapisanego dla tej daty.',
     noTrips: 'Brak kursów na tym przystanku w wybranym dniu.',
     nextDay: '+1 dzień',
-    actual: 'Rzeczywiście',
     noData: 'brak danych',
   },
 

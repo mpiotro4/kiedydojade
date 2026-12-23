@@ -41,7 +41,8 @@ public class FleetService {
     }
 
     public WebJson.LiveSnapshot live(Language lang) {
-        return Presenter.live(tracking.state(), props.lines(), clock.instant(), props.filters().maxAgeS() * 2, props.pollInterval(), lang);
+        return Presenter.live(tracking.state(), props.lines(), clock.instant(), props.filters().maxAgeS() * 2,
+                props.matching().signalLostShownMin() * 60, props.pollInterval(), lang);
     }
 
     /** {@code source}: a {@link FleetSource} code; {@code null}: the past is recorded and the future is the schedule. */
@@ -92,12 +93,13 @@ public class FleetService {
         return tt == null ? new WebJson.Routes(List.of()) : Presenter.routes(tt, lines);
     }
 
-    /** Empty when the vehicle is not matched to a trip. The stops it has not passed yet get a forecast from now. */
+    /** Empty when the vehicle is not matched to a trip. The stops it has not passed yet get a forecast from now,
+     *  unless the bus is silent: nobody knows where it is. */
     public Optional<WebJson.VehicleDetail> vehicle(String vehicle, Language lang) {
         Instant now = clock.instant();
         return tracking.progress(vehicle).map(p -> {
             TripSchedule trip = Presenter.schedule(p);
-            return Presenter.detail(p, seq -> forecaster.forecast(trip, seq, now).orElse(null), issuedBySeq(p), lang);
+            return Presenter.detail(p, seq -> p.lostSince() != null ? null : forecaster.forecast(trip, seq, now).orElse(null), issuedBySeq(p), lang);
         });
     }
 
@@ -112,12 +114,18 @@ public class FleetService {
         }
     }
 
-    /** A stored trip's stops with the passages measured up to {@code at}; empty when the trip is not stored. */
-    public Optional<WebJson.VehicleDetail> trip(String tripId, Instant at, Language lang) {
+    /**
+     * A stored trip's stops with the passages measured up to {@code at}; empty when the trip is not stored.
+     * {@code anyDay} false (the public page): forecasts only for a moment of today or yesterday. A forecast needs its
+     * day's typical times, a heavy computation of which two days are kept, so other dates must not be able to ask for it.
+     */
+    public Optional<WebJson.VehicleDetail> trip(String tripId, Instant at, boolean anyDay, Language lang) {
+        java.time.LocalDate day = pl.kiedydojade.domain.time.Times.local(at).toLocalDate();
+        boolean forecasted = anyDay || (!day.isAfter(today()) && !day.isBefore(today().minusDays(1)));
         return history.tripAt(tripId, at).map(trip -> Presenter.tripDetail(trip, seq -> {
             // only stops the bus has not passed yet (by that moment) get a forecast
             boolean passed = trip.stops().stream().anyMatch(s -> s.seq() == seq && s.actual() != null);
-            return passed ? null : forecaster.forecast(trip, seq, at).orElse(null);
+            return passed || !forecasted ? null : forecaster.forecast(trip, seq, at).orElse(null);
         }, lang));
     }
 

@@ -39,14 +39,30 @@ class ScheduleController {
         return schedules.options(l, day);
     }
 
-    /** {@code at}: the chosen moment (ISO; local time without an offset), default now. Its date picks the day. */
+    /**
+     * {@code at}: the chosen moment (ISO; local time without an offset), default now. Its date picks the day.
+     * Public, so forecasts only for today and yesterday.
+     */
     @GetMapping("/api/schedule")
     ScheduleJson.Schedule schedule(@RequestParam(required = false) String line, @RequestParam String direction,
                                    @RequestParam String stop, @RequestParam(required = false) String at,
                                    @RequestHeader(name = HttpHeaders.ACCEPT_LANGUAGE, required = false) String acceptLanguage) {
+        return board(line, direction, stop, at, false, acceptLanguage);
+    }
+
+    /** The same with forecasts for any day; private (behind the password). */
+    @GetMapping("/api/dev/schedule")
+    ScheduleJson.Schedule devSchedule(@RequestParam(required = false) String line, @RequestParam String direction,
+                                      @RequestParam String stop, @RequestParam(required = false) String at,
+                                      @RequestHeader(name = HttpHeaders.ACCEPT_LANGUAGE, required = false) String acceptLanguage) {
+        return board(line, direction, stop, at, true, acceptLanguage);
+    }
+
+    private ScheduleJson.Schedule board(String line, String direction, String stop, String at, boolean anyDay,
+                                        String acceptLanguage) {
         String l = collectedLine(line);
         Instant moment = Params.blank(at) ? null : Params.time(at);
-        return schedules.schedule(l, direction, stop, moment, Language.fromHeader(acceptLanguage));
+        return schedules.schedule(l, direction, stop, moment, anyDay, Language.fromHeader(acceptLanguage));
     }
 
     private String collectedLine(String line) {

@@ -52,10 +52,10 @@ GTFS: przy pierwszym starcie aplikacja sama pobiera go do `./data/gtfs`, a potem
 (`kiedy.gtfs-refresh-cron`, strefa Europe/Warsaw) i bez restartu wczytuje nowy rozkład. Nowy plik jest
 sprawdzany przed podmianą; przy błędzie pobierania zostaje poprzedni i błąd trafia do logu.
 
-- http://localhost:8134/ – publiczna strona: tylko mapa na żywo (wybór linii, kliknięcie autobusu pokazuje trasę). Na serwerze wszystko poza nią wymaga hasła (deploy/README.md).
+- http://localhost:8134/ – publiczna strona: mapa na żywo z wyborem chwili i odtwarzaniem, z panelem bocznym (autobusy, niedopasowane, trasa klikniętego) i wyborem linii (na telefonie panel jest arkuszem wysuwanym od dołu na mapę, a tabele pokazują tylko najważniejsze kolumny). Publiczne są też `/rozklad`, `/heatmapa` i `/autobus`; reszta wymaga na serwerze hasła (deploy/README.md). Przeglądarka, która otworzyła którąś stronę z hasłem, widzi na publicznych pełne menu i numery kursów.
 - http://localhost:8134/app – planer podróży dla pasażerów: wybór przystanku początkowego i końcowego (nazwy bez numeru słupka), najbliższe autobusy jadące bez przesiadki z godziną odjazdu i przyjazdu, opóźnieniem i trasą na mapie z bieżącą pozycją autobusu (`GET /api/plan/stops`, `GET /api/plan?from=...&to=...[&at=...]`). Na razie tylko pierwsza linia z `kiedy.lines` (134). Przewidywane godziny liczy model z `Wiring.forecaster()` (`segments-v1`). Przy każdym kursie opóźnienie na przystanku docelowym w dwóch wersjach obok siebie, każda z ±: `naive-keep-delay-v1` (opóźnienie z ostatniego przystanku zostaje; ± = 1,6 × MAE tej metody z backtestu przy danym wyprzedzeniu, czyli ok. 80% przy błędach o rozkładzie normalnym) i `segments-v1` (± = połowa zakresu p10–p90 modelu). „Na żywo” tylko wtedy, gdy tracker ma dane o autobusie: jest na mapie albo minął przystanek w ciągu ostatnich 20 min.
-- http://localhost:8134/dev – widok deweloperski: mapa i tabela opóźnień, kliknięcie pojazdu pokazuje przystanki kursu z czasami. Przełączniki „linie” w nagłówku wybierają, które ze zbieranych linii widać na mapie i w tabelach (na żywo, w wybranej chwili i przy odtwarzaniu); wybór zostaje w przeglądarce, domyślnie wszystkie linie z `kiedy.lines`; przycisk „wszystkie” / „żadna” zaznacza lub odznacza wszystkie naraz.
-- http://localhost:8134/rozklad – rozkład jazdy: wybór linii (na razie tylko 134), kierunku, przystanku, daty i godziny; wszystkie godziny z rozkładu, obok nagrane rzeczywiste czasy i opóźnienia oraz miejsce na prognozę (`GET /api/schedule/options`, `GET /api/schedule`).
+- http://localhost:8134/dev – widok deweloperski: mapa i tabela opóźnień, kliknięcie pojazdu pokazuje przystanki kursu z czasami. Przycisk „Wybierz linie” w nagłówku otwiera listę zbieranych linii: które z nich widać na mapie i w tabelach (na żywo, w wybranej chwili i przy odtwarzaniu). Po otwarciu strony widać zawsze wszystkie linie z `kiedy.lines`, wybór nie jest zapamiętywany; przycisk „wszystkie” / „żadna” zaznacza lub odznacza wszystkie naraz.
+- http://localhost:8134/rozklad – rozkład jazdy: wybór linii (na razie tylko 134), kierunku, przystanku, daty i godziny; wszystkie godziny z rozkładu, obok nagrane rzeczywiste czasy i opóźnienia oraz prognoza (dla minionych kursów zapisana ok. 15 min przed przyjazdem, z ✓/✗); publiczne `/api/schedule` liczy nowe prognozy tylko dla dziś i wczoraj, `/api/dev/schedule` dla każdego dnia (`GET /api/schedule/options`, `GET /api/schedule`).
 - http://localhost:8134/diagnostyka – diagnostyka: które autobusy API zwraca (online / stary GPS / brak w API), kursy, które powinny jechać, a brygada milczy, historia ostatnich odpytań (z API, zapisane, duplikaty, błędy), stan bazy (w tym zapełnienie: rozmiar bazy i tabel, przyrost na dobę, pozycje według dnia) i rozkładu oraz ostatnie logi aplikacji z pamięci (`GET /api/diag`, `GET /api/diag/logs`). Wszystko od startu aplikacji – po restarcie historia odpytań i logi są puste.
 - http://localhost:8134/agreement – zgodność naszego dopasowania kursu z GTFS-RT, przykłady niezgodności.
 
@@ -76,6 +76,14 @@ Konfiguracja: [backend/app/src/main/resources/application.yml](backend/app/src/m
 Testy: `cd backend && ./mvnw test` – działają na nagraniach z `testdata/`, bez sieci. Test z PostgreSQL
 (`JdbcObservationStoreTest`, Testcontainers) wymaga Dockera i bez niego jest pomijany.
 
+## Dwa opóźnienia
+
+Mapa na żywo pokazuje osobno „Wzgl. rozkładu” (`delay_min`: rzeczywista minus rozkładowa godzina na ostatnim miniętym przystanku, razem ze spóźnionym wyjazdem z pętli) i „Na trasie” (`en_route_min`: ile z tego przybyło od pierwszego zmierzonego przystanku kursu, czyli o ile dłużej niż w rozkładzie trwa sam przejazd). Szczegóły kursu rozkładają pierwszą liczbę na opóźnienie przy odjeździe i stratę na trasie, także dla przeszłości. Gdy początku kursu nie zmierzono (np. po restarcie aplikacji), „Na trasie” liczy się od pierwszego zmierzonego przystanku i dymek to mówi.
+
+## Brak sygnału
+
+Autobus w trasie, od którego od ponad 3 min nie ma pozycji (`matching.signal-lost-s`), jest na mapie na żywo szary ze znakiem „?”, a tabela i szczegóły kursu pokazują „brak sygnału od …”, bez prognozy. Zostaje tak do godziny od ostatniej pozycji (`matching.signal-lost-shown-min`), potem znika. Gdy wróci na ten sam kurs, szczegóły pokazują, kiedy milczał. Postój na pętli się nie liczy, a czas liczony jest względem ostatniego udanego odpytania, więc awaria API nie oznacza wszystkich autobusów. Przerwy są pamiętane tylko na żywo, nie w bazie.
+
 ## Duże opóźnienia
 
 Nowy kurs jest dopasowywany tylko w oknie od 20 min przed pierwszym odjazdem do 40 min po ostatnim przyjeździe (`matching.pre-min`, `post-min`). Kurs, na którym autobus już jedzie, zostaje jednak dopasowany dłużej: do `matching.sticky-post-min` (180 min) po rozkładowym przyjeździe na pętlę końcową. Dzięki temu autobus spóźniony o ponad 40 min nie wypada z kursu i nie robi się szary. Zmiana podnosi `MATCHER_VERSION` do 2, więc pozycje zapisane wcześniej mają wersję 1.
@@ -89,6 +97,10 @@ Nowy kurs jest dopasowywany tylko w oknie od 20 min przed pierwszym odjazdem do 
 - skok pozycji o kilka km dopisywał przystanki po drodze; odczyt dalej na trasie, niż pozwala `matching.max-progress-kmh`, jest pomijany.
 
 Zapisane wcześniej pozycje i przejazdy zostają bez zmian (backfill uzupełnia tylko niedopasowane).
+
+## Trasy „tam i z powrotem”
+
+`MATCHER_VERSION` 5. Trasa, która wjeżdża w ulicę i wraca tą samą (np. 126 przy Marcelinie), ma tam dwa miejsca o kilka metrów od siebie. Tracker bierze to, które kontynuuje dotychczasową jazdę, a nie po prostu najbliższe; dla kursu, na którym autobus jeszcze nie jest, to, które najlepiej pasuje do rozkładu. Kurs porzucony z powodu cofania wraca do gry po `matching.backwards-window-s`, chyba że autobus ukończył już późniejszy. Autobus, który odjechał z pętli bez postoju, też przechodzi na następny kurs.
 
 ## Selektor czasu
 

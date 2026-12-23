@@ -13,17 +13,19 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.UrlPathHelper;
 import pl.kiedydojade.core.config.KiedyProperties;
 
 /**
  * Caps the endpoints that query the database hard (playback, a chosen moment, a stored trip, the timetable, the
- * trip planner, the parking chart, agreement, diagnostics, the heatmap): at most {@code kiedy.web.heavy-requests} at once, more are answered 503
+ * trip planner, the parking chart, a bus's day, agreement, diagnostics, the heatmap): at most {@code kiedy.web.heavy-requests} at once, more are answered 503
  * at once instead of queueing for a connection; at most {@code heavy-requests-per-client} from one client address,
  * more are answered 429. Both with Retry-After. The cheap endpoints ({@code /api/live}, the pages) are not counted.
  */
 @Component
 public class HeavyRequestLimit extends OncePerRequestFilter {
-    static final List<String> HEAVY = List.of("/api/frames", "/api/at", "/api/trip", "/api/schedule",
+    static final List<String> HEAVY = List.of("/api/frames", "/api/at", "/api/trip", "/api/dev/trip", "/api/schedule",
+            "/api/dev/schedule", "/api/vehicles",
             "/api/plan", "/api/parking/chart", "/api/agreement", "/api/diag", "/api/segments/heat");
     static final String RETRY_AFTER_S = "3";
 
@@ -38,8 +40,11 @@ public class HeavyRequestLimit extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        String path = request.getRequestURI().substring(request.getContextPath().length());
-        return HEAVY.stream().noneMatch(p -> path.equals(p) || path.startsWith(p + "/"));
+        // decoded, as the app routes it: "/api/%61t" is "/api/at" and counts as one
+        String path = UrlPathHelper.defaultInstance.getPathWithinApplication(request);
+        // of one vehicle only the whole day is heavy: its current state is polled by the map
+        boolean vehicleDay = path.startsWith("/api/vehicle/") && path.endsWith("/day");
+        return !vehicleDay && HEAVY.stream().noneMatch(p -> path.equals(p) || path.startsWith(p + "/"));
     }
 
     @Override

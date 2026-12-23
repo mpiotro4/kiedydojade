@@ -1,7 +1,7 @@
-.public-page { height: 100vh; height: 100dvh; display: flex; flex-direction: column; position: relative; }
-.public-page .page-header .public-status { margin-left: auto; font-size: var(--fs-sm); }
-.public-page .map-wrap { flex: 1; min-height: 0; height: auto; }
-.bus-card { left: var(--s3); bottom: 22px; max-width: calc(100% - 24px); box-sizing: border-box; padding: var(--s2) var(--s3);
-            display: flex; gap: var(--s3); align-items: flex-start; }
-.bus-card > div { display: grid; gap: var(--s1); }
-.bus-card .close { font: inherit; border: 0; background: none; color: var(--soft); cursor: pointer; padding: 0 2px; }
+/* the frame comes from live.css; only the header's own parts are here */
+
+/* phones: the title and the line picker, then the links to the other public pages */
+@media (max-width: 640px) {
+  .public-page .page-header h1 { white-space: nowrap; }
+  .public-page .page-header .linepick { margin-right: 0; }
+}

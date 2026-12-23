@@ -10,8 +10,13 @@ export interface MatchedVehicle {
   time: string; rt_trip_id: string | null; status: string; note: string; trip_id: string;
   direction: string; variant: string; trip_start: string; last_stop: string | null;
   last_stop_scheduled: string | null; last_stop_actual: string | null; last_stop_method: string | null;
-  delay_min: number | null; delay_note: string; rt_agrees: boolean | null; dist_from_route_m: number;
+  delay_min: number | null; delay_note: string;
+  /** the part of delay_min lost since en_route_from, the first stop measured (en_route_whole: the trip's first one) */
+  en_route_min: number | null; en_route_from: string | null; en_route_whole: boolean;
+  rt_agrees: boolean | null; dist_from_route_m: number;
   direction_id: string; bearing: number | null;
+  /** HH:MM of the last position, when the bus went silent on its way */
+  lost_since: string | null;
 }
 
 export interface UnmatchedVehicle {
@@ -53,6 +58,8 @@ export interface StopDetail {
 export interface TripDetail {
   trip_id: string; line: string; direction: string; direction_id: string; brigade: string;
   points: LatLon[]; stops: StopDetail[];
+  /** live vehicles only: silent now (since HH:MM), and the times it was silent earlier on this trip */
+  lost_since: string | null; gaps: { from: string; to: string }[];
 }
 
 /** One stop of a vehicle's day: t = minutes since the service day's midnight; lo/hi/mid in minutes after the timetable */
@@ -87,7 +94,7 @@ export interface ScheduleOptions {
 }
 
 export interface ScheduleRow {
-  trip_id: string; brigade: string; headsign: string; variant: string; scheduled: string; day_offset: number;
+  trip_id: string; vehicle: string | null; brigade: string; headsign: string; variant: string; scheduled: string; day_offset: number;
   scheduled_at: number; actual: string | null; delay_min: number | null; method: string | null; forecast: Forecast | null;
 }
 

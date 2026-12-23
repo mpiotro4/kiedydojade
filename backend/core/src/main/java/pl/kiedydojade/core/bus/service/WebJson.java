@@ -10,12 +10,18 @@ import java.util.List;
 public final class WebJson {
     private WebJson() {}
 
+    /**
+     * {@code delayMin}: against the timetable at the last stop passed. {@code enRouteMin}: the part of it lost since
+     * {@code enRouteFrom}, the first stop measured on this trip ({@code enRouteWhole}: the one it starts at).
+     * {@code lostSince}: the time of the last position (HH:mm) of a bus that went silent on its way, else null.
+     */
     public record MatchedVehicle(String line, String brigade, String vehicle, double lat, double lon, long ageS,
                                  String time, String rtTripId, String status, String note, String tripId,
                                  String direction, String variant, String tripStart, String lastStop,
                                  String lastStopScheduled, String lastStopActual, String lastStopMethod,
-                                 Double delayMin, String delayNote, Boolean rtAgrees, long distFromRouteM,
-                                 String directionId, Long bearing) {}
+                                 Double delayMin, String delayNote, Double enRouteMin, String enRouteFrom,
+                                 boolean enRouteWhole, Boolean rtAgrees, long distFromRouteM,
+                                 String directionId, Long bearing, String lostSince) {}
 
     public record UnmatchedVehicle(String line, String brigade, String vehicle, double lat, double lon, long ageS,
                                    String time, String rtTripId, String reason) {}
@@ -52,8 +58,13 @@ public final class WebJson {
                              String actual, String method, Double delayMin, ForecastJson forecast,
                              List<IssuedJson> issued) {}
 
+    /** A time without positions from the bus (HH:mm). */
+    public record GapJson(String from, String to) {}
+
+    /** {@code lostSince}, {@code gaps}: the bus is silent now, and was earlier on this trip; known for a live vehicle only. */
     public record VehicleDetail(String tripId, String line, String direction, String directionId, String brigade,
-                                List<double[]> points, List<StopDetail> stops) {}
+                                List<double[]> points, List<StopDetail> stops, String lostSince,
+                                List<GapJson> gaps) {}
 
     /**
      * One stop of a vehicle's day: {@code t} minutes since the service day's midnight when it passed, the delay, and

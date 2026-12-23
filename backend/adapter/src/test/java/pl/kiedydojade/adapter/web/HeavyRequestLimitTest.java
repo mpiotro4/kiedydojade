@@ -64,11 +64,25 @@ class HeavyRequestLimitTest {
     }
 
     @Test
+    void anEncodedPathCountsAsTheSameEndpoint() throws Exception {
+        assertThat(nested(limit(1, 5), request("/api/frames", "1.2.3.4"), request("/api/%61t", "5.6.7.8")))
+                .containsExactly(200, 503);
+    }
+
+    @Test
     void cheapEndpointsAreNotCounted() throws Exception {
         var limit = limit(1, 1);
         assertThat(nested(limit, request("/api/frames", "1.2.3.4"), request("/api/live", "1.2.3.4")))
                 .containsExactly(200, 200);
         assertThat(nested(limit, request("/api/frames", "1.2.3.4"), request("/", "1.2.3.4")))
+                .containsExactly(200, 200);
+    }
+
+    @Test
+    void aBussDayIsCountedButNotItsCurrentState() throws Exception {
+        assertThat(nested(limit(1, 5), request("/api/frames", "1.2.3.4"), request("/api/vehicle/1001/day", "5.6.7.8")))
+                .containsExactly(200, 503);
+        assertThat(nested(limit(1, 5), request("/api/frames", "1.2.3.4"), request("/api/vehicle/1001", "5.6.7.8")))
                 .containsExactly(200, 200);
     }
 

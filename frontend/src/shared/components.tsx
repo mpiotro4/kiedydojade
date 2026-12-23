@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { render } from 'preact';
+import { useEffect, useRef } from 'preact/hooks';
 import { delayVar, textOnDelay } from './delay';
 import { fmtDelay } from './format';
 import { lang, LANGS, setLang, t } from './i18n';
@@ -11,8 +12,18 @@ const logo = import.meta.env.BASE_URL + 'logo.png';
 
 export type PageId = 'map' | 'planner' | 'live' | 'schedule' | 'parking' | 'heatmap' | 'diagnostics' | 'agreement' | 'bus';
 
+/**
+ * The pages anyone may open. A browser that has opened a private page (only possible with the password) is the
+ * author's and keeps the full menu on the public pages too; this only picks links, the server guards the data.
+ */
+const PUBLIC: PageId[] = ['map', 'schedule', 'heatmap', 'bus'];
+const PUBLIC_HREF: Partial<Record<PageId, string>> = { map: '/', schedule: '/rozklad', heatmap: '/heatmapa', bus: '/autobus' };
+const DEV_KEY = 'kd-dev';
+const readDev = () => { try { return localStorage.getItem(DEV_KEY) === '1'; } catch { return false; } };
+export const isDev = readDev();
+
 /** dev: pages about the collector itself rather than for passengers */
-const NAV: { id: Exclude<PageId, 'map'>; href: string; dev?: boolean }[] = [
+const NAV: { id: PageId; href: string; dev?: boolean }[] = [
   { id: 'planner', href: '/app' },
   { id: 'schedule', href: '/rozklad' },
   { id: 'parking', href: '/parkingi' },
@@ -35,12 +46,20 @@ export function mount(page: ComponentChildren) {
  */
 export function Header({ page, title, children }: { page: PageId; title: string; children?: ComponentChildren }) {
   document.title = 'Kiedy dojadę – ' + t.header.titles[page];
+  const dev = isDev || !PUBLIC.includes(page);
+  const nav = useRef<HTMLElement>(null);
+  useEffect(() => {          // on phones the menu scrolls sideways: start with the current page's link in view
+    if (!PUBLIC.includes(page)) try { localStorage.setItem(DEV_KEY, '1'); } catch { /* no storage: public menu */ }
+    const el = nav.current!, on = el.querySelector<HTMLElement>('a.on');
+    if (on) el.scrollLeft = on.getBoundingClientRect().right - el.getBoundingClientRect().right + 24;
+  }, []);
   return (
     <header class="page-header">
-      <Logo href="/app" />
+      <Logo href={dev ? '/app' : '/'} />
       <h1>{title}</h1>
       {children}
-      <nav class="page-nav">
+      {!dev ? <nav class="page-nav" ref={nav}><PublicLinks page={page} /><LangSwitch /></nav> : (
+      <nav class="page-nav" ref={nav}>
         {NAV.filter(n => !n.dev).map(n => <NavLink key={n.id} n={n} page={page} />)}
         <span class="nav-dev" title={t.header.devTitle}>
           <span class="nav-group">dev</span>
@@ -48,10 +67,15 @@ export function Header({ page, title, children }: { page: PageId; title: string;
           <a href="https://mpiotro4.goatcounter.com" target="_blank" rel="noopener">GoatCounter</a>
         </span>
         <LangSwitch />
-      </nav>
+      </nav>)}
     </header>
   );
 }
+
+/** The public pages' links to each other. */
+export const PublicLinks = ({ page }: { page: PageId }) => <>
+  {PUBLIC.map(id => <NavLink key={id} n={{ id, href: PUBLIC_HREF[id]! }} page={page} />)}
+</>;
 
 export const Logo = ({ href }: { href: string }) =>
   <a href={href} class="logo-link"><img class="logo" src={logo} alt="Kiedy dojadę?" width={35} height={36} /></a>;

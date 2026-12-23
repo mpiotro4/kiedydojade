@@ -43,6 +43,8 @@ jobs:
         with:
           context: .
           file: backend/Dockerfile
+          # the final stage installs Ubuntu's security fixes: a cached layer would keep the old packages
+          no-cache-filters: run
           push: true
           tags: |
             ghcr.io/mpiotro4/kiedydojade:prod

@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -17,6 +18,8 @@ import pl.kiedydojade.domain.bus.PollRecord;
 import pl.kiedydojade.domain.bus.Observation;
 import pl.kiedydojade.domain.bus.Passage;
 import pl.kiedydojade.domain.bus.Poll;
+import pl.kiedydojade.domain.bus.SignalGap;
+import pl.kiedydojade.domain.bus.Status;
 import pl.kiedydojade.domain.geo.Polyline;
 import pl.kiedydojade.domain.timetable.Timetable;
 import pl.kiedydojade.domain.time.Times;
@@ -38,12 +41,19 @@ public final class LiveTracking {
     /** A daily window (local time) in which positions are collected. */
     public record Window(LocalTime from, LocalTime to) {}
 
-    /** Everything the live page needs, copied under the lock. */
-    public record State(Map<String, VehicleView> views, Map<String, Polyline> shapes, Timetable timetable,
+    /**
+     * Everything the live page needs, copied under the lock. {@code lostSince}: the vehicles that went silent on their
+     * way, with the time of their last reading.
+     */
+    public record State(Map<String, VehicleView> views, Map<String, Instant> lostSince, Map<String, Polyline> shapes, Timetable timetable,
                         Instant lastPoll, String lastError) {}
 
-    /** The trip a vehicle is on and the stops it has passed. */
-    public record TripProgress(Trip trip, List<Passage> passages, Map<String, Polyline> shapes) {
+    /**
+     * The trip a vehicle is on and the stops it has passed. {@code lostSince}: its last reading, when it is silent now
+     * (else null); {@code gaps}: the times it was silent earlier on this trip.
+     */
+    public record TripProgress(Trip trip, List<Passage> passages, Map<String, Polyline> shapes, Instant lostSince,
+                               List<SignalGap> gaps) {
         /** The trip as the forecast reads it: its timetable with the passages measured so far. */
         public TripSchedule schedule() {
             Map<Integer, Passage> passed = new java.util.LinkedHashMap<>();
@@ -256,11 +266,39 @@ public final class LiveTracking {
     public State state() {
         synchronized (lock) {
             if (processor == null) {
-                return new State(Map.of(), Map.of(), null, lastPoll, lastError);
+                return new State(Map.of(), Map.of(), Map.of(), null, lastPoll, lastError);
             }
-            return new State(processor.views(), processor.timetable().shapes(), processor.timetable(), lastPoll,
+            Map<String, VehicleView> views = processor.views();
+            Map<String, Instant> lost = new HashMap<>();
+            views.forEach((id, v) -> {
+                Instant since = lostSince(v);
+                if (since != null) {
+                    lost.put(id, since);
+                }
+            });
+            return new State(views, lost, processor.timetable().shapes(), processor.timetable(), lastPoll,
                     lastError);
         }
+    }
+
+    /**
+     * The last reading of a bus that went silent between its first and last stop; null for one that is heard or is
+     * not on its way. Measured against the last poll, not the clock: when the city API fails, the buses are not to blame.
+     */
+    private Instant lostSince(VehicleView v) {
+        Status st = v.status();
+        if (lastPoll == null || st.trip() == null || st.lastPassage() == null || st.alongM() == null
+                || st.alongM() >= st.trip().stops().getLast().alongM() - trackerCfg.terminusRadiusM()) {
+            return null;
+        }
+        Instant last = v.reading().time();
+        return Times.seconds(last, lastPoll) > trackerCfg.signalLostS() ? last : null;
+    }
+
+    private TripProgress progressOf(String vehicle, VehicleTracker tr) {
+        VehicleView v = processor.view(vehicle);
+        return new TripProgress(tr.trip(), tr.passages(), processor.timetable().shapes(),
+                v == null ? null : lostSince(v), tr.gaps());
     }
 
     /** Every vehicle that is on a trip now, with the stops it has passed. */
@@ -269,8 +307,8 @@ public final class LiveTracking {
             if (processor == null) {
                 return List.of();
             }
-            return processor.trackers().values().stream().filter(tr -> tr.trip() != null)
-                    .map(tr -> new TripProgress(tr.trip(), tr.passages(), processor.timetable().shapes())).toList();
+            return processor.trackers().entrySet().stream().filter(e -> e.getValue().trip() != null)
+                    .map(e -> progressOf(e.getKey(), e.getValue())).toList();
         }
     }
 
@@ -283,7 +321,7 @@ public final class LiveTracking {
             if (tr == null || tr.trip() == null) {
                 return Optional.empty();
             }
-            return Optional.of(new TripProgress(tr.trip(), tr.passages(), processor.timetable().shapes()));
+            return Optional.of(progressOf(vehicle, tr));
         }
     }
 }

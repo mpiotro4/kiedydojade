@@ -47,7 +47,10 @@ export interface BusRow {
   line: string; direction: string; brigade: string; vehicle: string | null;
   lastStop: string | null; lastStopNote?: string;      // lastStopNote: shown when there is no last stop (live)
   scheduled: string | null; actual: string | null; method?: string | null;
-  delay: number | null; delayNote?: string;
+  delay: number | null; delayNote?: string;            // against the timetable
+  enRoute?: number | null; enRouteTitle?: string;      // the part lost on the road, and since when (live)
+  enRouteFrom?: string | null;                         // set when it covers only a part of the trip: since this stop
+  lostSince?: string | null;                           // no signal since HH:MM (live)
   ageS?: number; tripId: string | null;
   rt?: { agrees: boolean | null; tripId: string | null };
 }
@@ -71,3 +74,7 @@ export const hovered = signal<string | null>(null);
 /** the side panel's tab; selecting a bus opens its detail */
 export type PanelTab = 'buses' | 'unmatched' | 'detail';
 export const panelTab = signal<PanelTab>('buses');
+
+/** phones and narrow windows: the panel is a sheet over the map (live.css), pulled up as far as this */
+export type Sheet = 'peek' | 'half' | 'full';
+export const sheet = signal<Sheet>('half');

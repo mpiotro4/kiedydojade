@@ -20,7 +20,7 @@ import pl.kiedydojade.domain.bus.VehicleView;
  */
 public final class Processor {
     /** Bump when the matching logic changes in a way that can change results; stored with every observation. */
-    public static final int MATCHER_VERSION = 4;   // 2: the trip a bus is on stays matched up to sticky-post-min after its end; 3: moving back on the only trip no longer closes it; 4: no arrival at the end of a trip not started, no stops over position jumps, being early weighs more than being late
+    public static final int MATCHER_VERSION = 5;   // 2: the trip a bus is on stays matched up to sticky-post-min after its end; 3: moving back on the only trip no longer closes it; 4: no arrival at the end of a trip not started, no stops over position jumps, being early weighs more than being late; 5: a street the route uses twice, a trip left for moving back can be taken again
 
     private Timetable timetable;
     private final TrackerSettings trackerCfg;
@@ -65,6 +65,11 @@ public final class Processor {
 
     public Map<String, VehicleView> views() {
         return Map.copyOf(views);
+    }
+
+    /** The vehicle's latest state, or null. */
+    public VehicleView view(String vehicle) {
+        return views.get(vehicle);
     }
 
     public Map<String, VehicleTracker> trackers() {

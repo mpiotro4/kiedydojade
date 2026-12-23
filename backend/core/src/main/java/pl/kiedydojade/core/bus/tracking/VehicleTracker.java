@@ -11,6 +11,7 @@ import pl.kiedydojade.domain.bus.Passage;
 import pl.kiedydojade.domain.enums.Message;
 import pl.kiedydojade.domain.geo.Projection;
 import pl.kiedydojade.domain.bus.Reading;
+import pl.kiedydojade.domain.bus.SignalGap;
 import pl.kiedydojade.domain.bus.Status;
 import pl.kiedydojade.domain.timetable.Timetable;
 import pl.kiedydojade.domain.time.Times;
@@ -36,8 +37,11 @@ public final class VehicleTracker {
     private List<Passage> passages = new ArrayList<>();
     private final Set<String> finished = new HashSet<>();   // trip_ids this bus is done with
     private final java.util.Map<String, Note> finishedWhy = new java.util.HashMap<>();   // trip_id -> why it was closed
+    private final java.util.Map<String, Instant> setAside = new java.util.HashMap<>();   // trip_id -> not considered until: left for moving back
     private Double previousTripDelay;
     private double maxAlong = Double.NEGATIVE_INFINITY;
+    private Instant lastReading;                            // on the current trip, position glitches included
+    private List<SignalGap> gaps = new ArrayList<>();       // times without readings on the current trip
     private List<Passage> newPassages = List.of();          // found by the latest update()
 
     public VehicleTracker(TrackerSettings cfg) {
@@ -58,6 +62,11 @@ public final class VehicleTracker {
         return newPassages;
     }
 
+    /** When the bus sent nothing for longer than {@code signalLostS} while driving the current trip. */
+    public List<SignalGap> gaps() {
+        return List.copyOf(gaps);
+    }
+
     private boolean arrived() {
         return trip != null && nextIdx >= trip.stops().size();
     }
@@ -73,7 +82,7 @@ public final class VehicleTracker {
         }
 
         // 1. candidates on route
-        List<Trip> cands = Candidates.candidateTrips(trips, r, finished, cfg, trip);
+        List<Trip> cands = Candidates.candidateTrips(trips, r, closed(r.time()), cfg, trip);
         if (cands.isEmpty()) {
             return unmatched(Note.of(Message.NO_TRIP_AROUND, r.brigade(), Times.hm(r.time()), span(trips),
                     around(trips, r.time()), closedNow(trips, r.time())));
@@ -82,10 +91,15 @@ public final class VehicleTracker {
         List<OnRoute> onRoute = new ArrayList<>();
         double nearest = Double.POSITIVE_INFINITY;
         for (Trip t : cands) {
-            Projection p = Candidates.projectOnto(tt.shapes().get(t.shapeId()), r, t.equals(trip) ? near : null, cfg);
+            var shape = tt.shapes().get(t.shapeId());
+            Projection p = near != null && t.equals(trip)
+                    ? Candidates.projectCurrent(t, shape, r, near, reachableM(r.time()), cfg)
+                    : Candidates.projectFresh(t, shape, r, cfg);
             nearest = Math.min(nearest, p.distM());
-            // the trip it is already on is kept: implausible positions on it are dealt with below
-            if (p.distM() <= cfg.maxDistM() && (t.equals(trip) || !TripChoice.tooEarly(t, p.alongM(), r.time(), cfg))) {
+            // a trip it has passed stops on is kept: implausible positions on it are dealt with below. One it only
+            // waited for (or drove by the start of) is not: leaving far ahead of its time, the bus runs something else
+            boolean running = t.equals(trip) && !passages.isEmpty();
+            if (p.distM() <= cfg.maxDistM() && (running || !TripChoice.tooEarly(t, p.alongM(), r.time(), cfg))) {
                 onRoute.add(new OnRoute(t, p));
             }
         }
@@ -101,6 +115,8 @@ public final class VehicleTracker {
         }
         Trip tr = chosen.pick().trip();
         Projection proj = chosen.pick().proj();
+
+        noteGap(r.time());
 
         // 3. stop passages
         if (implausibleJump(proj.alongM(), r.time())) {   // keep what is known: no stops are made up over the gap
@@ -119,6 +135,14 @@ public final class VehicleTracker {
         passages.addAll(d.passages());
         newPassages = List.copyOf(d.passages());
         nextIdx = d.nextIdx();
+        if (arrived() && !setAside.isEmpty()) {   // it completed this trip: earlier ones it had left are over
+            for (Trip t : trips) {
+                if (setAside.containsKey(t.tripId()) && t.start().isBefore(tr.start())) {
+                    finish(t, Note.of(Message.MOVED_BACK));
+                    setAside.remove(t.tripId());
+                }
+            }
+        }
 
         // 4. status
         Status status = StatusBuilder.build(tr, proj, history, maxAlong, passages, arrived(), previousTripDelay,
@@ -129,14 +153,39 @@ public final class VehicleTracker {
         return status;
     }
 
+    /** Only between its first and last stop: a bus waiting at a terminus with its equipment off has lost nothing. */
+    private void noteGap(Instant now) {
+        if (lastReading != null && !passages.isEmpty() && !arrived()
+                && Times.seconds(lastReading, now) > cfg.signalLostS()) {
+            gaps.add(new SignalGap(lastReading, now));
+        }
+        lastReading = now;
+    }
+
     /** Further along the route than the bus can have driven since its last reading on this trip. */
     private boolean implausibleJump(double along, Instant now) {
         if (history.isEmpty()) {
             return false;
         }
-        TrackPoint last = history.getLast();
-        double reachableM = cfg.maxProgressKmh() / 3.6 * Times.seconds(last.t(), now) + JUMP_SLACK_M;
-        return along - last.along() > reachableM;
+        return along - history.getLast().along() > reachableM(now);
+    }
+
+    private double reachableM(Instant now) {
+        return cfg.maxProgressKmh() / 3.6 * Times.seconds(history.getLast().t(), now) + JUMP_SLACK_M;
+    }
+
+    /** Trips not to consider: done with, or left a moment ago for moving back along them. */
+    private Set<String> closed(Instant now) {
+        if (setAside.isEmpty()) {
+            return finished;
+        }
+        Set<String> all = new HashSet<>(finished);
+        setAside.forEach((id, until) -> {
+            if (until.isAfter(now)) {
+                all.add(id);
+            }
+        });
+        return all;
     }
 
     private void finish(Trip t, Note why) {
@@ -147,8 +196,9 @@ public final class VehicleTracker {
     /** Trips running now that this bus had closed earlier: the usual reason a bus with a timetable stays unmatched. */
     private List<Note> closedNow(List<Trip> trips, Instant now) {
         List<Note> closed = new ArrayList<>();
+        Set<String> ids = closed(now);
         for (Trip t : trips) {
-            if (finished.contains(t.tripId()) && !t.start().isAfter(now) && !t.end().isBefore(now)) {
+            if (ids.contains(t.tripId()) && !t.start().isAfter(now) && !t.end().isBefore(now)) {
                 closed.add(Note.of(Message.TRIP_CLOSED, Times.hm(t.start()), Times.hm(t.end()), finishedWhy.getOrDefault(t.tripId(), Note.NONE)));
             }
         }
@@ -221,7 +271,9 @@ public final class VehicleTracker {
             }
             if (a.verdict() == Verdict.WRONG_DIRECTION) {
                 if (!passages.isEmpty()) {   // never driven (a run to the start along its route): it is still to come
-                    finish(trip, Note.of(Message.MOVED_BACK));
+                    // not for good: a wrong guess here must not keep the bus off its own trip for the rest of the ride
+                    setAside.put(trip.tripId(), now.plusMillis(Math.round(cfg.backwardsWindowS() * 1000)));
+                    finishedWhy.put(trip.tripId(), Note.of(Message.MOVED_BACK));
                 }
                 reason = Note.of(Message.MOVED_BACK_SWITCHED);
             }
@@ -250,6 +302,8 @@ public final class VehicleTracker {
         nextIdx = 0;
         passages = new ArrayList<>();
         maxAlong = Double.NEGATIVE_INFINITY;
+        lastReading = null;
+        gaps = new ArrayList<>();
     }
 
     private Status unmatched(Note reason) {

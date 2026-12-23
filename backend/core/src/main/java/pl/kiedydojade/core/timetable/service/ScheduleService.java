@@ -26,9 +26,13 @@ import pl.kiedydojade.core.timetable.port.TimetableView;
 /** What the timetable page ("Rozkład jazdy") shows: a board of one line, direction and stop for a chosen day and time. */
 @Service
 public class ScheduleService {
-    /** Forecasts are asked only for trips about to arrive: from a few minutes ago to this far ahead. */
+    /**
+     * Forecasts are asked only for trips about to arrive: up to this far ahead, a few minutes back, and further back
+     * for a bus that is on its way and late.
+     */
     private static final long FORECAST_AHEAD_S = 3 * 3600;
     private static final long FORECAST_BEHIND_S = 5 * 60;
+    private static final long FORECAST_LATE_S = 45 * 60;
 
     private final TimetableView view;
     private final FleetHistory history;
@@ -63,14 +67,19 @@ public class ScheduleService {
         return new ScheduleJson.Options(props.lines(), line, d.toString(), directions);
     }
 
-    /** {@code at}: the chosen moment, {@code null} for now. Its date picks the day. */
-    public ScheduleJson.Schedule schedule(String line, String direction, String stop, Instant at, Language lang) {
+    /**
+     * {@code at}: the chosen moment, {@code null} for now. Its date picks the day. Unless {@code anyDay}, forecasts
+     * are computed only for a moment today or yesterday: another day needs its own baseline, which is large and slow.
+     */
+    public ScheduleJson.Schedule schedule(String line, String direction, String stop, Instant at, boolean anyDay,
+                                          Language lang) {
         Instant moment = at == null ? clock.instant() : at;
         LocalDate day = Times.local(moment).toLocalDate();
         List<ScheduleView.Arrival> arrivals = view.arrivals(line, direction, stop, day);
         String stopName = view.directions(line, day).stream().filter(d -> d.id().equals(direction))
                 .flatMap(d -> d.stops().stream()).filter(s -> s.stopId().equals(stop)).map(ScheduleView.Stop::name)
                 .findFirst().orElse(stop);
+        boolean forecasted = anyDay || day.equals(today()) || day.equals(today().minusDays(1));
         String headsign = arrivals.isEmpty() ? "" : arrivals.getFirst().headsign();
 
         Map<String, TripSchedule> trips = new HashMap<>();   // loaded only for rows that get a forecast
@@ -82,11 +91,15 @@ public class ScheduleService {
             if (next < 0 && !a.scheduled().isBefore(moment)) {
                 next = rows.size();
             }
-            Forecast f = null;
+            Forecast f = a.kept();
             double ahead = Times.seconds(moment, a.scheduled());
-            if (a.actual() == null && ahead >= -FORECAST_BEHIND_S && ahead <= FORECAST_AHEAD_S) {
+            if (a.actual() == null && forecasted && ahead >= -FORECAST_LATE_S && ahead <= FORECAST_AHEAD_S) {
                 TripSchedule trip = trips.computeIfAbsent(a.tripId(), id -> history.tripAt(id, moment).orElse(null));
-                f = trip == null ? null : forecaster.forecast(trip, a.seq(), moment).orElse(null);
+                // long past its time, only a bus that has been measured on this trip is still expected
+                if (trip != null && (ahead >= -FORECAST_BEHIND_S
+                        || trip.stops().stream().anyMatch(x -> x.actual() != null))) {
+                    f = forecaster.forecast(trip, a.seq(), moment).orElse(null);
+                }
             }
             if (a.delayMin() != null) {
                 measured++;
@@ -94,7 +107,7 @@ public class ScheduleService {
                 max = Math.max(max, a.delayMin());
             }
             long offset = java.time.temporal.ChronoUnit.DAYS.between(day, Times.local(a.scheduled()).toLocalDate());
-            rows.add(new ScheduleJson.Row(a.tripId(), a.brigade(), a.headsign(), a.variant(), Times.hm(a.scheduled()),
+            rows.add(new ScheduleJson.Row(a.tripId(), a.vehicle(), a.brigade(), a.headsign(), a.variant(), Times.hm(a.scheduled()),
                     (int) offset, a.scheduled().getEpochSecond(), a.actual() == null ? null : Times.hms(a.actual()),
                     a.delayMin() == null ? null : Precision.TENTH.round(a.delayMin()), PassageMethod.display(a.method(), lang),
                     forecast(f)));

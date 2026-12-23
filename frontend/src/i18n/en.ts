@@ -20,7 +20,6 @@ export const en: Texts = {
     delay: 'Delay',
     scheduled: 'Scheduled',
     forecast: 'Forecast',
-    forecastTitle: 'predicted time: the bus keeps its current delay',
     forecastDelay: 'Delay (forecast)',
     forecastHit: 'Hit',
     forecastHitTitle: 'whether the bus came within the forecast range (the one made about 15 min before it came). Passed stops only: ✓ hit, ✗ miss',
@@ -35,10 +34,10 @@ export const en: Texts = {
 
   header: {
     titles: {
-      map: 'live map', planner: 'trip planner', live: 'live map (dev)', schedule: 'timetable', parking: 'car parks', heatmap: 'hot segments (dev)', diagnostics: 'diagnostics', agreement: 'agreement with GTFS-RT', bus: 'one bus all day (dev)',
+      map: 'map', planner: 'trip planner', live: 'live map (dev)', schedule: 'timetable', parking: 'car parks', heatmap: 'heatmap', diagnostics: 'diagnostics', agreement: 'agreement with GTFS-RT', bus: 'brigade day',
     },
     nav: {
-      planner: 'trip planner', live: 'live map', schedule: 'timetable', parking: 'car parks', heatmap: 'heatmap', diagnostics: 'diagnostics', agreement: 'agreement with GTFS-RT', bus: 'bus',
+      map: 'map', planner: 'trip planner', live: 'live map', schedule: 'timetable', parking: 'car parks', heatmap: 'heatmap', diagnostics: 'diagnostics', agreement: 'agreement with GTFS-RT', bus: 'brigade day',
     },
     devTitle: 'pages about the data collector itself',
     language: 'language',
@@ -131,11 +130,12 @@ export const en: Texts = {
     real: 'real',
     bySchedule: 'by timetable',
     byScheduleTitle: 'where the buses should be now according to the timetable',
-    linesTitle: 'which lines to show on the map and in the tables (remembered in this browser)',
+    pickLines: 'Choose lines',
+    linesTitle: 'which lines to show on the map and in the tables',
     noLines: 'none',
     allLines: 'all',
-    allLinesCount: (n: number) => `Lines: all (${n})`,
-    linesCount: (n: number, of: number) => `Lines: ${n} of ${of}`,
+    allLinesCount: (n: number) => `all (${n})`,
+    linesCount: (n: number, of: number) => `${n} of ${of}`,
     linesSearch: 'search lines…',
     addFound: 'add found',
     removeFound: 'remove found',
@@ -144,9 +144,10 @@ export const en: Texts = {
     noLineChosen: 'no line chosen',
     routesHidden: (max: number) => `choose up to ${max} lines to see their routes`,
     legendDelays: ['early ≥1', 'on time <1', '1–3', '3–6', '>6 min'],
-    symDelay: 'number = delay in min, arrow = direction of travel',
+    symDelay: 'in the circle the delay against the timetable in min, on the badge the line, arrow = direction of travel',
     symTentative: 'direction not confirmed',
     symPlanned: 'position from the timetable (line number)',
+    symLost: 'no signal: last known position',
     symUnmatched: 'not matched to a trip',
     legendHint: 'click a bus to show only it, with its trip’s route and stops; click the map to go back',
     realTime: 'real time',
@@ -162,10 +163,26 @@ export const en: Texts = {
     sourceDefault: 'recorded (past) / timetable (future)',
     sourceSchedule: 'timetable only',
     resize: 'drag to change the width',
+    sheet: 'panel with the tables: drag or tap to change its height',
     tabBuses: 'Vehicles',
     tabUnmatched: 'Unmatched',
     tabDetail: 'Trip details',
     selectedTrip: 'selected trip',
+    // the delay in two parts
+    vsTimetable: 'Vs timetable',
+    vsTimetableTitle: 'how much later than the timetable the bus passed its last stop (a late start included)',
+    enRoute: 'En route',
+    enRouteTitle: 'how much longer than the timetable the ride itself takes: time lost on the road, without a late start (minus = made up)',
+    sinceDeparture: 'since leaving the first stop',
+    sinceStop: (stop: string) => `since ${stop} (not measured before)`,
+    sinceShort: (stop: string) => `since: ${stop}`,
+    atDeparture: 'at departure',
+    atStop: (stop: string) => `at ${stop}`,
+    noSignalSince: (hm: string) => `no signal since ${hm}`,
+    noSignalBetween: (from: string, to: string) => `no signal ${from}–${to}`,
+    noSignalTitle: 'the bus sends no position; the delay and the place are from its last signal',
+    noSignalNowHint: '· the delay and the place are from the last signal, no forecast',
+    noSignalGapHint: '· times at the stops within this break are estimates',
     colLastStop: 'Last stop passed',
     colActual: 'Actual',
     colAge: 'Age',
@@ -210,7 +227,8 @@ export const en: Texts = {
     helpTitle: 'How to read it.',
     help: '“Scheduled” is the departure time from the chosen stop according to the timetable (at the last stop: the arrival). '
       + '“Actual” is the time the bus really left, worked out from its GPS positions; empty means nothing was measured '
-      + '(the trip has not run yet or the collector did not record it). “Forecast” is the predicted time: for now the bus keeps the delay measured at its last stop (once the trip is under way). '
+      + '(the trip has not run yet or the collector did not record it). “Forecast” is the range the bus falls in about 80% of the time, '
+      + 'with the delay that means under it. For a trip that has run it is the forecast made about 15 min before: ✓ it came within, ✗ it did not. '
       + 'Times after midnight are marked “+1 day”. The timetable comes from stored copies of each day: there is no data for dates outside the stored period.',
     choose: 'Choose a line, direction and stop',
     nearest: '▶ nearest trip',
@@ -221,7 +239,6 @@ export const en: Texts = {
     noSchedule: 'No timetable stored for this date.',
     noTrips: 'No trips at this stop on the chosen day.',
     nextDay: '+1 day',
-    actual: 'Actual',
     noData: 'no data',
   },
 

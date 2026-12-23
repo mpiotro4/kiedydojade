@@ -11,11 +11,14 @@ import { createMap } from '../../map/map';
 import * as playback from './playback';
 import {
   allLines, atTime, detail, error, hovered, lineOn, MAX_ROUTE_LINES, meta, modeLabel, nextPollAt, note, panelTab, playing, routes,
-  schedNow, selection, shownLines, source, tables, type BusRow, type Selection, type UnmatchedRow,
+  schedNow, selection, sheet, shownLines, source, tables, type BusRow, type Selection, type UnmatchedRow,
 } from './state';
 
 // The live page's behaviour: what to fetch for the chosen view, and drawing it on the map. Components call the
 // exported actions; tables and texts reach them through the signals in state.ts.
+
+/** the layout with the panel as a sheet over the map; the same width as in live.css */
+const NARROW = '(max-width: 900px)';
 
 let map: L.Map, routeLayer: L.LayerGroup, selLayer: L.LayerGroup, buses: BusLayer;
 let fitted = false;            // the map is placed once, when the chosen lines are known
@@ -27,7 +30,11 @@ let detailAt = 0, loadSeq = 0;
 /** what was fetched last, so a change of lines or selection redraws without fetching again */
 let picture: { kind: 'live'; snap: LiveSnapshot } | { kind: 'at'; buses: AtBus[] } | null = null;
 
-export function init(el: HTMLElement) {
+/** where a stored trip is asked for; the public page may use only the public one (forecasts for recent days only) */
+let tripUrl = '/api/dev/trip';
+
+export function init(el: HTMLElement, trips = tripUrl) {
+  tripUrl = trips;
   map = createMap(el);
   map.createPane('stops').style.zIndex = '450';   // above route lines, below buses
   routeLayer = L.layerGroup().addTo(map);          // all routes, faint: context only
@@ -45,7 +52,8 @@ export function init(el: HTMLElement) {
 
 // ---- routes ----
 
-/** the middle of Warsaw: the view when there are too many lines to fit the map to their routes */
+/** the middle of Warsaw: the view when there are too many lines to fit the map to their routes.
+ *  Close enough for the buses' numbers to be readable: with the whole city in view all lines cover the map */
 const CITY: L.LatLngTuple = [52.23, 21.01];
 
 const dirColor = (directionId: string) => cssVar(Number(directionId) % 2 ? '--dir1' : '--dir0');
@@ -64,7 +72,7 @@ const chosenLines = () => (shownLines.value ? allLines.value.filter(lineOn) : []
 async function loadRoutes() {
   clearTimeout(routesRetry);
   const chosen = chosenLines();
-  if (chosen.length > MAX_ROUTE_LINES && !fitted) { map.setView(CITY, 11); fitted = true; }
+  if (chosen.length > MAX_ROUTE_LINES && !fitted) { map.setView(CITY, matchMedia(NARROW).matches ? 13 : 12); fitted = true; }
   const missing = chosen.length > MAX_ROUTE_LINES ? [] : chosen.filter(l => !routeCache.has(l));
   drawRoutes();                              // what is here already, without waiting for the rest
   if (!missing.length) return;
@@ -117,24 +125,18 @@ function drawSelectedRoute(d: TripDetail) {
   }
 }
 
-// ---- lines: which of the collected lines are drawn (map, tables); the choice is kept in this browser ----
+// ---- lines: which of the collected lines are drawn (map, tables) ----
 
-const LINES_KEY = 'kiedy.shownLines';
-
-/** lines: in the configured order; with nothing remembered all of them are shown */
+/** lines: in the configured order; the page always opens with all of them shown, the choice is not remembered */
 function setLines(lines: string[]) {
   if (!lines?.length || String(lines) === String(allLines.value)) return;
   allLines.value = lines;
-  let saved: unknown = null;
-  try { saved = JSON.parse(localStorage.getItem(LINES_KEY) ?? 'null'); } catch { /* nothing usable remembered */ }
-  const keep = Array.isArray(saved) ? saved.filter(l => lines.includes(l)) : [];
-  shownLines.value = new Set(Array.isArray(saved) && (keep.length || !saved.length) ? keep : lines);   // [] = all hidden on purpose
+  shownLines.value = new Set(lines);
   loadRoutes();
 }
 
 export function showLines(lines: Set<string>) {
   shownLines.value = lines;
-  localStorage.setItem(LINES_KEY, JSON.stringify([...lines]));
   loadRoutes();
   if (selection.value && detailLine != null && !lineOn(detailLine)) { clearSelection(); return; }
   if (playing.value) { playback.redrawTable(); return; }   // the next animation frame redraws the map
@@ -146,14 +148,18 @@ export function showLines(lines: Set<string>) {
 const unmatchedTip = (x: { line: string; brigade: string; vehicle: string | null }, reason?: string) =>
   `${esc(x.line)} ${t.live.brigadeTip(esc(x.brigade))} (${esc(x.vehicle)}): ${t.live.unmatched}${reason ? ' – ' + esc(reason) : ''}`;
 
+const enRouteSince = (v: MatchedVehicle) => (v.en_route_whole ? t.live.sinceDeparture : t.live.sinceStop(v.en_route_from ?? ''));
+
 function liveBus(v: MatchedVehicle): MapBus {
   const sel = selection.value;
   return {
     key: v.vehicle, kind: 'delay', lat: v.lat, lon: v.lon, line: v.line, delay_min: v.delay_min,
-    tentative: v.status === 'tentative', bearing: v.bearing, direction_id: v.direction_id,
+    lost: v.lost_since != null, tentative: v.status === 'tentative', bearing: v.bearing, direction_id: v.direction_id,
     selected: sel?.kind === 'vehicle' && sel.id === v.vehicle,
     tooltip: () => `${esc(v.line)} → ${esc(v.direction)} · ${t.live.brigadeTip(esc(v.brigade))} · ${esc(v.vehicle)}<br>`
-      + `${fmtDelay(v.delay_min)} · ${esc(v.last_stop || v.delay_note)}`,
+      + (v.lost_since ? `<b>${t.live.noSignalSince(v.lost_since)}</b><br>` : '')
+      + `${t.live.vsTimetable}: ${fmtDelay(v.delay_min)} · ${esc(v.last_stop || v.delay_note)}`
+      + (v.en_route_min == null ? '' : `<br>${t.live.enRoute}: ${fmtDelay(v.en_route_min)} · ${esc(enRouteSince(v))}`),
     onClick: () => selectVehicle(v.vehicle),
   };
 }
@@ -182,7 +188,9 @@ const liveRow = (v: MatchedVehicle): BusRow => ({
   key: v.vehicle, mapKey: v.vehicle, select: { kind: 'vehicle', id: v.vehicle }, tentative: v.status === 'tentative', title: v.note,
   line: v.line, direction: v.direction, brigade: v.brigade, vehicle: v.vehicle,
   lastStop: v.last_stop, lastStopNote: v.delay_note, scheduled: v.last_stop_scheduled, actual: v.last_stop_actual,
-  method: v.last_stop_method, delay: v.delay_min, delayNote: v.delay_note, ageS: v.age_s, tripId: v.trip_id,
+  method: v.last_stop_method, delay: v.delay_min, delayNote: v.delay_note,
+  enRoute: v.en_route_min, enRouteTitle: v.en_route_min == null ? undefined : enRouteSince(v),
+  enRouteFrom: v.en_route_whole ? null : v.en_route_from, lostSince: v.lost_since, ageS: v.age_s, tripId: v.trip_id,
   rt: { agrees: v.rt_agrees, tripId: v.rt_trip_id },
 });
 
@@ -272,12 +280,22 @@ const isSelected = (kind: Selection['kind'], id: string) => selection.value?.kin
 
 export function selectRow(sel: Selection | null) {
   if (sel?.kind === 'vehicle') selectVehicle(sel.id); else if (sel) selectTrip(sel.id);
+  if (sel && matchMedia(NARROW).matches) showOnMap(sel);
+}
+
+/** the map is small on a phone: a bus chosen in the table is brought into view */
+function showOnMap(sel: Selection) {
+  const list: { vehicle: string | null; trip_id: string | null; lat: number; lon: number }[] =
+    picture?.kind === 'live' ? picture.snap.vehicles : picture?.buses ?? [];
+  const b = list.find(x => (sel.kind === 'vehicle' ? x.vehicle : x.trip_id) === sel.id);
+  if (b && !map.getBounds().pad(-0.1).contains([b.lat, b.lon])) map.panTo([b.lat, b.lon]);
 }
 
 function selectVehicle(vehicle: string) {
   if (atTime.value) return;                // the vehicle detail is live-only
   selection.value = { kind: 'vehicle', id: vehicle };
   panelTab.value = 'detail';
+  sheet.value = 'half';                    // on a phone: the stops below, the route on the map above
   showVehicleDetail(vehicle);
   render();                                // the selection ring
 }
@@ -286,6 +304,7 @@ function selectTrip(tripId: string | null) {
   if (!tripId) return;
   selection.value = { kind: 'trip', id: tripId };
   panelTab.value = 'detail';
+  sheet.value = 'half';                    // on a phone: the stops below, the route on the map above
   showTripDetail(true, true);
   render();                                // a playback redraws by itself
 }
@@ -319,7 +338,7 @@ export async function showTripDetail(force: boolean, clicked = false) {
   const sel = selection.value, now = Date.now();
   if (sel?.kind !== 'trip' || (!force && now - detailAt < 2000)) return;
   detailAt = now;
-  const d = await fetchDetail('/api/trip?' + query({ trip_id: sel.id, time: tripMoment() }), clicked);
+  const d = await fetchDetail(tripUrl + '?' + query({ trip_id: sel.id, time: tripMoment() }), clicked);
   if (!isSelected('trip', sel.id)) return;
   if (!d) {
     detail.value = { message: t.live.tripNotStored };

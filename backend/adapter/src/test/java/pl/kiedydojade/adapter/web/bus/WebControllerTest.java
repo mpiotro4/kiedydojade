@@ -187,6 +187,8 @@ class WebControllerTest {
                 .andExpect(jsonPath("$.vehicles[0].age_s").exists())
                 .andExpect(jsonPath("$.vehicles[?(@.vehicle=='1710')].last_stop_actual").isNotEmpty())
                 .andExpect(jsonPath("$.vehicles[0].dist_from_route_m").exists())
+                .andExpect(jsonPath("$.vehicles[?(@.vehicle=='1710')].en_route_min").isNotEmpty())
+                .andExpect(jsonPath("$.vehicles[?(@.vehicle=='1710')].en_route_from").isNotEmpty())
                 .andExpect(jsonPath("$.vehicles[0].rt_agrees").exists())
                 .andExpect(jsonPath("$.unmatched").isEmpty())
                 .andExpect(jsonPath("$.last_poll").exists())
@@ -304,7 +306,9 @@ class WebControllerTest {
                 .andExpect(jsonPath("$.trip_id").value("2026-12-06:134:NdS:2:1225"))
                 .andExpect(jsonPath("$.points[0].length()").value(2))
                 .andExpect(jsonPath("$.stops[0].scheduled").exists())
-                .andExpect(jsonPath("$.stops[0].request_stop").exists());
+                .andExpect(jsonPath("$.stops[0].request_stop").exists())
+                .andExpect(jsonPath("$.lost_since").isEmpty())
+                .andExpect(jsonPath("$.gaps").isArray());
         mvc.perform(get("/api/vehicle/nobody")).andExpect(status().isNotFound());
     }
 

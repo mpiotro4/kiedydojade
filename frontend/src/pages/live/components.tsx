@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { signal } from '@preact/signals';
 import { delayVar, textOnDelay } from '../../shared/delay';
+import { forecastHit, ForecastPill, HitMark, minutes, minutesLate, range } from '../../shared/forecast';
 import { DelayPill, Dot, LiveToggle, StatusItem } from '../../shared/components';
 import { DataTable, type Col } from '../../shared/table';
 import { shortTrip } from '../../shared/format';
 import { t } from '../../shared/i18n';
-import type { StopDetail } from '../../shared/types';
+import type { StopDetail, TripDetail } from '../../shared/types';
 import { dirVar } from '../../map/busLayer';
 import { DelayChart, type ChartPoint } from './DelayChart';
 import * as ctl from './controller';
@@ -12,20 +14,20 @@ import * as playback from './playback';
 import { DateTimeInput24 } from '../../shared/timeinput';
 import {
   allLines, atTime, detail, error, hovered, lineOn, MAX_ROUTE_LINES, meta, modeLabel, nextPollAt, note, panelTab, playing, routes, schedNow,
-  selection, shownLines, source, speed, speedIndex, SPEEDS, tables, type BusRow, type PanelTab, type UnmatchedRow,
+  selection, sheet, shownLines, source, speed, speedIndex, SPEEDS, tables, type BusRow, type PanelTab, type Sheet, type UnmatchedRow,
 } from './state';
 
 // ---------------------------------------------------------------- the map and what floats on it
 
 /** The map with its legend and the time bar on top; Leaflet owns the inner element, the controller draws on it. */
-export function MapView({ timeBar = true }: { timeBar?: boolean }) {
+export function MapView({ tripUrl }: { tripUrl?: string }) {
   const el = useRef<HTMLDivElement>(null);
-  useEffect(() => ctl.init(el.current!), []);
+  useEffect(() => ctl.init(el.current!, tripUrl), []);
   return (
     <section class="map-wrap" aria-label={t.live.map}>
       <div class="map live-map" ref={el} />
       <MapLegend />
-      {timeBar && <TimeBar />}
+      <TimeBar />
     </section>
   );
 }
@@ -55,6 +57,7 @@ function MapLegend() {
         <div><Sym kind="delay" /> {t.live.symDelay}</div>
         <div><Sym kind="tentative" /> {t.live.symTentative}</div>
         <div><Sym kind="planned" /> {t.live.symPlanned}</div>
+        <div><Sym kind="lost" /> {t.live.symLost}</div>
         <div><Sym kind="unmatched" /> {t.live.symUnmatched}</div>
       </div>
       <div class="muted legend-hint">{t.live.legendHint}</div>
@@ -62,11 +65,11 @@ function MapLegend() {
   );
 }
 
-const Sym = ({ kind }: { kind: 'delay' | 'tentative' | 'planned' | 'unmatched' }) => (
+const Sym = ({ kind }: { kind: 'delay' | 'tentative' | 'planned' | 'lost' | 'unmatched' }) => (
   <svg class="sym" width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
     {kind === 'unmatched' ? <circle cx="10" cy="10" r="5" style={{ fill: 'var(--unk)' }} stroke="#fff" stroke-width="1.5" />
       : kind === 'planned' ? <circle cx="10" cy="10" r="7.5" fill="#fff" style={{ stroke: 'var(--dir0)' }} stroke-width="2.5" />
-      : <circle cx="10" cy="10" r="8" style={{ fill: 'var(--d1)' }} stroke="#fff" stroke-width="1.5"
+      : <circle cx="10" cy="10" r="8" style={{ fill: kind === 'lost' ? 'var(--unk)' : 'var(--d1)' }} stroke="#fff" stroke-width="1.5"
                 stroke-dasharray={kind === 'tentative' ? '4 2.5' : undefined} />}
   </svg>
 );
@@ -188,19 +191,25 @@ export function LinePicker() {
     return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', esc); };
   }, [open]);
   if (!lines.length || !shown) return null;
+  // with every line on, a click leaves only that one; then clicks add and remove, and removing the last shows all again
   const toggle = (l: string) => {
+    if (lines.every(x => shown.has(x))) return ctl.showLines(new Set([l]));
     const next = new Set(shown);
     if (next.has(l)) next.delete(l); else next.add(l);
-    ctl.showLines(next);
+    ctl.showLines(next.size ? next : new Set(lines));
   };
   const needle = q.trim().toLowerCase();
   const visible = needle ? lines.filter(l => l.toLowerCase().startsWith(needle)) : lines;
   const count = lines.filter(l => shown.has(l)).length;
-  // a short list stays inline, as before; a long one goes into the dropdown
   const label = count === lines.length ? t.live.allLinesCount(count) : t.live.linesCount(count, lines.length);
   return (
     <span class="linepick" title={t.live.linesTitle} ref={root}>
-      <button class="linepick-toggle" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen(!open)}>{label} ▾</button>
+      <button class="linepick-toggle" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen(!open)}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M6 2h12a3 3 0 0 1 3 3v12a2 2 0 0 1-1 1.7V21a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-2H7v2a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-2.3A2 2 0 0 1 3 17V5a3 3 0 0 1 3-3Zm-1 5v5h14V7H5Zm2.5 7a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Zm9 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z" />
+        </svg>
+        <span>{t.live.pickLines}</span><span class="linepick-count">{label}</span><span class="linepick-caret" aria-hidden="true">▾</span>
+      </button>
       {open && (
         <div class="linepick-pop">
           <div class="linepick-bar">
@@ -223,18 +232,55 @@ export function LinePicker() {
 
 const PANEL_KEY = 'kiedy.panelWidth';
 
-/** The tables beside the map, in tabs; its left edge can be dragged to make it wider. */
-export function SidePanel() {
+/**
+ * Narrow screens: the bar on top of the panel, which is a sheet over the map there. Dragging it moves the sheet and
+ * lets go at the nearest of its three heights; a tap opens it one step, and folds it from the full height.
+ */
+function SheetHandle() {
+  const start = (e: PointerEvent) => {
+    const handle = e.currentTarget as HTMLElement, panel = handle.parentElement!, body = panel.parentElement!;
+    const y0 = e.clientY, h0 = panel.offsetHeight, max = body.clientHeight;
+    let moved = false;
+    handle.setPointerCapture(e.pointerId);
+    const move = (ev: PointerEvent) => {
+      if (!moved && Math.abs(ev.clientY - y0) < 6) return;
+      moved = true;
+      panel.style.transition = 'none';
+      panel.style.height = Math.min(Math.max(h0 + y0 - ev.clientY, 60), max) + 'px';
+    };
+    const end = (ev: PointerEvent) => {
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', end);
+      handle.removeEventListener('pointercancel', end);
+      const share = panel.offsetHeight / max;
+      panel.style.transition = panel.style.height = '';       // back to the height of the class
+      if (moved) sheet.value = share < .3 ? 'peek' : share < .72 ? 'half' : 'full';
+      else if (ev.type === 'pointerup') step();
+    };
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', end);
+    handle.addEventListener('pointercancel', end);
+  };
+  const step = () => { sheet.value = ({ peek: 'half', half: 'full', full: 'peek' } as Record<Sheet, Sheet>)[sheet.value]; };
+  return (
+    <button class="sheet-handle" aria-label={t.live.sheet} aria-expanded={sheet.value !== 'peek'} onPointerDown={start}
+            onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); step(); } }} />
+  );
+}
+
+/** The tables beside the map, in tabs; its left edge can be dragged to make it wider. On narrow screens a sheet over the map. */
+/** dev: with what only the developer's view shows: trip numbers, the GTFS-RT comparison and the day chart's link */
+export function SidePanel({ dev = true }: { dev?: boolean }) {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     const w = Number(localStorage.getItem(PANEL_KEY));
-    if (w) ref.current!.parentElement!.style.setProperty('--panel-w', w + 'px');
+    if (w) ref.current!.parentElement!.style.setProperty('--panel-w', Math.max(w, 380) + 'px');
   }, []);
   const startResize = (e: PointerEvent) => {
     const handle = e.currentTarget as HTMLElement, body = ref.current!.parentElement!;
     handle.setPointerCapture(e.pointerId);
     const move = (ev: PointerEvent) => {
-      const w = Math.round(Math.min(Math.max(window.innerWidth - ev.clientX, 340), window.innerWidth - 320));
+      const w = Math.round(Math.min(Math.max(window.innerWidth - ev.clientX, 380), window.innerWidth - 320));
       body.style.setProperty('--panel-w', w + 'px');
       localStorage.setItem(PANEL_KEY, String(w));
     };
@@ -248,22 +294,33 @@ export function SidePanel() {
     ['buses', t.live.tabBuses, tb.buses.length], ['unmatched', t.live.tabUnmatched, tb.unmatched.length], ['detail', t.live.tabDetail, null],
   ];
   return (
-    <aside class="side-panel" ref={ref}>
+    <aside class={'side-panel sheet-' + sheet.value} ref={ref}>
+      <SheetHandle />
       <div class="resize-handle" title={t.live.resize} onPointerDown={startResize} />
       <nav class="tabs" role="tablist">
         {tabs.map(([id, label, count]) => (
-          <button key={id} role="tab" aria-selected={tab === id} class={tab === id ? 'on' : ''} onClick={() => { panelTab.value = id; }}>
+          <button key={id} role="tab" aria-selected={tab === id} class={tab === id ? 'on' : ''} onClick={() => { panelTab.value = id; if (sheet.value === 'peek') sheet.value = 'half'; }}>
             {label}{count != null && <span class="count">{count}</span>}
             {id === 'detail' && selection.value && <span class="sel-dot" title={t.live.selectedTrip} />}
           </button>
         ))}
       </nav>
-      <div class="panel-body">
-        {tab === 'buses' ? <BusTable /> : tab === 'unmatched' ? <UnmatchedTable /> : <TripDetailView />}
+      <div class="panel-body" key={tab}>
+        {tab === 'buses' ? <BusTable dev={dev} /> : tab === 'unmatched' ? <UnmatchedTable dev={dev} /> : <TripDetailView dev={dev} />}
       </div>
     </aside>
   );
 }
+
+/**
+ * On a computer the panel is narrow for all these values, so related ones share a column, one above the other,
+ * and nothing has to be scrolled sideways. Phones and tablets keep their own columns (`wide` ones hidden on phones).
+ */
+const desktopQuery = matchMedia('(min-width: 901px)');
+const desktop = signal(desktopQuery.matches);
+desktopQuery.addEventListener('change', e => { desktop.value = e.matches; });
+
+const byId = <R,>(cols: Col<R>[], id: string) => cols.find(c => c.id === id)!;
 
 const isSelectedRow = (b: BusRow) => {
   const s = selection.value;
@@ -274,27 +331,53 @@ const age = (s: number | undefined) => s != null && <span class={s > 120 ? 'stal
 
 const BUS_COLS: Col<BusRow>[] = [
   { id: 'line', label: t.common.line, value: b => b.line, cls: 'strong' },
-  { id: 'dir', label: t.common.direction, value: b => b.direction, cls: 'ellip' },
-  { id: 'brig', label: t.common.brigadeShort, title: t.common.brigade, value: b => b.brigade },
-  { id: 'veh', label: t.common.vehicle, value: b => b.vehicle, cell: b => b.vehicle ?? '–' },
-  { id: 'delay', label: t.common.delay, num: true, value: b => b.delay,
-    cell: b => <><DelayPill d={b.delay} />{!b.lastStop && b.delay != null && b.delayNote && <div class="muted sub">{b.delayNote}</div>}</> },
-  { id: 'stop', label: t.live.colLastStop, value: b => b.lastStop, cls: 'ellip',
+  { id: 'dir', label: t.common.direction, value: b => b.direction, cls: 'ellip',
+    cell: b => <>{b.direction}<div class="muted sub narrow-only">{b.lastStop ? `${b.lastStop}${b.actual ? ' · ' + b.actual : ''}` : b.lastStopNote}</div></> },
+  { id: 'brig', label: t.common.brigadeShort, title: t.common.brigade, value: b => b.brigade, wide: true },
+  { id: 'veh', label: t.common.vehicle, value: b => b.vehicle, cell: b => b.vehicle ?? '–', wide: true },
+  { id: 'delay', label: t.live.vsTimetable, title: t.live.vsTimetableTitle, num: true, value: b => b.delay,
+    cell: b => <><DelayPill d={b.delay} />{!b.lastStop && b.delay != null && b.delayNote && <div class="muted sub">{b.delayNote}</div>}
+      {b.lostSince && <div class="no-signal sub" title={t.live.noSignalTitle}>{t.live.noSignalSince(b.lostSince)}</div>}</> },
+  { id: 'enroute', label: t.live.enRoute, title: t.live.enRouteTitle, num: true, value: b => b.enRoute,
+    cell: b => <span title={b.enRouteTitle}><DelayPill d={b.enRoute} />{b.enRouteFrom && <div class="muted sub enroute-since">{t.live.sinceShort(b.enRouteFrom)}</div>}</span> },
+  { id: 'stop', label: t.live.colLastStop, value: b => b.lastStop, cls: 'ellip', wide: true,
     cell: b => b.lastStop || <span class="muted">{b.lastStopNote}</span> },
-  { id: 'sched', label: t.common.scheduled, value: b => b.scheduled, cell: b => b.scheduled ?? '' },
-  { id: 'act', label: t.live.colActual, value: b => b.actual, cell: b => <>{b.actual ?? ''} {b.method && <span class="muted">{b.method}</span>}</> },
-  { id: 'age', label: t.live.colAge, title: t.live.colAgeTitle, num: true, value: b => b.ageS, cell: b => age(b.ageS) },
-  { id: 'trip', label: t.common.trip, value: b => b.tripId, cell: b => shortTrip(b.tripId) },
-  { id: 'rt', label: 'GTFS-RT', title: t.live.colRtTitle,
+  { id: 'sched', label: t.common.scheduled, value: b => b.scheduled, cell: b => b.scheduled ?? '', wide: true },
+  { id: 'act', label: t.live.colActual, value: b => b.actual, wide: true, cell: b => <>{b.actual ?? ''} {b.method && <span class="muted">{b.method}</span>}</> },
+  { id: 'age', label: t.live.colAge, title: t.live.colAgeTitle, num: true, value: b => b.ageS, cell: b => age(b.ageS), wide: true },
+  { id: 'trip', label: t.common.trip, value: b => b.tripId, cell: b => shortTrip(b.tripId), wide: true },
+  { id: 'rt', label: 'GTFS-RT', title: t.live.colRtTitle, wide: true,
     value: b => (b.rt ? (b.rt.agrees == null ? 2 : b.rt.agrees ? 0 : 1) : null),
     cell: b => b.rt && (b.rt.agrees == null ? <span class="muted">{t.common.none}</span>
       : b.rt.agrees ? <span class="good">✓</span> : <span class="bad">✗ {shortTrip(b.rt.tripId)}</span>) },
 ];
 
-function BusTable() {
+const busColsDesktop = (dev: boolean): Col<BusRow>[] => [
+  byId(BUS_COLS, 'line'),
+  { ...byId(BUS_COLS, 'dir'), cls: 'main', cell: b => (
+    <>
+      {b.direction}
+      <div class="muted sub">{b.lastStop || b.lastStopNote}</div>
+      <div class="muted sub">
+        {[t.live.brigadeTip(b.brigade), b.vehicle, dev && shortTrip(b.tripId)].filter(Boolean).join(' · ')}
+        {b.ageS != null && <> · {age(b.ageS)}</>}
+        {dev && b.rt && b.rt.agrees != null && <span title={t.live.colRtTitle}> · GTFS-RT {byId(BUS_COLS, 'rt').cell!(b)}</span>}
+      </div>
+    </>
+  ) },
+  { ...byId(BUS_COLS, 'sched'), label: <>{t.common.scheduled}<br />{t.live.colActual}</>,
+    cell: b => <>{b.scheduled ?? ''}<div>{b.actual ?? ''}</div>{b.method && <div class="muted sub">{b.method}</div>}</> },
+  byId(BUS_COLS, 'delay'),
+  byId(BUS_COLS, 'enroute'),
+];
+
+const BUS_DESKTOP = { dev: busColsDesktop(true), public: busColsDesktop(false) };
+const BUS_PUBLIC = BUS_COLS.filter(c => c.id !== 'trip' && c.id !== 'rt');
+
+function BusTable({ dev }: { dev: boolean }) {
   return (
-    <DataTable cols={BUS_COLS} rows={tables.value.buses} rowKey={b => b.key} empty={t.live.noVehicles}
-               rowTitle={b => b.title} rowClass={b => (b.tentative ? 'tent' : '') + (isSelectedRow(b) ? ' sel' : '')}
+    <DataTable cols={desktop.value ? BUS_DESKTOP[dev ? 'dev' : 'public'] : dev ? BUS_COLS : BUS_PUBLIC} rows={tables.value.buses} rowKey={b => b.key} empty={t.live.noVehicles}
+               rowTitle={dev ? b => b.title : undefined} rowClass={b => (b.tentative ? 'tent' : '') + (isSelectedRow(b) ? ' sel' : '')}
                onRow={b => ctl.selectRow(b.select)}
                onHover={b => { hovered.value = b?.mapKey ?? null; }} isHovered={b => hovered.value === b.mapKey} />
   );
@@ -302,22 +385,31 @@ function BusTable() {
 
 const UNMATCHED_COLS: Col<UnmatchedRow>[] = [
   { id: 'line', label: t.common.line, value: v => v.line, cls: 'strong' },
-  { id: 'brig', label: t.common.brigadeShort, value: v => v.brigade },
+  { id: 'brig', label: t.common.brigadeShort, value: v => v.brigade, wide: true },
   { id: 'veh', label: t.common.vehicle, value: v => v.vehicle },
-  { id: 'reason', label: t.common.reason, value: v => v.reason },
+  { id: 'reason', label: t.common.reason, value: v => v.reason, cls: 'reason' },
   { id: 'age', label: t.live.colAge, num: true, value: v => v.ageS, cell: v => age(v.ageS) },
-  { id: 'rt', label: t.live.colRtTrip, value: v => v.rtTripId, cell: v => v.rtTripId !== undefined && shortTrip(v.rtTripId) },
+  { id: 'rt', label: t.live.colRtTrip, wide: true, value: v => v.rtTripId, cell: v => v.rtTripId !== undefined && shortTrip(v.rtTripId) },
 ];
 
-function UnmatchedTable() {
+const unmatchedColsDesktop = (dev: boolean): Col<UnmatchedRow>[] => [
+  byId(UNMATCHED_COLS, 'line'),
+  { ...byId(UNMATCHED_COLS, 'veh'), cell: v => <>{v.vehicle}<div class="muted sub">{t.live.brigadeTip(v.brigade)}</div></> },
+  { ...byId(UNMATCHED_COLS, 'reason'), cls: 'main', cell: v => (
+    <>{v.reason}{dev && v.rtTripId !== undefined && <div class="muted sub">{t.live.colRtTrip}: {shortTrip(v.rtTripId)}</div>}</>
+  ) },
+  byId(UNMATCHED_COLS, 'age'),
+];
+
+const UNMATCHED_DESKTOP = { dev: unmatchedColsDesktop(true), public: unmatchedColsDesktop(false) };
+const UNMATCHED_PUBLIC = UNMATCHED_COLS.filter(c => c.id !== 'rt');
+
+function UnmatchedTable({ dev }: { dev: boolean }) {
   return (
-    <DataTable cols={UNMATCHED_COLS} rows={tables.value.unmatched} rowKey={v => v.key}
+    <DataTable cols={desktop.value ? UNMATCHED_DESKTOP[dev ? 'dev' : 'public'] : dev ? UNMATCHED_COLS : UNMATCHED_PUBLIC} rows={tables.value.unmatched} rowKey={v => v.key}
                onHover={v => { hovered.value = v?.mapKey ?? null; }} isHovered={v => hovered.value === v.mapKey} />
   );
 }
-
-const minutes = (hm: string) => Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3, 5));
-const range = (f: { at: string; p10: string | null; p90: string | null }) => (f.p10 && f.p90 ? `${f.p10}–${f.p90}` : f.at);
 
 /**
  * The forecast shown for a stop: for one ahead the current one; for a passed one the forecast made about 15 minutes
@@ -328,17 +420,12 @@ function shownForecast(s: StopDetail): { f: { at: string; p10: string | null; p9
   if (s.actual && issued.length) {
     const came = minutes(s.actual);
     const f = issued.reduce((a, b) => Math.abs(came - minutes(b.issued) - 15) < Math.abs(came - minutes(a.issued) - 15) ? b : a);
-    return { f, hit: f.p10 && f.p90 ? came >= minutes(f.p10) && came <= minutes(f.p90) + 0.99 : null };
+    return { f, hit: forecastHit(f, s.actual) };
   }
   return s.forecast ? { f: s.forecast, hit: null } : null;
 }
 
-/** ✓ when the bus came within the forecast range, ✗ when it did not; nothing for a stop ahead or a forecast without a range */
-function HitCell({ s }: { s: StopDetail }) {
-  const hit = shownForecast(s)?.hit ?? null;
-  return hit === null ? null
-    : <span class={hit ? 'muted' : ''} title={hit ? t.common.forecastHitYes : t.common.forecastHitNo}>{hit ? '✓' : '✗'}</span>;
-}
+const HitCell = ({ s }: { s: StopDetail }) => <HitMark hit={shownForecast(s)?.hit ?? null} />;
 
 /** The forecast cell: the arrival range. Hovering lists every forecast kept for the stop. */
 function ForecastCell({ s }: { s: StopDetail }) {
@@ -350,44 +437,37 @@ function ForecastCell({ s }: { s: StopDetail }) {
   return shown ? <span title={history}>{range(shown.f)}</span> : <span class="muted" title={history}>–</span>;
 }
 
-/** minutes after the scheduled time, across midnight too */
-const minutesLate = (time: string, scheduled: string) => {
-  let d = minutes(time) - minutes(scheduled);
-  if (d < -720) d += 1440;
-  if (d > 720) d -= 1440;
-  return d;
-};
-/** 5, 2.5, −1 (a real minus sign) */
-const num = (n: number) => (n < 0 ? '−' : '') + (Number.isInteger(n) ? Math.abs(n) : Math.abs(n).toFixed(1));
-
-/**
- * The forecast as a delay against the timetable: a pill in the delay's colour (of the forecast time itself) that says
- * the middle of the range and half its width against the timetable, e.g. 5 ± 2 min.
- */
 function ForecastDelayCell({ s }: { s: StopDetail }) {
   const shown = shownForecast(s);
-  if (!shown) return <span class="muted">–</span>;
-  const { f } = shown;
-  const mid = minutesLate(f.at, s.scheduled);
-  // the range's middle and half its width: 5 ± 2 min is the same range as 3 to 7 min late
-  const text = f.p10 && f.p90
-    ? `${num((minutesLate(f.p10, s.scheduled) + minutesLate(f.p90, s.scheduled)) / 2)} ± ${num((minutesLate(f.p90, s.scheduled) - minutesLate(f.p10, s.scheduled)) / 2)} min`
-    : `${num(mid)} min`;
-  return <span class="pill" style={{ background: delayVar(mid), color: textOnDelay(mid) }}>{text}</span>;
+  return shown ? <ForecastPill f={shown.f} scheduled={s.scheduled} /> : <span class="muted">–</span>;
 }
 
 const STOP_COLS: Col<StopDetail>[] = [
-  { id: 'seq', label: '#', num: true, value: s => s.seq },
-  { id: 'name', label: t.live.colStop, value: s => s.name, cell: s => <>{s.name}{s.request_stop && <span class="muted">{t.live.requestStopShort}</span>}</> },
+  { id: 'seq', label: '#', num: true, value: s => s.seq, wide: true },
+  { id: 'name', label: t.live.colStop, value: s => s.name, cls: 'stop-name', cell: s => <>{s.name}{s.request_stop && <span class="muted">{t.live.requestStopShort}</span>}</> },
   { id: 'sched', label: t.common.scheduled, value: s => s.scheduled },
-  { id: 'fc', label: t.common.forecast, title: t.common.forecastRangeTitle,
+  { id: 'fc', label: t.common.forecast, title: t.common.forecastRangeTitle, wide: true,
     cell: s => <ForecastCell s={s} /> },
-  { id: 'act', label: t.live.colActual, value: s => s.actual, cell: s => s.actual ?? '' },
-  { id: 'method', label: t.live.colMethod, value: s => s.method, cls: 'muted', cell: s => s.method ?? '' },
-  { id: 'delay', label: t.common.delay, num: true, value: s => s.delay_min, cell: s => <DelayPill d={s.delay_min} empty="" /> },
-  { id: 'fcdelay', label: t.common.forecastDelay, title: t.common.forecastDelayTitle, num: true,
+  // on phones the forecast has no columns of its own: a stop ahead shows it where the measurement will be
+  { id: 'act', label: <>{t.live.colActual}<span class="narrow-only">/<wbr />{t.common.forecast.toLowerCase()}</span></>, value: s => s.actual,
+    cell: s => s.actual ?? <span class="narrow-only"><ForecastCell s={s} /></span> },
+  { id: 'method', wide: true, label: t.live.colMethod, value: s => s.method, cls: 'muted', cell: s => s.method ?? '' },
+  { id: 'delay', label: t.common.delay, num: true, value: s => s.delay_min,
+    cell: s => s.delay_min != null ? <DelayPill d={s.delay_min} /> : <span class="narrow-only"><ForecastDelayCell s={s} /></span> },
+  { id: 'fcdelay', label: t.common.forecastDelay, title: t.common.forecastDelayTitle, num: true, wide: true,
     cell: s => <ForecastDelayCell s={s} /> },
-  { id: 'fchit', label: t.common.forecastHit, title: t.common.forecastHitTitle, cell: s => <HitCell s={s} /> },
+  { id: 'fchit', label: t.common.forecastHit, title: t.common.forecastHitTitle, wide: true, cell: s => <HitCell s={s} /> },
+];
+
+const STOP_COLS_DESKTOP: Col<StopDetail>[] = [
+  { ...byId(STOP_COLS, 'seq'), wide: false },
+  { ...byId(STOP_COLS, 'name'), cls: 'main' },
+  byId(STOP_COLS, 'sched'),
+  { id: 'act', label: t.live.colActual, value: s => s.actual,
+    cell: s => <>{s.actual ?? ''}{s.method && <div class="muted sub">{s.method}</div>}</> },
+  { id: 'fc', label: t.common.forecast, title: t.common.forecastRangeTitle + '\n' + t.common.forecastDelayTitle, num: true,
+    cell: s => <><ForecastCell s={s} /><div><ForecastDelayCell s={s} /> <HitCell s={s} /></div></> },
+  byId(STOP_COLS, 'delay'),
 ];
 
 /** a stop as the delay chart draws it: the same delay and forecast as the table's columns */
@@ -414,8 +494,35 @@ function dayLink(tripId: string): string | null {
   return '/autobus?' + new URLSearchParams(date ? { vehicle, date } : { vehicle });
 }
 
+/** The delay taken apart: against the timetable = what it was at the first measured stop + what was lost on the road. */
+function DelaySplit({ stops }: { stops: StopDetail[] }) {
+  const measured = stops.filter(s => s.delay_min != null);
+  if (measured.length < 2) return null;
+  const first = measured[0], last = measured[measured.length - 1];
+  return (
+    <div class="delay-split">
+      <span title={t.live.vsTimetableTitle}><span class="muted">{t.live.vsTimetable}</span> <DelayPill d={last.delay_min} /></span>
+      <span class="muted">=</span>
+      <span><span class="muted">{first === stops[0] ? t.live.atDeparture : t.live.atStop(first.name)}</span> <DelayPill d={first.delay_min} /></span>
+      <span class="muted">+</span>
+      <span title={t.live.enRouteTitle}><span class="muted">{t.live.enRoute}</span> <DelayPill d={last.delay_min! - first.delay_min!} /></span>
+    </div>
+  );
+}
+
+/** The bus is silent now, or was earlier on this trip: what is measured has a hole there. */
+function SignalNote({ trip }: { trip: TripDetail }) {
+  if (!trip.lost_since && !trip.gaps.length) return null;
+  return (
+    <div class="signal-note">
+      {trip.gaps.map(g => <div key={g.from}><span class="no-signal">{t.live.noSignalBetween(g.from, g.to)}</span> <span class="muted">{t.live.noSignalGapHint}</span></div>)}
+      {trip.lost_since && <div><span class="no-signal">{t.live.noSignalSince(trip.lost_since)}</span> <span class="muted">{t.live.noSignalNowHint}</span></div>}
+    </div>
+  );
+}
+
 /** the selected trip's stops: timetable, forecast and what was measured */
-function TripDetailView() {
+function TripDetailView({ dev }: { dev: boolean }) {
   const d = detail.value;
   if (!d) {
     return <p class="panel-hint muted">{selection.value ? t.common.loading : t.live.detailHint}</p>;
@@ -428,13 +535,15 @@ function TripDetailView() {
       <div class="detail-head">
         <div>
           <div class="detail-title"><span class="line-badge">{trip.line}</span> → {trip.direction}</div>
-          <div class="muted detail-sub">{d.title} · {t.live.brigadeTip(trip.brigade)} · <span title={trip.trip_id}>{shortTrip(trip.trip_id)}</span>
+          <div class="muted detail-sub">{d.title} · {t.live.brigadeTip(trip.brigade)} {dev && <> · <span title={trip.trip_id}>{shortTrip(trip.trip_id)}</span></>}
             {dayLink(trip.trip_id) && <> · <a href={dayLink(trip.trip_id)!} title={t.bus.dayLinkTitle}>{t.bus.dayLink}</a></>}</div>
         </div>
         <button class="close" title={t.live.close} onClick={ctl.clearSelection}>✕</button>
       </div>
+      <SignalNote trip={trip} />
+      <DelaySplit stops={trip.stops} />
       <DelayChart points={trip.stops.map(chartPoint)} />
-      <DataTable cols={STOP_COLS} rows={trip.stops} rowKey={s => String(s.seq)}
+      <DataTable cols={desktop.value ? STOP_COLS_DESKTOP : STOP_COLS} rows={trip.stops} rowKey={s => String(s.seq)}
                  rowClass={s => (s.seq === lastMeasured ? 'cur' : s.actual ? '' : 'future')} />
     </>
   );
