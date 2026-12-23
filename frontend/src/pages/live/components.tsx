@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
 import { delayVar, textOnDelay } from '../../shared/delay';
+import { forecastHit, ForecastPill, HitMark, minutes, minutesLate, range } from '../../shared/forecast';
 import { DelayPill, Dot, LiveToggle, StatusItem } from '../../shared/components';
 import { DataTable, type Col } from '../../shared/table';
 import { shortTrip } from '../../shared/format';
@@ -190,10 +191,12 @@ export function LinePicker() {
     return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', esc); };
   }, [open]);
   if (!lines.length || !shown) return null;
+  // with every line on, a click leaves only that one; then clicks add and remove, and removing the last shows all again
   const toggle = (l: string) => {
+    if (lines.every(x => shown.has(x))) return ctl.showLines(new Set([l]));
     const next = new Set(shown);
     if (next.has(l)) next.delete(l); else next.add(l);
-    ctl.showLines(next);
+    ctl.showLines(next.size ? next : new Set(lines));
   };
   const needle = q.trim().toLowerCase();
   const visible = needle ? lines.filter(l => l.toLowerCase().startsWith(needle)) : lines;
@@ -408,9 +411,6 @@ function UnmatchedTable({ dev }: { dev: boolean }) {
   );
 }
 
-const minutes = (hm: string) => Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3, 5));
-const range = (f: { at: string; p10: string | null; p90: string | null }) => (f.p10 && f.p90 ? `${f.p10}–${f.p90}` : f.at);
-
 /**
  * The forecast shown for a stop: for one ahead the current one; for a passed one the forecast made about 15 minutes
  * before the bus came, with whether the bus came within its range (null without a range).
@@ -420,17 +420,12 @@ function shownForecast(s: StopDetail): { f: { at: string; p10: string | null; p9
   if (s.actual && issued.length) {
     const came = minutes(s.actual);
     const f = issued.reduce((a, b) => Math.abs(came - minutes(b.issued) - 15) < Math.abs(came - minutes(a.issued) - 15) ? b : a);
-    return { f, hit: f.p10 && f.p90 ? came >= minutes(f.p10) && came <= minutes(f.p90) + 0.99 : null };
+    return { f, hit: forecastHit(f, s.actual) };
   }
   return s.forecast ? { f: s.forecast, hit: null } : null;
 }
 
-/** ✓ when the bus came within the forecast range, ✗ when it did not; nothing for a stop ahead or a forecast without a range */
-function HitCell({ s }: { s: StopDetail }) {
-  const hit = shownForecast(s)?.hit ?? null;
-  return hit === null ? null
-    : <span class={hit ? 'muted' : ''} title={hit ? t.common.forecastHitYes : t.common.forecastHitNo}>{hit ? '✓' : '✗'}</span>;
-}
+const HitCell = ({ s }: { s: StopDetail }) => <HitMark hit={shownForecast(s)?.hit ?? null} />;
 
 /** The forecast cell: the arrival range. Hovering lists every forecast kept for the stop. */
 function ForecastCell({ s }: { s: StopDetail }) {
@@ -442,30 +437,9 @@ function ForecastCell({ s }: { s: StopDetail }) {
   return shown ? <span title={history}>{range(shown.f)}</span> : <span class="muted" title={history}>–</span>;
 }
 
-/** minutes after the scheduled time, across midnight too */
-const minutesLate = (time: string, scheduled: string) => {
-  let d = minutes(time) - minutes(scheduled);
-  if (d < -720) d += 1440;
-  if (d > 720) d -= 1440;
-  return d;
-};
-/** 5, 2.5, −1 (a real minus sign) */
-const num = (n: number) => (n < 0 ? '−' : '') + (Number.isInteger(n) ? Math.abs(n) : Math.abs(n).toFixed(1));
-
-/**
- * The forecast as a delay against the timetable: a pill in the delay's colour (of the forecast time itself) that says
- * the middle of the range and half its width against the timetable, e.g. 5 ± 2 min.
- */
 function ForecastDelayCell({ s }: { s: StopDetail }) {
   const shown = shownForecast(s);
-  if (!shown) return <span class="muted">–</span>;
-  const { f } = shown;
-  const mid = minutesLate(f.at, s.scheduled);
-  // the range's middle and half its width: 5 ± 2 min is the same range as 3 to 7 min late
-  const text = f.p10 && f.p90
-    ? `${num((minutesLate(f.p10, s.scheduled) + minutesLate(f.p90, s.scheduled)) / 2)} ± ${num((minutesLate(f.p90, s.scheduled) - minutesLate(f.p10, s.scheduled)) / 2)} min`
-    : `${num(mid)} min`;
-  return <span class="pill" style={{ background: delayVar(mid), color: textOnDelay(mid) }}>{text}</span>;
+  return shown ? <ForecastPill f={shown.f} scheduled={s.scheduled} /> : <span class="muted">–</span>;
 }
 
 const STOP_COLS: Col<StopDetail>[] = [
@@ -562,7 +536,7 @@ function TripDetailView({ dev }: { dev: boolean }) {
         <div>
           <div class="detail-title"><span class="line-badge">{trip.line}</span> → {trip.direction}</div>
           <div class="muted detail-sub">{d.title} · {t.live.brigadeTip(trip.brigade)} {dev && <> · <span title={trip.trip_id}>{shortTrip(trip.trip_id)}</span></>}
-            {dev && dayLink(trip.trip_id) && <> · <a href={dayLink(trip.trip_id)!} title={t.bus.dayLinkTitle}>{t.bus.dayLink}</a></>}</div>
+            {dayLink(trip.trip_id) && <> · <a href={dayLink(trip.trip_id)!} title={t.bus.dayLinkTitle}>{t.bus.dayLink}</a></>}</div>
         </div>
         <button class="close" title={t.live.close} onClick={ctl.clearSelection}>✕</button>
       </div>

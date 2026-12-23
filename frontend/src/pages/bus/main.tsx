@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { getJson, query } from '../../shared/api';
-import { DelayPill, Header, mount, Section, Stat, Stats, StatusItem, StatusStrip, TableBox } from '../../shared/components';
+import { DelayPill, Header, isDev, mount, Section, Stat, Stats, StatusItem, StatusStrip, TableBox } from '../../shared/components';
 import { fmtDelay, hm, shortTrip } from '../../shared/format';
 import { t } from '../../shared/i18n';
 import { useInterval } from '../../shared/hooks';
@@ -40,7 +40,8 @@ const TRIP_COLS: Col<TripRow>[] = [
   { id: 'end', label: t.bus.colEnd, num: true, value: r => r.end, cell: r => <DelayPill d={r.end} /> },
   { id: 'mean', label: t.bus.colMean, num: true, value: r => r.mean, cell: r => <DelayPill d={Math.round(r.mean * 10) / 10} /> },
   { id: 'max', label: t.bus.colMax, num: true, value: r => r.max, cell: r => <DelayPill d={r.max} /> },
-  { id: 'trip', label: t.common.trip, value: r => r.trip.trip_id, cls: 'muted', cell: r => <span title={r.trip.trip_id}>{shortTrip(r.trip.trip_id)}</span> },
+  ...(isDev ? [{ id: 'trip', label: t.common.trip, value: (r: TripRow) => r.trip.trip_id, cls: 'muted',
+    cell: (r: TripRow) => <span title={r.trip.trip_id}>{shortTrip(r.trip.trip_id)}</span> }] : []),
 ];
 
 function App() {

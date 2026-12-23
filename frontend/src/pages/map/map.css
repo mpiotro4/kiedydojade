@@ -1,10 +1,7 @@
 /* the frame comes from live.css; only the header's own parts are here */
-.public-page .public-lang { margin-left: auto; }
 
-/* phones: the title and language, then the line picker */
+/* phones: the title and the line picker, then the links to the other public pages */
 @media (max-width: 640px) {
-  .public-page .page-header { padding-right: var(--s3); }
   .public-page .page-header h1 { white-space: nowrap; }
   .public-page .page-header .linepick { margin-right: 0; }
-  .public-page .lang-switch { padding-left: 0; border-left: 0; }
 }
