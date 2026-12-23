@@ -278,7 +278,7 @@ export const en: Texts = {
   },
 
   heatmap: {
-    title: 'Hot segments',
+    title: 'Heatmap',
     days: 'Days',
     dayNames: { weekday: 'Mon–Fri', saturday: 'Saturdays', sunday: 'Sundays and holidays', all: 'all' } as Record<string, string>,
     hours: 'Hours',
@@ -426,7 +426,7 @@ export const en: Texts = {
   },
 
   bus: {
-    title: 'A bus\'s delay through the day',
+    title: 'Brigade day',
     chooseLine: 'Choose a line',
     bus: 'Bus',
     runLabel: (brigade: string, from: string, to: string, vehicle: string) => `brigade ${brigade} · ${from}–${to} · vehicle ${vehicle}`,

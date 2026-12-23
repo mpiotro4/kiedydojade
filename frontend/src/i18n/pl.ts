@@ -289,7 +289,7 @@ export const pl = {
   },
 
   heatmap: {
-    title: 'Gorące odcinki',
+    title: 'Mapa cieplna',
     days: 'Dni',
     dayNames: { weekday: 'pn–pt', saturday: 'soboty', sunday: 'niedziele i święta', all: 'wszystkie' } as Record<string, string>,
     hours: 'Godziny',
@@ -443,7 +443,7 @@ export const pl = {
   },
 
   bus: {
-    title: 'Opóźnienie autobusu w ciągu dnia',
+    title: 'Dzień brygady',
     chooseLine: 'Wybierz linię',
     bus: 'Autobus',
     runLabel: (brygada: string, from: string, to: string, vehicle: string) => `brygada ${brygada} · ${from}–${to} · pojazd ${vehicle}`,
