@@ -34,6 +34,40 @@ at once, per client, a separate database pool with a statement timeout). On the 
 
 `deploy/check-access.sh https://<domain> <user> <password>` checks what is public and what is not; CI runs it on every PR.
 
+## Archive (Google Drive)
+
+`deploy/archive.sh`, run by cron every night, sends each finished day (up to the day before yesterday) to Google Drive
+as gzipped CSV, then deletes days older than `ARCHIVE_KEEP_DAYS` (default 60) from the database. A day is deleted only
+when its files on the Drive match their checksums, and in one transaction, only if the database holds exactly as many
+rows as were sent. If the upload fails, nothing is deleted and the next run tries again.
+
+Archived: `positions`, `stop_passages`, `forecasts`, `timetable_trips`, `timetable_stop_times`, `parking_readings`,
+plus copies of the day's `timetable_shapes` and of `parking_lots`. `segment_crossings` (heatmap) is deleted with its
+day without a copy: it is computed from the tables above. The pages show only the days still in the database.
+
+One-time setup on the server:
+
+1. `apt install rclone` (or see https://rclone.org/install/ for a newer one).
+2. Make your own Google API client ID, as in https://rclone.org/drive/#making-your-own-client-id (rclone's shared
+   one is being retired). Set the OAuth app to "In production": in "Testing" the access expires after 7 days.
+3. `rclone config` -> new remote named `gdrive`, type `drive`, your client ID and secret, scope `drive.file`
+   (rclone sees only the files it made). The server has no browser: answer "no" to the auto config question and run
+   the `rclone authorize ...` command it prints on your own computer.
+4. In `~/kiedydojade/.env`: `ARCHIVE_REMOTE=gdrive:kiedydojade`
+5. Run it once by hand: `~/kiedydojade/deploy/archive.sh`, and look at the folder on the Drive.
+6. Cron, every night after the 3:30 GTFS refresh:
+   `echo '30 4 * * * root /root/kiedydojade/deploy/archive.sh >> /var/log/kiedy-archive.log 2>&1' > /etc/cron.d/kiedy-archive`
+
+A run that fails exits non-zero and says why in `/var/log/kiedy-archive.log`. To be told when runs stop succeeding,
+put the address of a heartbeat check (e.g. healthchecks.io, daily) in `ARCHIVE_PING_URL`.
+
+Deleting rows does not shrink the database files; Postgres reuses the space, so the size stops growing after about
+`ARCHIVE_KEEP_DAYS` days. The Drive keeps growing: check its free space now and then.
+
+To read the data for training, download the folders (`rclone copy gdrive:kiedydojade ./dane`) and open the
+`.csv.gz` files directly (pandas reads them; times are UTC, a day is the Warsaw calendar day). To load a day back into
+a database: `deploy/restore.sh ./dane/2026-12/2026-12-21`.
+
 ## Monitoring
 
 `https://<domain>/health` answers 200 `ok` while new bus readings arrive and 503 once there was none for 10 minutes

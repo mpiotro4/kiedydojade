@@ -191,12 +191,16 @@ Pojazdy bez dopasowania są pokazywane osobno z powodem (nieznana brygada, brak 
 
 ## Baza
 
-Migracje w [db/migration](db/migration) (Flyway), trzy grupy tabel:
+Migracje w [db/migration](db/migration) (Flyway).
+
+**Archiwum** ([deploy/archive.sh](deploy/archive.sh), cron na serwerze): co noc każdy zakończony dzień idzie jako CSV.gz na Google Drive, a dni starsze niż `ARCHIVE_KEEP_DAYS` (domyślnie 60) są kasowane z bazy dopiero po sprawdzeniu, że pliki dotarły. Konfiguracja i odtwarzanie: [deploy/README.md](deploy/README.md), „Archive”.
+
+Trzy grupy tabel:
 
 **`positions`** ([V1](db/migration/V1__positions.sql)): każdy unikalny odczyt (pojazd, czas GPS) z punktem
 `geometry(Point, 4326)`, wynikiem filtrów, naszym dopasowaniem (`our_trip_id`, `match_status`, `match_reason`),
 wersją logiki dopasowania (`matcher_version`, patrz `Processor.MATCHER_VERSION`) i `trip_id` z GTFS-RT dla tego
-samego pojazdu. Surowiec; plan zakłada retencję ok. 30 dni.
+samego pojazdu. Surowiec; po `ARCHIVE_KEEP_DAYS` (60) dniach trafia już tylko do archiwum na Google Drive (niżej).
 
 **`timetable_trips` + `timetable_stop_times`** ([V2](db/migration/V2__timetable_and_passages.sql), [V3](db/migration/V3__service_id_and_match_status.sql)): rozkład
 każdego dnia (kursy, przystanki, godziny, położenie na trasie). GTFS jest co noc nadpisywany, więc historię
@@ -208,7 +212,7 @@ nocne odświeżenie); ten sam dzień jest wtedy podmieniany na najnowszą wersj�
 **`stop_passages`** (V2): po jednym wierszu na każdy przystanek, który autobus minął: kurs, przystanek, godzina
 z rozkładu, godzina rzeczywista, opóźnienie w minutach, sposób ustalenia czasu (`dwell` / `interpolated` /
 `arrival`) i pewność dopasowania kursu w chwili pomiaru (`match_status`: `confirmed` / `tentative`), żeby
-prognoza mogła pominąć niepewne pomiary. Dane docelowe do prognoz, trzymane bezterminowo. Zapis razem z pozycjami w jednej transakcji.
+prognoza mogła pominąć niepewne pomiary. Dane docelowe do prognoz, przechowywane bezterminowo (w bazie 60 dni, starsze w archiwum). Zapis razem z pozycjami w jednej transakcji.
 Przystanek kursu jest mierzony raz (pierwszy pomiar zostaje). Przystanki minięte, zanim zaczęliśmy śledzić
 pojazd (np. po restarcie aplikacji), nie mają wiersza, bo nie zmyślamy czasów.
 
