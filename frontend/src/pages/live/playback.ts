@@ -20,11 +20,11 @@ export const simTime = () => simT;
 /** the table is redrawn at the next animation frame (after a change of lines) */
 export function redrawTable() { shownFrame = null; }
 
-/** time: a Warsaw local string or an ISO instant */
-async function fetchFrames(time: string, token: number) {
+/** time: a Warsaw local string or an ISO instant; quiet: a next chunk, fetched while the playback runs */
+async function fetchFrames(time: string, token: number, quiet = false) {
   fetching = true;
   try {
-    const j = await getJson<Frames>('/api/frames?' + query({ time, step: STEP, count: CHUNK, source: source.value }));
+    const j = await getJson<Frames>('/api/frames?' + query({ time, step: STEP, count: CHUNK, source: source.value }), quiet);
     if (token !== run) return;                           // stopped while loading
     frames.push(...j.frames);
     if (frames.length) bufferEnd = frames[frames.length - 1].t;
@@ -62,7 +62,7 @@ function tick(ts: number) {
   lastTs = ts;
   simT += dt * speed.value;
   const ahead = Math.max(600, speed.value * 10);        // keep this much simulated time loaded in front
-  if (!fetching && Date.now() >= retryAt && bufferEnd - simT < ahead) fetchFrames(new Date((bufferEnd + STEP) * 1000).toISOString(), run);
+  if (!fetching && Date.now() >= retryAt && bufferEnd - simT < ahead) fetchFrames(new Date((bufferEnd + STEP) * 1000).toISOString(), run, true);
   if (simT > bufferEnd) simT = bufferEnd;                // waiting for the next chunk
   let i = frames.findIndex((f, k) => k + 1 < frames.length && simT >= f.t && simT < frames[k + 1].t);
   if (i < 0) i = frames.length - 2;

@@ -79,6 +79,14 @@ class HeavyRequestLimitTest {
     }
 
     @Test
+    void aBussDayIsCountedButNotItsCurrentState() throws Exception {
+        assertThat(nested(limit(1, 5), request("/api/frames", "1.2.3.4"), request("/api/vehicle/1001/day", "5.6.7.8")))
+                .containsExactly(200, 503);
+        assertThat(nested(limit(1, 5), request("/api/frames", "1.2.3.4"), request("/api/vehicle/1001", "5.6.7.8")))
+                .containsExactly(200, 200);
+    }
+
+    @Test
     void theLimitIsGivenBackWhenARequestEnds() throws Exception {
         var limit = limit(1, 1);
         for (int i = 0; i < 3; i++) {

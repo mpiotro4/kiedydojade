@@ -1,4 +1,4 @@
-import { LangSwitch, Logo, mount, StatusStrip } from '../../shared/components';
+import { LangSwitch, Logo, mount, PublicLinks, StatusStrip } from '../../shared/components';
 import { LinePicker, MapView, SidePanel, Status } from '../live/components';
 import '../live/live.css';
 import './map.css';
@@ -16,12 +16,12 @@ function App() {
         <Logo href="/" />
         <h1>{NAME}</h1>
         <LinePicker />
-        <span class="public-lang"><LangSwitch /></span>
+        <nav class="page-nav"><PublicLinks page="map" /><LangSwitch /></nav>
       </header>
       <StatusStrip><Status /></StatusStrip>
       <div class="live-body">
         <MapView tripUrl="/api/trip" />
-        <SidePanel dayLinks={false} />   {/* the day chart (/autobus) asks for the password */}
+        <SidePanel dev={false} />
       </div>
     </div>
   );

@@ -94,7 +94,7 @@ export interface ScheduleOptions {
 }
 
 export interface ScheduleRow {
-  trip_id: string; brigade: string; headsign: string; variant: string; scheduled: string; day_offset: number;
+  trip_id: string; vehicle: string | null; brigade: string; headsign: string; variant: string; scheduled: string; day_offset: number;
   scheduled_at: number; actual: string | null; delay_min: number | null; method: string | null; forecast: Forecast | null;
 }
 

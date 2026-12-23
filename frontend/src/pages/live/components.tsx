@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
 import { delayVar, textOnDelay } from '../../shared/delay';
+import { forecastHit, ForecastPill, HitMark, minutes, minutesLate, range } from '../../shared/forecast';
 import { DelayPill, Dot, LiveToggle, StatusItem } from '../../shared/components';
 import { DataTable, type Col } from '../../shared/table';
 import { shortTrip } from '../../shared/format';
@@ -190,10 +191,12 @@ export function LinePicker() {
     return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', esc); };
   }, [open]);
   if (!lines.length || !shown) return null;
+  // with every line on, a click leaves only that one; then clicks add and remove, and removing the last shows all again
   const toggle = (l: string) => {
+    if (lines.every(x => shown.has(x))) return ctl.showLines(new Set([l]));
     const next = new Set(shown);
     if (next.has(l)) next.delete(l); else next.add(l);
-    ctl.showLines(next);
+    ctl.showLines(next.size ? next : new Set(lines));
   };
   const needle = q.trim().toLowerCase();
   const visible = needle ? lines.filter(l => l.toLowerCase().startsWith(needle)) : lines;
@@ -266,7 +269,8 @@ function SheetHandle() {
 }
 
 /** The tables beside the map, in tabs; its left edge can be dragged to make it wider. On narrow screens a sheet over the map. */
-export function SidePanel({ dayLinks = true }: { dayLinks?: boolean }) {
+/** dev: with what only the developer's view shows: trip numbers, the GTFS-RT comparison and the day chart's link */
+export function SidePanel({ dev = true }: { dev?: boolean }) {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     const w = Number(localStorage.getItem(PANEL_KEY));
@@ -302,7 +306,7 @@ export function SidePanel({ dayLinks = true }: { dayLinks?: boolean }) {
         ))}
       </nav>
       <div class="panel-body" key={tab}>
-        {tab === 'buses' ? <BusTable /> : tab === 'unmatched' ? <UnmatchedTable /> : <TripDetailView dayLinks={dayLinks} />}
+        {tab === 'buses' ? <BusTable dev={dev} /> : tab === 'unmatched' ? <UnmatchedTable dev={dev} /> : <TripDetailView dev={dev} />}
       </div>
     </aside>
   );
@@ -348,16 +352,16 @@ const BUS_COLS: Col<BusRow>[] = [
       : b.rt.agrees ? <span class="good">✓</span> : <span class="bad">✗ {shortTrip(b.rt.tripId)}</span>) },
 ];
 
-const BUS_COLS_DESKTOP: Col<BusRow>[] = [
+const busColsDesktop = (dev: boolean): Col<BusRow>[] => [
   byId(BUS_COLS, 'line'),
   { ...byId(BUS_COLS, 'dir'), cls: 'main', cell: b => (
     <>
       {b.direction}
       <div class="muted sub">{b.lastStop || b.lastStopNote}</div>
       <div class="muted sub">
-        {[t.live.brigadeTip(b.brigade), b.vehicle, shortTrip(b.tripId)].filter(Boolean).join(' · ')}
+        {[t.live.brigadeTip(b.brigade), b.vehicle, dev && shortTrip(b.tripId)].filter(Boolean).join(' · ')}
         {b.ageS != null && <> · {age(b.ageS)}</>}
-        {b.rt && b.rt.agrees != null && <span title={t.live.colRtTitle}> · GTFS-RT {byId(BUS_COLS, 'rt').cell!(b)}</span>}
+        {dev && b.rt && b.rt.agrees != null && <span title={t.live.colRtTitle}> · GTFS-RT {byId(BUS_COLS, 'rt').cell!(b)}</span>}
       </div>
     </>
   ) },
@@ -367,10 +371,13 @@ const BUS_COLS_DESKTOP: Col<BusRow>[] = [
   byId(BUS_COLS, 'enroute'),
 ];
 
-function BusTable() {
+const BUS_DESKTOP = { dev: busColsDesktop(true), public: busColsDesktop(false) };
+const BUS_PUBLIC = BUS_COLS.filter(c => c.id !== 'trip' && c.id !== 'rt');
+
+function BusTable({ dev }: { dev: boolean }) {
   return (
-    <DataTable cols={desktop.value ? BUS_COLS_DESKTOP : BUS_COLS} rows={tables.value.buses} rowKey={b => b.key} empty={t.live.noVehicles}
-               rowTitle={b => b.title} rowClass={b => (b.tentative ? 'tent' : '') + (isSelectedRow(b) ? ' sel' : '')}
+    <DataTable cols={desktop.value ? BUS_DESKTOP[dev ? 'dev' : 'public'] : dev ? BUS_COLS : BUS_PUBLIC} rows={tables.value.buses} rowKey={b => b.key} empty={t.live.noVehicles}
+               rowTitle={dev ? b => b.title : undefined} rowClass={b => (b.tentative ? 'tent' : '') + (isSelectedRow(b) ? ' sel' : '')}
                onRow={b => ctl.selectRow(b.select)}
                onHover={b => { hovered.value = b?.mapKey ?? null; }} isHovered={b => hovered.value === b.mapKey} />
   );
@@ -385,24 +392,24 @@ const UNMATCHED_COLS: Col<UnmatchedRow>[] = [
   { id: 'rt', label: t.live.colRtTrip, wide: true, value: v => v.rtTripId, cell: v => v.rtTripId !== undefined && shortTrip(v.rtTripId) },
 ];
 
-const UNMATCHED_COLS_DESKTOP: Col<UnmatchedRow>[] = [
+const unmatchedColsDesktop = (dev: boolean): Col<UnmatchedRow>[] => [
   byId(UNMATCHED_COLS, 'line'),
   { ...byId(UNMATCHED_COLS, 'veh'), cell: v => <>{v.vehicle}<div class="muted sub">{t.live.brigadeTip(v.brigade)}</div></> },
   { ...byId(UNMATCHED_COLS, 'reason'), cls: 'main', cell: v => (
-    <>{v.reason}{v.rtTripId !== undefined && <div class="muted sub">{t.live.colRtTrip}: {shortTrip(v.rtTripId)}</div>}</>
+    <>{v.reason}{dev && v.rtTripId !== undefined && <div class="muted sub">{t.live.colRtTrip}: {shortTrip(v.rtTripId)}</div>}</>
   ) },
   byId(UNMATCHED_COLS, 'age'),
 ];
 
-function UnmatchedTable() {
+const UNMATCHED_DESKTOP = { dev: unmatchedColsDesktop(true), public: unmatchedColsDesktop(false) };
+const UNMATCHED_PUBLIC = UNMATCHED_COLS.filter(c => c.id !== 'rt');
+
+function UnmatchedTable({ dev }: { dev: boolean }) {
   return (
-    <DataTable cols={desktop.value ? UNMATCHED_COLS_DESKTOP : UNMATCHED_COLS} rows={tables.value.unmatched} rowKey={v => v.key}
+    <DataTable cols={desktop.value ? UNMATCHED_DESKTOP[dev ? 'dev' : 'public'] : dev ? UNMATCHED_COLS : UNMATCHED_PUBLIC} rows={tables.value.unmatched} rowKey={v => v.key}
                onHover={v => { hovered.value = v?.mapKey ?? null; }} isHovered={v => hovered.value === v.mapKey} />
   );
 }
-
-const minutes = (hm: string) => Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3, 5));
-const range = (f: { at: string; p10: string | null; p90: string | null }) => (f.p10 && f.p90 ? `${f.p10}–${f.p90}` : f.at);
 
 /**
  * The forecast shown for a stop: for one ahead the current one; for a passed one the forecast made about 15 minutes
@@ -413,17 +420,12 @@ function shownForecast(s: StopDetail): { f: { at: string; p10: string | null; p9
   if (s.actual && issued.length) {
     const came = minutes(s.actual);
     const f = issued.reduce((a, b) => Math.abs(came - minutes(b.issued) - 15) < Math.abs(came - minutes(a.issued) - 15) ? b : a);
-    return { f, hit: f.p10 && f.p90 ? came >= minutes(f.p10) && came <= minutes(f.p90) + 0.99 : null };
+    return { f, hit: forecastHit(f, s.actual) };
   }
   return s.forecast ? { f: s.forecast, hit: null } : null;
 }
 
-/** ✓ when the bus came within the forecast range, ✗ when it did not; nothing for a stop ahead or a forecast without a range */
-function HitCell({ s }: { s: StopDetail }) {
-  const hit = shownForecast(s)?.hit ?? null;
-  return hit === null ? null
-    : <span class={hit ? 'muted' : ''} title={hit ? t.common.forecastHitYes : t.common.forecastHitNo}>{hit ? '✓' : '✗'}</span>;
-}
+const HitCell = ({ s }: { s: StopDetail }) => <HitMark hit={shownForecast(s)?.hit ?? null} />;
 
 /** The forecast cell: the arrival range. Hovering lists every forecast kept for the stop. */
 function ForecastCell({ s }: { s: StopDetail }) {
@@ -435,30 +437,9 @@ function ForecastCell({ s }: { s: StopDetail }) {
   return shown ? <span title={history}>{range(shown.f)}</span> : <span class="muted" title={history}>–</span>;
 }
 
-/** minutes after the scheduled time, across midnight too */
-const minutesLate = (time: string, scheduled: string) => {
-  let d = minutes(time) - minutes(scheduled);
-  if (d < -720) d += 1440;
-  if (d > 720) d -= 1440;
-  return d;
-};
-/** 5, 2.5, −1 (a real minus sign) */
-const num = (n: number) => (n < 0 ? '−' : '') + (Number.isInteger(n) ? Math.abs(n) : Math.abs(n).toFixed(1));
-
-/**
- * The forecast as a delay against the timetable: a pill in the delay's colour (of the forecast time itself) that says
- * the middle of the range and half its width against the timetable, e.g. 5 ± 2 min.
- */
 function ForecastDelayCell({ s }: { s: StopDetail }) {
   const shown = shownForecast(s);
-  if (!shown) return <span class="muted">–</span>;
-  const { f } = shown;
-  const mid = minutesLate(f.at, s.scheduled);
-  // the range's middle and half its width: 5 ± 2 min is the same range as 3 to 7 min late
-  const text = f.p10 && f.p90
-    ? `${num((minutesLate(f.p10, s.scheduled) + minutesLate(f.p90, s.scheduled)) / 2)} ± ${num((minutesLate(f.p90, s.scheduled) - minutesLate(f.p10, s.scheduled)) / 2)} min`
-    : `${num(mid)} min`;
-  return <span class="pill" style={{ background: delayVar(mid), color: textOnDelay(mid) }}>{text}</span>;
+  return shown ? <ForecastPill f={shown.f} scheduled={s.scheduled} /> : <span class="muted">–</span>;
 }
 
 const STOP_COLS: Col<StopDetail>[] = [
@@ -541,7 +522,7 @@ function SignalNote({ trip }: { trip: TripDetail }) {
 }
 
 /** the selected trip's stops: timetable, forecast and what was measured */
-function TripDetailView({ dayLinks }: { dayLinks: boolean }) {
+function TripDetailView({ dev }: { dev: boolean }) {
   const d = detail.value;
   if (!d) {
     return <p class="panel-hint muted">{selection.value ? t.common.loading : t.live.detailHint}</p>;
@@ -554,8 +535,8 @@ function TripDetailView({ dayLinks }: { dayLinks: boolean }) {
       <div class="detail-head">
         <div>
           <div class="detail-title"><span class="line-badge">{trip.line}</span> → {trip.direction}</div>
-          <div class="muted detail-sub">{d.title} · {t.live.brigadeTip(trip.brigade)} · <span title={trip.trip_id}>{shortTrip(trip.trip_id)}</span>
-            {dayLinks && dayLink(trip.trip_id) && <> · <a href={dayLink(trip.trip_id)!} title={t.bus.dayLinkTitle}>{t.bus.dayLink}</a></>}</div>
+          <div class="muted detail-sub">{d.title} · {t.live.brigadeTip(trip.brigade)} {dev && <> · <span title={trip.trip_id}>{shortTrip(trip.trip_id)}</span></>}
+            {dayLink(trip.trip_id) && <> · <a href={dayLink(trip.trip_id)!} title={t.bus.dayLinkTitle}>{t.bus.dayLink}</a></>}</div>
         </div>
         <button class="close" title={t.live.close} onClick={ctl.clearSelection}>✕</button>
       </div>

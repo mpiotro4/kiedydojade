@@ -57,11 +57,11 @@ class ScheduleControllerTest {
                 public List<ScheduleView.Arrival> arrivals(String line, String dir, String stop, LocalDate day) {
                     return List.of(
                             new ScheduleView.Arrival("a:b:c:t1", "004", "Olesin", "0", 2, T0900, T0900.plusSeconds(150), 2.5,
-                                    "dwell"),
+                                    "dwell", "1001", null),
                             new ScheduleView.Arrival("a:b:c:t2", "005", "Olesin", "0", 2, T0900.plusSeconds(3600), null, null,
-                                    null),
+                                    null, null, null),
                             new ScheduleView.Arrival("a:b:c:t3", "006", "Olesin", "0", 2, T0900.plusSeconds(3600 * 20), null,
-                                    null, null));
+                                    null, null, null, null));
                 }
             };
         }
@@ -138,6 +138,15 @@ class ScheduleControllerTest {
                 .andExpect(jsonPath("$.rows[2].forecast").doesNotExist())           // too far ahead
                 .andExpect(jsonPath("$.summary.trips").value(3)).andExpect(jsonPath("$.summary.measured").value(1))
                 .andExpect(jsonPath("$.summary.mean_delay_min").value(2.5));
+    }
+
+    @Test
+    void forecastsForAnotherDayOnlyOnTheDevAddress() throws Exception {
+        String query = "?direction=0&stop=s2&at=2026-12-04T09:30";
+        mvc.perform(get("/api/schedule" + query)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.rows[1].forecast").doesNotExist());
+        mvc.perform(get("/api/dev/schedule" + query)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.rows.length()").value(3));
     }
 
     @Test

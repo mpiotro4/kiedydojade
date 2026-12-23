@@ -25,7 +25,6 @@ export const pl = {
     delay: 'Opóźnienie',
     scheduled: 'Rozkład',
     forecast: 'Prognoza',
-    forecastTitle: 'przewidywana godzina: autobus zachowuje bieżące opóźnienie',
     forecastDelay: 'Opóźn. (prognoza)',
     forecastHit: 'Trafiona',
     forecastHitTitle: 'czy autobus przyjechał w przedziale prognozy (tej sprzed ok. 15 min przed przyjazdem). Tylko dla minionych przystanków: ✓ trafiona, ✗ nie trafiona',
@@ -40,10 +39,10 @@ export const pl = {
 
   header: {
     titles: {
-      planner: 'planer podróży', live: 'mapa na żywo (dev)', schedule: 'rozkład jazdy', parking: 'parkingi', heatmap: 'gorące odcinki (dev)', diagnostics: 'diagnostyka', agreement: 'zgodność z GTFS-RT', bus: 'autobus przez cały dzień (dev)',
+      map: 'mapa', planner: 'planer podróży', live: 'mapa na żywo (dev)', schedule: 'rozkład jazdy', parking: 'parkingi', heatmap: 'mapa cieplna', diagnostics: 'diagnostyka', agreement: 'zgodność z GTFS-RT', bus: 'dzień brygady',
     },
     nav: {
-      planner: 'planer podróży', live: 'mapa na żywo', schedule: 'rozkład jazdy', parking: 'parkingi', heatmap: 'heatmapa', diagnostics: 'diagnostyka', agreement: 'zgodność z GTFS-RT', bus: 'autobus',
+      map: 'mapa', planner: 'planer podróży', live: 'mapa na żywo', schedule: 'rozkład jazdy', parking: 'parkingi', heatmap: 'mapa cieplna', diagnostics: 'diagnostyka', agreement: 'zgodność z GTFS-RT', bus: 'dzień brygady',
     },
     devTitle: 'strony o samym kolektorze danych',
     language: 'język',
@@ -238,8 +237,9 @@ export const pl = {
     legendNote: '▶ najbliższy kurs · szare wiersze: już po wybranej chwili',
     helpTitle: 'Jak czytać.',
     help: '„Rozkład” to godzina odjazdu z wybranego przystanku według rozkładu (na ostatnim przystanku: przyjazdu). '
-      + '„Rzeczywiście” to godzina, o której autobus faktycznie odjechał, ustalona z jego pozycji GPS; puste oznacza, że nic nie zmierzono '
-      + '(kurs jeszcze się nie odbył albo kolektor go nie zarejestrował). „Prognoza” to przewidywana godzina: na razie autobus zachowuje opóźnienie zmierzone na ostatnim przystanku (gdy kurs już jedzie). '
+      + '„Rzecz.” to godzina, o której autobus faktycznie odjechał, ustalona z jego pozycji GPS; puste oznacza, że nic nie zmierzono '
+      + '(kurs jeszcze się nie odbył albo kolektor go nie zarejestrował). „Prognoza” to przedział, w którym autobus mieści się w ok. 80% przypadków, '
+      + 'a pod nim opóźnienie, jakie z niego wynika. Przy minionym kursie to prognoza sprzed ok. 15 min przed przyjazdem: ✓ trafiona, ✗ nie. '
       + 'Godziny po północy mają przy sobie „+1 dzień”. Rozkład pochodzi z zapisanych kopii dnia: dla dat spoza zapisanego okresu nie ma danych.',
     choose: 'Wybierz linię, kierunek i przystanek',
     nearest: '▶ najbliższy kurs',
@@ -250,7 +250,6 @@ export const pl = {
     noSchedule: 'Brak rozkładu zapisanego dla tej daty.',
     noTrips: 'Brak kursów na tym przystanku w wybranym dniu.',
     nextDay: '+1 dzień',
-    actual: 'Rzeczywiście',
     noData: 'brak danych',
   },
 

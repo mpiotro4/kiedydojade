@@ -16,10 +16,11 @@ public final class ScheduleJson {
 
     /**
      * One trip at the stop. {@code scheduled}: HH:mm, {@code dayOffset} 1 when the time is after midnight of the
-     * service day. {@code actual}: HH:mm:ss, null where nothing was measured. {@code forecast}: null until a model
-     * exists.
+     * service day. {@code actual}: HH:mm:ss, null where nothing was measured; {@code vehicle} likewise.
+     * {@code forecast}: for a bus still expected the current one, for a measured pass the one kept from about 15
+     * minutes before it came; null where there is none.
      */
-    public record Row(String tripId, String brigade, String headsign, String variant, String scheduled, int dayOffset,
+    public record Row(String tripId, String vehicle, String brigade, String headsign, String variant, String scheduled, int dayOffset,
                       long scheduledAt, String actual, Double delayMin, String method,
                       WebJson.ForecastJson forecast) {}
 

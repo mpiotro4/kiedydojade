@@ -113,9 +113,9 @@
   .panel-body table.data th, .panel-body table.data td { padding: 5px 4px; vertical-align: top; }
   .panel-body table.data th { white-space: normal; }
   .panel-body table.data th:first-child, .panel-body table.data td:first-child { padding-left: var(--s2); }
-  .panel-body table.data th:last-child, .panel-body table.data td:last-child { padding-right: var(--s2); }
+  .panel-body table.data th:last-child, .panel-body table.data td:last-child { padding-right: var(--s4); }   /* room for a scrollbar that lies over the content */
   .panel-body table.data th:not(.sorted) .sort-mark { display: none; }   /* the headers still sort on a click */
-  .panel-body table.data .main { white-space: normal; overflow-wrap: anywhere; width: 100%; min-width: 7rem; }
+  .panel-body table.data .main { white-space: normal; overflow-wrap: anywhere; width: 40%; min-width: 7rem; }
   .panel-body .enroute-since { max-width: 5.5rem; }
   .panel-body { container-type: inline-size; }
 }
