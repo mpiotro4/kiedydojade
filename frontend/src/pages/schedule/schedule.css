@@ -23,6 +23,7 @@
 
 .sched-main .table-box.tall { max-height: calc(100vh - 140px); }
 .board th, .board td { padding: 5px 10px; }
+.board .sub { font-size: var(--fs-xs); }
 table.data tr.hour th { position: static; background: var(--hover); font-size: 13px; color: var(--fg); padding: 3px 10px; box-shadow: none;
                         border-bottom: 1px solid var(--line); }
 td.t { font-size: 16px; font-weight: 600; }
@@ -52,5 +53,4 @@ tr.next td.t::before { content: '▶ '; color: var(--link); font-size: 12px; }
 }
 @media (max-width: 640px) {
   .sched-main .table-box table.data th, .sched-main .table-box table.data td { padding: 7px 8px; }
-  .board .fc-range { display: block; font-size: var(--fs-xs); }
 }

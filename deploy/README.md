@@ -21,9 +21,10 @@ One-time setup:
 
 ## Password
 
-Public: only the live map (`/`) and what it asks for (`/api/live`, `/api/map`, `/api/routes`, `/api/vehicle/{id}`,
-`/api/at`, `/api/frames`, `/api/trip` (the time selector),
-`/static/`). Everything else, including the app under `/app` and its other pages and endpoints, sits behind basic
+Public: the live map (`/`), the timetable (`/rozklad`), the heatmap (`/heatmapa`), a bus's whole day (`/autobus`),
+and what they ask for (`/api/live`, `/api/map`, `/api/routes`, `/api/vehicle/{id}`, `/api/vehicle/{id}/day`,
+`/api/vehicles`, `/api/at`, `/api/frames`, `/api/trip`, `/api/schedule`, `/api/schedule/options`, `/api/segments`,
+`/api/segments/heat`, `/static/`). Everything else, including the app under `/app` and its other pages and endpoints, sits behind basic
 auth in Caddy. The expensive endpoints are also limited in the app (`kiedy.web` in `application.yml`: requests served
 at once, per client, a separate database pool with a statement timeout). On the server:
 

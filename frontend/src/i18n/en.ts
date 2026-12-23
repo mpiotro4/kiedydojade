@@ -20,7 +20,6 @@ export const en: Texts = {
     delay: 'Delay',
     scheduled: 'Scheduled',
     forecast: 'Forecast',
-    forecastTitle: 'predicted time: the bus keeps its current delay',
     forecastDelay: 'Delay (forecast)',
     forecastHit: 'Hit',
     forecastHitTitle: 'whether the bus came within the forecast range (the one made about 15 min before it came). Passed stops only: ✓ hit, ✗ miss',
@@ -35,10 +34,10 @@ export const en: Texts = {
 
   header: {
     titles: {
-      planner: 'trip planner', live: 'live map (dev)', schedule: 'timetable', parking: 'car parks', heatmap: 'hot segments (dev)', diagnostics: 'diagnostics', agreement: 'agreement with GTFS-RT', bus: 'one bus all day (dev)',
+      map: 'map', planner: 'trip planner', live: 'live map (dev)', schedule: 'timetable', parking: 'car parks', heatmap: 'heatmap', diagnostics: 'diagnostics', agreement: 'agreement with GTFS-RT', bus: 'brigade day',
     },
     nav: {
-      planner: 'trip planner', live: 'live map', schedule: 'timetable', parking: 'car parks', heatmap: 'heatmap', diagnostics: 'diagnostics', agreement: 'agreement with GTFS-RT', bus: 'bus',
+      map: 'map', planner: 'trip planner', live: 'live map', schedule: 'timetable', parking: 'car parks', heatmap: 'heatmap', diagnostics: 'diagnostics', agreement: 'agreement with GTFS-RT', bus: 'brigade day',
     },
     devTitle: 'pages about the data collector itself',
     language: 'language',
@@ -228,7 +227,8 @@ export const en: Texts = {
     helpTitle: 'How to read it.',
     help: '“Scheduled” is the departure time from the chosen stop according to the timetable (at the last stop: the arrival). '
       + '“Actual” is the time the bus really left, worked out from its GPS positions; empty means nothing was measured '
-      + '(the trip has not run yet or the collector did not record it). “Forecast” is the predicted time: for now the bus keeps the delay measured at its last stop (once the trip is under way). '
+      + '(the trip has not run yet or the collector did not record it). “Forecast” is the range the bus falls in about 80% of the time, '
+      + 'with the delay that means under it. For a trip that has run it is the forecast made about 15 min before: ✓ it came within, ✗ it did not. '
       + 'Times after midnight are marked “+1 day”. The timetable comes from stored copies of each day: there is no data for dates outside the stored period.',
     choose: 'Choose a line, direction and stop',
     nearest: '▶ nearest trip',
@@ -239,7 +239,6 @@ export const en: Texts = {
     noSchedule: 'No timetable stored for this date.',
     noTrips: 'No trips at this stop on the chosen day.',
     nextDay: '+1 day',
-    actual: 'Actual',
     noData: 'no data',
   },
 

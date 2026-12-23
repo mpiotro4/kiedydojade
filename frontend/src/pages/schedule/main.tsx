@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { getJson, query } from '../../shared/api';
-import { DelayLegend, DelayPill, Header, LiveToggle, mount, Stat, Stats, StatusItem, StatusStrip, TableBox } from '../../shared/components';
+import { DelayLegend, DelayPill, Header, isDev, LiveToggle, mount, Stat, Stats, StatusItem, StatusStrip, TableBox } from '../../shared/components';
+import { forecastHit, ForecastPill, HitMark, range } from '../../shared/forecast';
 import { fmtDelay, shortTrip, warsaw } from '../../shared/format';
 import { t } from '../../shared/i18n';
 import { useInterval } from '../../shared/hooks';
@@ -47,7 +48,8 @@ function App() {
     if (!options) return;
     const n = ++seq.current;
     if (!pick.stop) { setBoard(null); return; }
-    getJson<Schedule>('/api/schedule?' + query({ ...pick, at })).then(s => {
+    // the public address forecasts only today and yesterday
+    getJson<Schedule>((isDev ? '/api/dev/schedule?' : '/api/schedule?') + query({ ...pick, at })).then(s => {
       if (n !== seq.current) return;                               // a newer request came first
       setErr('');
       if (!live && s.next_index !== board?.next_index) scrollNext.current = true;
@@ -137,7 +139,7 @@ function Summary({ s }: { s: Schedule }) {
   return <Stats>{tiles.map(([k, v]) => <Stat key={k} label={k} value={v} />)}</Stats>;
 }
 
-const COLS = 7;
+const COLS = isDev ? 7 : 6;
 
 /** The day's trips at the stop, grouped by hour; the nearest one marked and, when asked, scrolled into view. */
 function Board({ s, loaded, scrollNext }: { s: Schedule | null; loaded: boolean; scrollNext: { current: boolean } }) {
@@ -160,13 +162,14 @@ function Board({ s, loaded, scrollNext }: { s: Schedule | null; loaded: boolean;
     s.rows.forEach((r, i) => {
       const h = r.scheduled.slice(0, 2) + (r.day_offset ? ` (${t.schedule.nextDay})` : '');
       if (h !== hour) { hour = h; rows.push(<tr key={'h' + i} class="hour"><th colSpan={COLS}>{h}:00</th></tr>); }
-      rows.push(<BoardRow key={r.trip_id + i} r={r} past={i < s.next_index} next={i === s.next_index} />);
+      rows.push(<BoardRow key={r.trip_id + i} r={r} date={s.date} past={i < s.next_index} next={i === s.next_index} />);
     });
   }
   return (
     <TableBox tall><table class="data board">
-      <thead><tr><th>{t.common.scheduled}</th><th>{t.schedule.actual}</th><th>{t.common.delay}</th><th title={t.common.forecastTitle}>{t.common.forecast}</th>
-        <th class="wide">{t.common.brigade}</th><th class="wide">{t.common.direction}</th><th class="wide">{t.common.trip}</th></tr></thead>
+      <thead><tr><th>{t.common.scheduled}</th><th>{t.live.colActual}</th>
+        <th title={t.common.forecastRangeTitle + '\n' + t.common.forecastDelayTitle}>{t.common.forecast}</th><th>{t.common.delay}</th>
+        <th class="wide">{t.common.brigade}</th><th class="wide">{t.common.direction}</th>{isDev && <th class="wide">{t.common.trip}</th>}</tr></thead>
       <tbody ref={body}>{rows}</tbody>
     </table></TableBox>
   );
@@ -174,14 +177,21 @@ function Board({ s, loaded, scrollNext }: { s: Schedule | null; loaded: boolean;
 
 const Empty = ({ children }: { children: string }) => <tr><td colSpan={COLS} class="empty">{children}</td></tr>;
 
-function BoardRow({ r, past, next }: { r: ScheduleRow; past: boolean; next: boolean }) {
+function BoardRow({ r, date, past, next }: { r: ScheduleRow; date: string; past: boolean; next: boolean }) {
+  const f = r.forecast;
+  // a late bus: its time is gone, but it is still on its way and has a forecast
+  const late = past && !r.actual && !!f;
   return (
-    <tr class={next ? 'next' : past ? 'past' : ''}>
+    <tr class={next ? 'next' : past && !late ? 'past' : ''}>
       <td class="t">{r.scheduled}{r.day_offset ? <> <small>{t.schedule.nextDay}</small></> : null}</td>
-      <td>{r.actual ? <>{r.actual} <span class="muted wide">{r.method ?? ''}</span></> : past ? <span class="nodata">{t.schedule.noData}</span> : null}</td>
+      <td>{r.actual ? <>{r.actual}{r.method && <div class="muted sub">{r.method}</div>}</>
+        : past && !late ? <span class="nodata">{t.schedule.noData}</span> : null}</td>
+      <td>{f ? <>{range(f)}<div><ForecastPill f={f} scheduled={r.scheduled} />{' '}
+        <HitMark hit={r.actual ? forecastHit(f, r.actual) : null} /></div></> : <span class="muted">–</span>}</td>
       <td><DelayPill d={r.delay_min} empty="" /></td>
-      <td>{r.forecast ? <>{r.forecast.at} {r.forecast.p10 && r.forecast.p90 ? <span class="muted fc-range">({r.forecast.p10}–{r.forecast.p90})</span> : null}</> : <span class="muted">–</span>}</td>
-      <td class="wide">{r.brigade}</td><td class="wide">{r.headsign}</td><td class="muted wide">{shortTrip(r.trip_id)}</td>
+      <td class="wide">{r.vehicle
+        ? <a href={'/autobus?' + query({ vehicle: r.vehicle, date })} title={t.bus.dayLinkTitle}>{r.brigade}</a> : r.brigade}</td>
+      <td class="wide">{r.headsign}</td>{isDev && <td class="muted wide">{shortTrip(r.trip_id)}</td>}
     </tr>
   );
 }
