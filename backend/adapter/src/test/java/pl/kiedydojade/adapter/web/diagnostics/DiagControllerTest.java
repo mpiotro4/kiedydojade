@@ -107,6 +107,11 @@ class DiagControllerTest {
     }
 
     @Test
+    void healthIsOneWordWhileReadingsArrive() throws Exception {
+        mvc.perform(get("/health")).andExpect(status().isOk()).andExpect(content().string("ok"));
+    }
+
+    @Test
     void logsAreServedFromTheLogBook() throws Exception {
         mvc.perform(get("/api/diag/logs?level=WARN")).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].message").value("something odd")).andExpect(jsonPath("$[0].level").value("WARN"));

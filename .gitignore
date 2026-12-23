@@ -23,3 +23,4 @@ backend/target/
 # frontend (dist/ is built by Maven or `npm run build`)
 frontend/node_modules/
 frontend/dist/
+target/

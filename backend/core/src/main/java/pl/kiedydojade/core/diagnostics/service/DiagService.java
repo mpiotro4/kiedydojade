@@ -28,6 +28,9 @@ public class DiagService {
     /** A GPS fix older than this is "stale" even if the API returned it in the latest poll. */
     private static final long STALE_GPS_S = 120;
 
+    /** No new reading for this long and the outside monitor is told the collector is down. */
+    private static final Duration MAX_SILENCE = Duration.ofMinutes(10);
+
     private final LiveTracking tracking;
     private final LogBook logs;
     private final StoreStats stats;
@@ -42,6 +45,11 @@ public class DiagService {
         this.props = props;
         this.clock = clock;
         this.startedAt = clock.instant();
+    }
+
+    /** For the public /health: see {@link LiveTracking#receivingData}. */
+    public boolean healthy() {
+        return tracking.receivingData(MAX_SILENCE);
     }
 
     public DiagJson.Diag diag(Language lang) {
