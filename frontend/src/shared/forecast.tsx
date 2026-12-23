@@ -18,7 +18,7 @@ export const HitMark = ({ hit }: { hit: boolean | null }) => hit === null ? null
   : <span class={hit ? 'muted' : ''} title={hit ? t.common.forecastHitYes : t.common.forecastHitNo}>{hit ? '✓' : '✗'}</span>;
 
 /** minutes after the scheduled time, across midnight too */
-const minutesLate = (time: string, scheduled: string) => {
+export const minutesLate = (time: string, scheduled: string) => {
   let d = minutes(time) - minutes(scheduled);
   if (d < -720) d += 1440;
   if (d > 720) d -= 1440;

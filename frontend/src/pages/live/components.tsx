@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
 import { delayVar, textOnDelay } from '../../shared/delay';
-import { forecastHit, ForecastPill, HitMark, range } from '../../shared/forecast';
+import { forecastHit, ForecastPill, HitMark, minutes, minutesLate, range } from '../../shared/forecast';
 import { DelayPill, Dot, LiveToggle, StatusItem } from '../../shared/components';
 import { DataTable, type Col } from '../../shared/table';
 import { shortTrip } from '../../shared/format';
