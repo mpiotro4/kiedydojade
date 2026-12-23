@@ -227,7 +227,7 @@ export const en: Texts = {
     helpTitle: 'How to read it.',
     help: '“Scheduled” is the departure time from the chosen stop according to the timetable (at the last stop: the arrival). '
       + '“Actual” is the time the bus really left, worked out from its GPS positions; empty means nothing was measured '
-      + '(the trip has not run yet or the collector did not record it). “Forecast” is the range the bus falls in about 80% of the time, '
+      + '(the trip has not run yet or the collector did not record it). “Vs timetable” is how much later than the timetable the bus was here (a late start included); “On the road” is the part lost along the way (minus: made up). “Forecast” is the range the bus falls in about 80% of the time, '
       + 'with the delay that means under it. For a trip that has run it is the forecast made about 15 min before: ✓ it came within, ✗ it did not. '
       + 'Times after midnight are marked “+1 day”. The timetable comes from stored copies of each day: there is no data for dates outside the stored period.',
     choose: 'Choose a line, direction and stop',

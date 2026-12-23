@@ -20,5 +20,10 @@ public final class ScheduleView {
      * came; null where none was stored.
      */
     public record Arrival(String tripId, String brigade, String headsign, String variant, int seq, Instant scheduled,
-                          Instant actual, Double delayMin, String method, String vehicle, Forecast kept) {}
+                          Instant actual, Double delayMin, String method, String vehicle, Forecast kept, Start start) {}
+
+    /**
+     * The first stop measured on the trip, when it is before this one. {@code whole}: it is the trip's first stop.
+     */
+    public record Start(String stopName, double delayMin, boolean whole) {}
 }

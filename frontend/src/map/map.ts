@@ -35,7 +35,7 @@ function foldAttribution(map: L.Map) {
     fold(!box.classList.contains('folded'));
   };
   box.addEventListener('click', toggle);
-  box.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(e); } });
+  box.addEventListener('keydown', (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(e); } });
 }
 
 /**
