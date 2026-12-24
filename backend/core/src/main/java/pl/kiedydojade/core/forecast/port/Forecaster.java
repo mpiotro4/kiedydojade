@@ -18,4 +18,10 @@ public interface Forecaster {
 
     /** The forecast for the stop with GTFS sequence {@code stopSeq}, or empty if this model has none. */
     Optional<Forecast> forecast(TripSchedule trip, int stopSeq, Instant asOf);
+
+    /**
+     * Loads what forecasts of {@code at}'s day need, ahead of the first one, so that nobody waits for it. Nothing to
+     * do for a model that loads nothing.
+     */
+    default void prepare(Instant at) {}
 }

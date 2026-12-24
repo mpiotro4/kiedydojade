@@ -59,7 +59,8 @@ public final class JdbcTimetableView implements TimetableView {
                                           WHERE e.service_date = s.service_date AND e.trip_id = s.trip_id)
                             THEN s.arrival ELSE s.departure END AS scheduled,
                        sp.actual, sp.delay_min, sp.method, sp.vehicle,
-                       f.predicted, f.p10, f.p90, f.model
+                       f.predicted, f.p10, f.p90, f.model,
+                       g.stop_name AS start_name, g.delay_min AS start_delay, g.whole AS start_whole
                 FROM timetable_trips t
                 JOIN timetable_stop_times s ON s.service_date = t.service_date AND s.trip_id = t.trip_id
                 LEFT JOIN stop_passages sp ON sp.service_date = s.service_date AND sp.trip_id = s.trip_id
@@ -68,6 +69,14 @@ public final class JdbcTimetableView implements TimetableView {
                                    WHERE x.service_date = sp.service_date AND x.trip_id = sp.trip_id AND x.seq = sp.seq
                                    ORDER BY abs(extract(epoch FROM (sp.actual - interval '15 minutes' - x.issued_at)))
                                    LIMIT 1) f ON true
+                LEFT JOIN LATERAL (SELECT y.delay_min, z.stop_name,
+                                          y.seq = (SELECT MIN(e.seq) FROM timetable_stop_times e
+                                                   WHERE e.service_date = y.service_date AND e.trip_id = y.trip_id) AS whole
+                                   FROM stop_passages y
+                                   JOIN timetable_stop_times z ON z.service_date = y.service_date
+                                        AND z.trip_id = y.trip_id AND z.seq = y.seq
+                                   WHERE y.service_date = sp.service_date AND y.trip_id = sp.trip_id AND y.seq < sp.seq
+                                   ORDER BY y.seq LIMIT 1) g ON true
                 WHERE t.service_date = :day AND t.line = :line AND t.direction_id = :dir AND s.stop_id = :stop
                 ORDER BY scheduled, t.trip_id""")
                 .param("day", day).param("line", line).param("dir", directionId).param("stop", stopId)
@@ -77,7 +86,9 @@ public final class JdbcTimetableView implements TimetableView {
                         rs.getObject("delay_min") == null ? null : rs.getDouble("delay_min"), rs.getString("method"),
                         rs.getString("vehicle"), rs.getTimestamp("predicted") == null ? null
                         : new Forecast(rs.getTimestamp("predicted").toInstant(), instant(rs.getTimestamp("p10")),
-                                instant(rs.getTimestamp("p90")), rs.getString("model"))))
+                                instant(rs.getTimestamp("p90")), rs.getString("model")),
+                        rs.getString("start_name") == null ? null : new ScheduleView.Start(rs.getString("start_name"),
+                                rs.getDouble("start_delay"), rs.getBoolean("start_whole"))))
                 .list();
     }
 

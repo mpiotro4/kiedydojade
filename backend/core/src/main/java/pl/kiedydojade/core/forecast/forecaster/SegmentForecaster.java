@@ -46,7 +46,9 @@ public final class SegmentForecaster implements Forecaster {
 
     private final SegmentHistory history;
     private final ForecastSettings settings;
-    private final Map<LocalDate, Day> days = lru(DAYS_CACHED);
+    private final Map<LocalDate, SegmentBaseline> days = lru(DAYS_CACHED);
+    private final Object loading = new Object();   // one baseline is built at a time; cached ones are read meanwhile
+    private final Map<LocalDate, String> dayGroups = lru(16);
     private final Map<TripKey, Map<Integer, Forecast>> trips = lru(TRIPS_CACHED);
     private final Object liveLock = new Object();
     private Instant liveAsOf;
@@ -73,6 +75,11 @@ public final class SegmentForecaster implements Forecaster {
             LOG.log(System.Logger.Level.WARNING, "forecast failed for trip " + tripId + " at " + asOf, e);
             return Optional.empty();
         }
+    }
+
+    @Override
+    public void prepare(Instant at) {
+        baseline(Times.local(at).toLocalDate());
     }
 
     /**
@@ -160,22 +167,44 @@ public final class SegmentForecaster implements Forecaster {
         return new Estimate(s, Math.max(0, st.medianS() - st.p10S()), Math.max(0, st.p90S() - st.medianS()));
     }
 
-    /** Typical times from the days before {@code d}, and which kind of day {@code d} is. */
+    /**
+     * Typical times from the days before {@code d}, and which kind of day {@code d} is. The kind is asked only when a
+     * forecast is made: a day prepared ahead may not have its timetable yet.
+     */
     private Day day(LocalDate d) {
+        SegmentBaseline baseline = baseline(d);
+        synchronized (dayGroups) {
+            return new Day(baseline, dayGroups.computeIfAbsent(d, x -> SegmentBaseline.dayGroup(history.dayType(x), x)));
+        }
+    }
+
+    /** Built from the database once per day: a long query. */
+    private SegmentBaseline baseline(LocalDate d) {
         synchronized (days) {
-            Day cached = days.get(d);
-            if (cached == null) {
+            SegmentBaseline cached = days.get(d);
+            if (cached != null) {
+                return cached;
+            }
+        }
+        synchronized (loading) {
+            synchronized (days) {
+                SegmentBaseline cached = days.get(d);
+                if (cached != null) {
+                    return cached;
+                }
                 while (days.size() >= DAYS_CACHED) {   // make room first: old and new baseline must not coexist in memory
                     var eldest = days.keySet().iterator();
                     eldest.next();
                     eldest.remove();
                 }
-                var baseline = new SegmentBaseline.Builder(settings.minCrossings());
-                history.forEachTypicalTime(d.minusDays(settings.historyDays()), d, baseline::add);
-                cached = new Day(baseline.build(), SegmentBaseline.dayGroup(history.dayType(d), d));
-                days.put(d, cached);
             }
-            return cached;
+            var builder = new SegmentBaseline.Builder(settings.minCrossings());
+            history.forEachTypicalTime(d.minusDays(settings.historyDays()), d, builder::add);
+            SegmentBaseline built = builder.build();
+            synchronized (days) {
+                days.put(d, built);
+            }
+            return built;
         }
     }
 

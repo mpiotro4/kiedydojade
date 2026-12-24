@@ -3,6 +3,7 @@ package pl.kiedydojade.adapter.web.diagnostics;
 import java.util.List;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -20,6 +21,16 @@ class DiagController {
 
     DiagController(DiagService diag) {
         this.diag = diag;
+    }
+
+    /**
+     * For an outside uptime monitor, public (deploy/Caddyfile): 200 while new bus readings arrive, 503 when they
+     * stopped. Only a word, nothing about the server.
+     */
+    @GetMapping("/health")
+    ResponseEntity<String> health() {
+        return diag.healthy() ? ResponseEntity.ok("ok")
+                : ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body("no new data");
     }
 
     @GetMapping("/diagnostyka")
