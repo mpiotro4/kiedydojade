@@ -303,7 +303,7 @@ PostgreSQL z PostGIS. Schemat zmieniają tylko migracje w [db/migration](db/migr
 | `timetable_shapes` | kształty tras |
 | `forecasts` | wydane prognozy |
 | `segments`, `segment_traversals` | widoki: odcinki i zmierzone przejazdy (tylko `confirmed`) |
-| `segment_crossings`, `segment_crossing_days` | przeliczone przejazdy dla mapy cieplnej; można odtworzyć |
+| `segment_crossings`, `segment_crossing_days` | przeliczone przejazdy dla mapy cieplnej (wiersz na dzień, linię i odcinek, przejazdy w tablicach); można odtworzyć |
 | `parking_lots`, `parking_readings` | parkingi |
 
 `service_id` kursu niesie rodzaj dnia (`PcS` powszedni, `PtS` piątek, `SbS` sobota, `NdS` niedziela lub święto).

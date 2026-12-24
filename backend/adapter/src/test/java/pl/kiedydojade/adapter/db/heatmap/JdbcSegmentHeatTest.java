@@ -123,6 +123,13 @@ class JdbcSegmentHeatTest {
     }
 
     @Test
+    void theRangeOfTheWindow() {
+        var ab = row(heat.heat(new HeatFilter(MONDAY, MONDAY.plusDays(1), "weekday", 16, 18, null)), "a", "b");
+        assertThat(ab.p10S()).isEqualTo(156.0);     // 150 and 210, interpolated
+        assertThat(ab.p90S()).isEqualTo(204.0);
+    }
+
+    @Test
     void saturdaysOnly() {
         var rows = heat.heat(new HeatFilter(SATURDAY, MONDAY.plusDays(1), "saturday", 16, 17, null));
         assertThat(rows).hasSize(1);
