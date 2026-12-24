@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { getJson, query } from '../../shared/api';
-import { DelayLegend, DelayPill, Header, isDev, LiveToggle, mount, Stat, Stats, StatusItem, StatusStrip, TableBox } from '../../shared/components';
+import { DelayLegend, DelayPill, Header, isDev, LiveToggle, mount, Stat, Stats, StatusItem, StatusStrip, TableBox, viewPath } from '../../shared/components';
 import { forecastHit, ForecastPill, HitMark, range } from '../../shared/forecast';
 import { fmtDelay, shortTrip, warsaw } from '../../shared/format';
 import { t } from '../../shared/i18n';
@@ -194,7 +194,7 @@ function BoardRow({ r, date, past, next }: { r: ScheduleRow; date: string; past:
       <td class="wide"><DelayPill d={r.en_route_min} empty="" />
         {r.en_route_from && <div class="muted sub">{t.live.sinceShort(r.en_route_from)}</div>}</td>
       <td class="wide">{r.vehicle
-        ? <a href={'/autobus?' + query({ vehicle: r.vehicle, date })} title={t.bus.dayLinkTitle}>{r.brigade}</a> : r.brigade}</td>
+        ? <a href={viewPath('/autobus?') + query({ vehicle: r.vehicle, date })} title={t.bus.dayLinkTitle}>{r.brigade}</a> : r.brigade}</td>
       <td class="wide">{r.headsign}</td>{isDev && <td class="muted wide">{shortTrip(r.trip_id)}</td>}
     </tr>
   );

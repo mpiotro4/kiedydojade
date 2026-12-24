@@ -36,7 +36,7 @@ class HeatmapController {
         this.clock = clock;
     }
 
-    @GetMapping("/heatmapa")
+    @GetMapping({"/heatmapa", "/dev/heatmapa"})
     ResponseEntity<Resource> page() {
         return Pages.html("heatmap.html");
     }

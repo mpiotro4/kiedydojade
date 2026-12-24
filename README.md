@@ -29,7 +29,7 @@ Wspólne dla stron:
 
 - interfejs po polsku i angielsku (przełącznik PL | EN; bez wyboru decyduje język przeglądarki), jasny i ciemny motyw według ustawień systemu;
 - te same kolory opóźnień: przed czasem (co najmniej 1 min), na czas (poniżej 1 min), 1–3, 3–6 i powyżej 6 min;
-- publiczne strony mają krótkie menu. Przeglądarka, która choć raz otworzyła stronę z hasłem, widzi na publicznych pełne menu i numery kursów (znacznik `kd-dev` w `localStorage`; to tylko wybór linków, danych chroni serwer);
+- publiczne strony mają zawsze krótkie menu. Widok deweloperski (pełne menu, numery kursów) wynika tylko z adresu: te same strony są pod `/dev/rozklad`, `/dev/heatmapa`, `/dev/autobus` i `/dev/o-projekcie`, za hasłem;
 - licznik odwiedzin GoatCounter, dodawany przy budowaniu stron (`vite.config.ts`; nie liczy `localhost`).
 
 ### Mapa na żywo (`/` i `/dev`)
