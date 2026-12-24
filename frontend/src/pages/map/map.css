@@ -1,7 +1,0 @@
-/* the frame comes from live.css; only the header's own parts are here */
-
-/* phones: the title and the line picker, then the links to the other public pages */
-@media (max-width: 640px) {
-  .public-page .page-header h1 { white-space: nowrap; }
-  .public-page .page-header .linepick { margin-right: 0; }
-}

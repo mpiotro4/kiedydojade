@@ -61,7 +61,7 @@ export function Header({ page, title, children }: { page: PageId; title: string;
       <Logo href={isDev ? '/app' : '/'} />
       <h1>{title}</h1>
       {children}
-      {!isDev ? <nav class="page-nav" ref={nav}><PublicLinks page={page} /><SourcesButton /><LangSwitch /></nav> : (
+      {!isDev ? <nav class="page-nav" ref={nav}><PublicLinks page={page} /><SourcesButton /></nav> : (
       <nav class="page-nav" ref={nav}>
         {NAV.filter(n => !n.dev).map(n => <NavLink key={n.id} n={n} page={page} />)}
         <span class="nav-dev" title={t.header.devTitle}>
@@ -70,8 +70,8 @@ export function Header({ page, title, children }: { page: PageId; title: string;
           <a href="https://mpiotro4.goatcounter.com" target="_blank" rel="noopener">GoatCounter</a>
         </span>
         <SourcesButton />
-        <LangSwitch />
       </nav>)}
+      <LangSwitch />
     </header>
   );
 }
@@ -142,8 +142,9 @@ export function StatusStrip({ children }: { children: ComponentChildren }) {
   return <div class="status-strip" role="status">{children}</div>;
 }
 
-export const StatusItem = ({ level, title, children }: { level?: 'ok' | 'warn' | 'bad'; title?: string; children: ComponentChildren }) =>
-  <span class={'status-item' + (level ? ' ' + level : '')} title={title}>{children}</span>;
+/** wide: left out on phones, where the strip is one short line */
+export const StatusItem = ({ level, title, wide, children }: { level?: 'ok' | 'warn' | 'bad'; title?: string; wide?: boolean; children: ComponentChildren }) =>
+  <span class={'status-item' + (level ? ' ' + level : '') + (wide ? ' wide' : '')} title={title}>{children}</span>;
 
 /** A headline number with its label; level colours the number. */
 export const Stat = ({ label, value, level, title }:

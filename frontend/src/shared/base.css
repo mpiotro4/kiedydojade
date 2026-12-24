@@ -152,16 +152,16 @@ th { font-weight: 600; color: var(--soft); font-size: 12px; }
 /* ---- phones: one tidy header row, the menu scrolls sideways instead of wrapping onto 3 lines ---- */
 @media (max-width: 640px) {
   .narrow-only { display: revert; }
-  table.data .wide { display: none; }
+  table.data .wide, .status-strip .wide { display: none; }
 
-  .page-header { position: relative; padding: var(--s1) 84px var(--s1) var(--s3); gap: var(--s1) var(--s3); }
-  /* the language stays in the corner instead of at the far end of the scrolling menu */
-  .page-nav .lang-switch { position: absolute; top: 8px; right: var(--s3); padding: 0; border: 0; }
-  .lang-switch button { padding: 5px 8px; }
+  /* two rows: the title with the page's control, then the menu with the language beside it */
+  .page-header { padding: var(--s1) var(--s3) 0; gap: 0 var(--s3); }
+  .lang-switch { padding: 0; border: 0; }
+  .lang-switch button { padding: 3px 8px; }
   .livebtn { padding: 5px 12px; }
   .seg button { padding: 5px 10px; }
   .page-header h1 { font-size: 16px; white-space: normal; min-width: 0; }
-  .page-nav { flex: 1 1 100%; margin: 0 -72px 0 0; flex-wrap: nowrap; gap: var(--s3); overflow-x: auto; scrollbar-width: none;
+  .page-nav { flex: 1 1 calc(100% - 90px); min-width: 0; margin: 0; flex-wrap: nowrap; gap: var(--s3); overflow-x: auto; scrollbar-width: none;
               -webkit-overflow-scrolling: touch; }
   .page-nav::-webkit-scrollbar { display: none; }
   .page-nav > * { flex: none; }

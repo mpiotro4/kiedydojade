@@ -148,16 +148,16 @@ export function LiveControls() {
   );
 }
 
-/** everything the strip says about the data: last poll, next poll, counts, errors and notes */
+/** everything the strip says about the data: last poll, next poll, counts, errors and notes; on phones only what went wrong and the notes (the counts are on the panel's tabs) */
 export function Status() {
   const tb = tables.value, n = tb.buses.length, u = tb.unmatched.length;
   return (
     <>
       <LiveControls />
-      {!atTime.value && meta.value && <StatusItem>{meta.value}</StatusItem>}
+      {!atTime.value && meta.value && <StatusItem wide>{meta.value}</StatusItem>}
       <NextPoll />
-      <StatusItem>{t.live.vehicles(n)}</StatusItem>
-      <StatusItem level={u ? 'warn' : undefined}>{t.live.unmatchedCount(u)}</StatusItem>
+      <StatusItem wide>{t.live.vehicles(n)}</StatusItem>
+      <StatusItem wide level={u ? 'warn' : undefined}>{t.live.unmatchedCount(u)}</StatusItem>
       {error.value && <StatusItem level="bad">{error.value}</StatusItem>}
       {note.value && <StatusItem><span class="note">{note.value}</span></StatusItem>}
     </>
@@ -171,8 +171,8 @@ function NextPoll() {
   const at = nextPollAt.value;
   if (atTime.value || schedNow.value || at == null) return null;
   const left = Math.ceil((at - Date.now()) / 1000);
-  return left > 0 ? <StatusItem level="ok">{t.live.nextPoll(left)}</StatusItem>
-    : left > -30 ? <StatusItem>{t.live.polling}</StatusItem>
+  return left > 0 ? <StatusItem wide level="ok">{t.live.nextPoll(left)}</StatusItem>
+    : left > -30 ? <StatusItem wide>{t.live.polling}</StatusItem>
     : <StatusItem level="warn" title={t.live.noPollsTitle}>{t.live.noPolls}</StatusItem>;
 }
 
@@ -203,12 +203,12 @@ export function LinePicker() {
   const count = lines.filter(l => shown.has(l)).length;
   const label = count === lines.length ? t.live.allLinesCount(count) : t.live.linesCount(count, lines.length);
   return (
-    <span class="linepick" title={t.live.linesTitle} ref={root}>
+    <span class={'linepick' + (count === lines.length ? ' all-lines' : '')} title={t.live.linesTitle} ref={root}>
       <button class="linepick-toggle" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen(!open)}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <path d="M6 2h12a3 3 0 0 1 3 3v12a2 2 0 0 1-1 1.7V21a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-2H7v2a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-2.3A2 2 0 0 1 3 17V5a3 3 0 0 1 3-3Zm-1 5v5h14V7H5Zm2.5 7a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Zm9 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z" />
         </svg>
-        <span>{t.live.pickLines}</span><span class="linepick-count">{label}</span><span class="linepick-caret" aria-hidden="true">▾</span>
+        <span class="linepick-text">{t.live.pickLines}</span><span class="linepick-count">{label}</span><span class="linepick-caret" aria-hidden="true">▾</span>
       </button>
       {open && (
         <div class="linepick-pop">
