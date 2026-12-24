@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
 import { delayVar, textOnDelay } from '../../shared/delay';
 import { forecastHit, ForecastPill, HitMark, minutes, minutesLate, range } from '../../shared/forecast';
-import { DelayPill, Dot, LiveToggle, StatusItem } from '../../shared/components';
+import { DelayPill, Dot, LiveToggle, StatusItem, viewPath } from '../../shared/components';
 import { DataTable, type Col } from '../../shared/table';
 import { shortTrip } from '../../shared/format';
 import { t } from '../../shared/i18n';
@@ -491,7 +491,7 @@ function dayLink(tripId: string): string | null {
     : tables.value.buses.find(b => b.tripId === tripId && b.vehicle)?.vehicle ?? null;
   if (!vehicle) return null;
   const date = /^\d{4}-\d{2}-\d{2}/.exec(tripId)?.[0];
-  return '/autobus?' + new URLSearchParams(date ? { vehicle, date } : { vehicle });
+  return viewPath('/autobus?') + new URLSearchParams(date ? { vehicle, date } : { vehicle });
 }
 
 /** The delay taken apart: against the timetable = what it was at the first measured stop + what was lost on the road. */
