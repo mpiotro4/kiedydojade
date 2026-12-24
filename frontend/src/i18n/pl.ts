@@ -37,6 +37,11 @@ export const pl = {
     refreshedEvery: (s: number) => `odświeżane co ${s} s`,
   },
 
+  axes: {
+    delay: 'opóźnienie [min]', delayAtDestination: 'opóźnienie u celu [min]', stop: 'numer przystanku', time: 'godzina',
+    free: 'wolne miejsca', ride: 'autobus: odjazd → przyjazd',
+  },
+
   header: {
     titles: {
       map: 'mapa', planner: 'planer podróży', live: 'mapa na żywo (dev)', schedule: 'rozkład jazdy', parking: 'parkingi', heatmap: 'mapa cieplna', diagnostics: 'diagnostyka', agreement: 'zgodność z GTFS-RT', bus: 'dzień brygady',

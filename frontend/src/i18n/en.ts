@@ -32,6 +32,11 @@ export const en: Texts = {
     refreshedEvery: (s: number) => `refreshed every ${s} s`,
   },
 
+  axes: {
+    delay: 'delay [min]', delayAtDestination: 'delay at destination [min]', stop: 'stop number', time: 'time of day',
+    free: 'free spaces', ride: 'bus: departure → arrival',
+  },
+
   header: {
     titles: {
       map: 'map', planner: 'trip planner', live: 'live map (dev)', schedule: 'timetable', parking: 'car parks', heatmap: 'heatmap', diagnostics: 'diagnostics', agreement: 'agreement with GTFS-RT', bus: 'brigade day',
