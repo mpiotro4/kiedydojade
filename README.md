@@ -238,3 +238,7 @@ GROUP BY stop_id ORDER BY avg_delay_min DESC;
 
 `reference/python/` – pierwotna implementacja (FastAPI + SQLite). Testy: `cd reference/python && ../../.venv/bin/python -m pytest`.
 Wyniki wzorcowe odtwarza `python tools/export_golden.py` (z `--check` tylko porównuje).
+
+## Licencja
+
+[MIT](LICENSE). Kod osób trzecich w repozytorium zachowuje swoje licencje (np. `frontend/src/map/smoothWheelZoom.js`).

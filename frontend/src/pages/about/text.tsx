@@ -2,13 +2,17 @@
 // a heading <h2>…</h2>, a link <a href="https://…">…</a>. Nothing else needs to change.
 
 export const pl = <>
-  <p>„Kiedy dojadę” pokazuje, gdzie są autobusy ZTM Warszawa i o ile są spóźnione. Zapisuje ich przejazdy
-    i na tej podstawie prognozuje, kiedy dojadą na kolejne przystanki.</p>
-  <p>Autor: <a href="https://mpiotro.pl">mpiotro.pl</a></p>
+  <p>Jako pasażer wkurzałem się, że nie wiem, ile spóźnia się mój autobus. Stąd „Kiedy dojadę”: pokazuje, gdzie są
+    autobusy, o ile są spóźnione i kiedy pewnie dojadą.</p>
+  <p>To projekt po godzinach, z otwartym kodem, bo uważam, że taka informacja powinna być dla każdego łatwo dostępna.
+    Kod jest na <a href="https://github.com/mpiotro4/kiedydojade">GitHubie</a>. Masz uwagę albo pomysł? Napisz przez{' '}
+    <a href="https://mpiotro.pl">mpiotro.pl</a>.</p>
 </>;
 
 export const en = <>
-  <p>“Kiedy dojadę” (“When will I get there”) shows where Warsaw’s buses are and how late they run. It records their
-    rides and uses them to forecast when they will reach the next stops.</p>
-  <p>Author: <a href="https://mpiotro.pl">mpiotro.pl</a></p>
+  <p>As a passenger, it annoyed me that I could not tell how late my bus was. Hence “Kiedy dojadę” (“When will I get
+    there”): it shows where the buses are, how late they are and when they will probably arrive.</p>
+  <p>It is a spare-time project with open code, because I think everyone should be able to get this information
+    easily. The code is on <a href="https://github.com/mpiotro4/kiedydojade">GitHub</a>. A remark or an idea? Write to
+    me via <a href="https://mpiotro.pl">mpiotro.pl</a>.</p>
 </>;
