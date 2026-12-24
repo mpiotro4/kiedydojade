@@ -40,6 +40,15 @@ function badge(b: MapBus): string {
     <text x="20" y="${y + 10.8}" text-anchor="middle" font-size="10.5" font-weight="700" font-family="system-ui, sans-serif" fill="#fff">${esc(b.line)}</text>`;
 }
 
+/**
+ * A bus's icon is drawn around (20, 20) and reaches past 0..40 (the arrow, the badge). Its box takes in all of it:
+ * Safari cuts what sticks out of an element with a CSS filter (the shadow, map.css). Only the bus itself is for clicking,
+ * with a finger-sized circle around it, not the box's empty corners, which cover its neighbours.
+ */
+const BOX = 64;
+const busSvg = (content: string) => `<svg width="${BOX}" height="${BOX}" viewBox="${20 - BOX / 2} ${20 - BOX / 2} ${BOX} ${BOX}">
+    <circle class="hit" cx="20" cy="20" r="20" fill="none"/>${content}</svg>`;
+
 // The icons are SVG in the page, so the theme's colours (var(--…)) apply and follow a light/dark switch.
 function iconHtml(b: MapBus): string {
   if (b.kind === 'unmatched') {
@@ -47,22 +56,25 @@ function iconHtml(b: MapBus): string {
   }
   if (b.kind === 'planned') {     // hollow circle in the direction colour with the line number (nobody measured a delay)
     const c = dirVar(b.direction_id);
-    return `<svg width="40" height="40" viewBox="0 0 40 40">${arrow(b.bearing, c)}<circle cx="20" cy="20" r="12.5" fill="#fff" style="stroke:${c}" stroke-width="3.5"/>
-      <text x="20" y="24" text-anchor="middle" font-size="11" font-weight="700" font-family="system-ui, sans-serif" fill="#1a202c">${esc(b.line)}</text></svg>`;
+    return busSvg(`${arrow(b.bearing, c)}<circle cx="20" cy="20" r="12.5" fill="#fff" style="stroke:${c}" stroke-width="3.5"/>
+      <text x="20" y="24" text-anchor="middle" font-size="11" font-weight="700" font-family="system-ui, sans-serif" fill="#1a202c">${esc(b.line)}</text>`);
   }
   // measured: circle in the delay colour with the delay in minutes, an arrow for the direction of travel
   const fill = b.lost ? 'var(--unk)' : delayVar(b.delay_min), textFill = b.lost ? '#fff' : textOnDelay(b.delay_min);
   const ring = b.selected ? `<circle cx="20" cy="20" r="17" fill="none" style="stroke:var(--ring)" stroke-width="3"/>` : '';
   const label = delayLabel(b);
-  return `<svg width="40" height="40" viewBox="0 0 40 40">${ring}${arrow(b.bearing, fill)}
+  return busSvg(`${ring}${arrow(b.bearing, fill)}
     <circle cx="20" cy="20" r="12.5" style="fill:${fill}" stroke="#fff" stroke-width="2.5" ${b.tentative ? 'stroke-dasharray="7 4"' : ''}/>
-    <text x="20" y="24.2" text-anchor="middle" font-size="11.5" font-weight="700" font-family="system-ui, sans-serif" fill="${textFill}">${label}</text>${badge(b)}</svg>`;
+    <text x="20" y="24.2" text-anchor="middle" font-size="11.5" font-weight="700" font-family="system-ui, sans-serif" fill="${textFill}">${label}</text>${badge(b)}`);
 }
 
 /** what the icon shows: when it changes, the icon is rebuilt */
 const signature = (b: MapBus) => `${b.kind}|${b.line}|${b.delay_min}|${b.lost}|${b.tentative}|${b.selected}|${b.bearing ?? ''}|${b.direction_id}`;
 
-const icon = (b: MapBus) => L.divIcon({ className: b.kind === 'unmatched' ? 'bus-dot' : 'bus', iconSize: [40, 40], iconAnchor: [20, 20], html: iconHtml(b) });
+const icon = (b: MapBus) => {
+  const size = b.kind === 'unmatched' ? 40 : BOX;
+  return L.divIcon({ className: b.kind === 'unmatched' ? 'bus-dot' : 'bus', iconSize: [size, size], iconAnchor: [size / 2, size / 2], html: iconHtml(b) });
+};
 
 /** more buses than this in view are drawn as dots on a canvas; an icon is an SVG element with a shadow, too slow in thousands */
 const MAX_ICONS = 120;
