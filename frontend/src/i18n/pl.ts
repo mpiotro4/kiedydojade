@@ -37,12 +37,19 @@ export const pl = {
     refreshedEvery: (s: number) => `odświeżane co ${s} s`,
   },
 
+  axes: {
+    delay: 'opóźnienie [min]', delayAtDestination: 'opóźnienie u celu [min]', stop: 'numer przystanku', time: 'godzina',
+    free: 'wolne miejsca', ride: 'autobus: odjazd → przyjazd',
+  },
+
+  about: { title: 'O projekcie' },
+
   header: {
     titles: {
-      map: 'mapa', planner: 'planer podróży', live: 'mapa na żywo (dev)', schedule: 'rozkład jazdy', parking: 'parkingi', heatmap: 'mapa cieplna', diagnostics: 'diagnostyka', agreement: 'zgodność z GTFS-RT', bus: 'dzień brygady',
+      about: 'o projekcie', map: 'mapa', planner: 'planer podróży', live: 'mapa na żywo (dev)', schedule: 'rozkład jazdy', parking: 'parkingi', heatmap: 'mapa cieplna', diagnostics: 'diagnostyka', agreement: 'zgodność z GTFS-RT', bus: 'dzień brygady',
     },
     nav: {
-      map: 'mapa', planner: 'planer podróży', live: 'mapa na żywo', schedule: 'rozkład jazdy', parking: 'parkingi', heatmap: 'mapa cieplna', diagnostics: 'diagnostyka', agreement: 'zgodność z GTFS-RT', bus: 'dzień brygady',
+      about: 'o projekcie', map: 'mapa', planner: 'planer podróży', live: 'mapa na żywo', schedule: 'rozkład jazdy', parking: 'parkingi', heatmap: 'mapa cieplna', diagnostics: 'diagnostyka', agreement: 'zgodność z GTFS-RT', bus: 'dzień brygady',
     },
     devTitle: 'strony o samym kolektorze danych',
     language: 'język',

@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { AxisTitles } from '../../shared/axis';
 import { delayVar } from '../../shared/delay';
 import { hm } from '../../shared/format';
 import { t } from '../../shared/i18n';
 import type { DayStop, DayTrip } from '../../shared/types';
 import { num, plusMinus, signed } from '../live/DelayChart';
 
-const ML = 44, MR = 16, MT = 22, MB = 24;
+const ML = 56, MR = 16, MT = 22, MB = 38;
 /** the chart's height: most of the window, so a day's chart fills the screen, but never squashed */
 const heightNow = () => Math.max(320, Math.round(window.innerHeight * 0.62));
 /** a drag shorter than this many pixels is a click, not a selection */
@@ -139,8 +140,9 @@ export function DayChart({ trips, range, onRange, active, onActive }: {
             </g>
           ))}
           {xTicks.map(m => (
-            <text key={'h' + m} class="xlab" x={x(m)} y={H - 8} text-anchor="middle">{hm(m % 1440)}</text>
+            <text key={'h' + m} class="xlab" x={x(m)} y={H - 22} text-anchor="middle">{hm(m % 1440)}</text>
           ))}
+          <AxisTitles x={t.axes.time} y={t.axes.delay} height={H} plot={{ left: ML, right: W - MR, top: MT, bottom: H - MB }} />
           <g clip-path={`url(#${id})`}>
             <g class="band">{trips.flatMap((tr, i) => rangeRuns(tr.stops).map((run, k) => <g key={i + '-' + k}>{band(run)}</g>))}</g>
             {trips.map((tr, i) => <path key={'a' + i} class="act" d={path(tr.stops, s => s.delay_min)} />)}

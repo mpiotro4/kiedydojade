@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ParkingChart } from '../../shared/types';
+import { AxisTitles } from '../../shared/axis';
 import { pad } from '../../shared/format';
 import { t } from '../../shared/i18n';
 
-const L = 38, R = 14, T = 12, B = 30;
+const L = 52, R = 20, T = 12, B = 44;
 
 /**
  * Free spaces over the day: the typical curve with its 10–90 % band and, for a chosen date, what really happened.
@@ -18,7 +19,7 @@ export function Chart({ chart: c, time, onHover }: { chart: ParkingChart; time: 
     ro.observe(box.current!);
     return () => ro.disconnect();
   }, []);
-  const H = Math.max(230, Math.round(W * .4));
+  const H = Math.max(244, Math.round(W * .4));
   const maxV = Math.max(c.capacity || 0, ...c.profile.map(p => p.p90), ...c.day.map(p => p.free), 10);
   const x = (m: number) => L + (W - L - R) * m / 1440;
   const y = (v: number) => T + (H - T - B) * (1 - v / maxV);
@@ -44,7 +45,8 @@ export function Chart({ chart: c, time, onHover }: { chart: ParkingChart; time: 
         </g>;
       })}
       {(W < 520 ? [0, 6, 12, 18, 24] : [0, 3, 6, 9, 12, 15, 18, 21, 24]).map(h =>
-        <text key={h} x={x(h * 60)} y={H - 10} text-anchor="middle">{pad(h)}:00</text>)}
+        <text key={h} x={x(h * 60)} y={H - 24} text-anchor="middle">{pad(h)}:00</text>)}
+      <AxisTitles x={t.axes.time} y={t.axes.free} height={H} plot={{ left: L, right: W - R, top: T, bottom: H - B }} />
       {c.profile.length > 0 && <>
         <polygon points={top.concat(bottom).join(' ')} style={{ fill: 'var(--link)' }} opacity=".18" />
         <polyline fill="none" style={{ stroke: 'var(--link)' }} stroke-width="2.5"
