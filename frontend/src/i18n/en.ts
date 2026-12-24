@@ -37,12 +37,14 @@ export const en: Texts = {
     free: 'free spaces', ride: 'bus: departure → arrival',
   },
 
+  about: { title: 'About' },
+
   header: {
     titles: {
-      map: 'map', planner: 'trip planner', live: 'live map (dev)', schedule: 'timetable', parking: 'car parks', heatmap: 'heatmap', diagnostics: 'diagnostics', agreement: 'agreement with GTFS-RT', bus: 'brigade day',
+      about: 'about', map: 'map', planner: 'trip planner', live: 'live map (dev)', schedule: 'timetable', parking: 'car parks', heatmap: 'heatmap', diagnostics: 'diagnostics', agreement: 'agreement with GTFS-RT', bus: 'brigade day',
     },
     nav: {
-      map: 'map', planner: 'trip planner', live: 'live map', schedule: 'timetable', parking: 'car parks', heatmap: 'heatmap', diagnostics: 'diagnostics', agreement: 'agreement with GTFS-RT', bus: 'brigade day',
+      about: 'about', map: 'map', planner: 'trip planner', live: 'live map', schedule: 'timetable', parking: 'car parks', heatmap: 'heatmap', diagnostics: 'diagnostics', agreement: 'agreement with GTFS-RT', bus: 'brigade day',
     },
     devTitle: 'pages about the data collector itself',
     language: 'language',
