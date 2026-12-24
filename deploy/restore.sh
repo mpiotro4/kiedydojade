@@ -6,10 +6,16 @@ dir=$(readlink -f "${1:?usage: restore.sh <directory with the .csv.gz files of o
 cd "$(dirname "$(readlink -f "$0")")/.."
 read -ra PSQL <<<"${ARCHIVE_PSQL:-docker compose exec -T db psql -U ${KIEDY_DB_USER:-kiedy} -d kiedy}"
 
-(cd "$dir" && md5sum -c --quiet MD5SUMS)
+# each archived table says the checksum of its file
+for marker in "$dir"/*.sent; do
+    table=$(basename "$marker" .sent)
+    [ "$(md5sum <"$dir/$table.csv.gz" | cut -d' ' -f1)" = "$(awk '{print $NF}' "$marker")" ] \
+        || { echo "$table.csv.gz does not match its checksum" >&2; exit 1; }
+done
 
 load() {   # <table>
     local file=$dir/$1.csv.gz columns insert select
+    [ -f "$file" ] || return 0
     columns=$(gzip -dc "$file" | sed -n 1p)
     insert=$columns
     select=$columns

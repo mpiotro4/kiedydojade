@@ -37,13 +37,14 @@ at once, per client, a separate database pool with a statement timeout). On the 
 ## Archive (Google Drive)
 
 `deploy/archive.sh`, run by cron every night, sends each finished day (up to the day before yesterday) to Google Drive
-as gzipped CSV, then deletes days older than `ARCHIVE_KEEP_DAYS` (default 60) from the database. A day is deleted only
-when its files on the Drive match their checksums, and in one transaction, only if the database holds exactly as many
-rows as were sent. If the upload fails, nothing is deleted and the next run tries again.
+as gzipped CSV, then deletes old rows from the database. Positions stay `ARCHIVE_KEEP_DAYS_POSITIONS` days (default
+3), forecasts `ARCHIVE_KEEP_DAYS_FORECASTS` (3), everything else `ARCHIVE_KEEP_DAYS` (30): sized for a 30 GB disk.
+Rows are deleted only when their file on the Drive matches its checksum, in one transaction, and only if the database
+holds exactly as many rows as were sent. If the upload fails, nothing is deleted and the next run tries again.
 
 Archived: `positions`, `stop_passages`, `forecasts`, `timetable_trips`, `timetable_stop_times`, `parking_readings`,
-plus copies of the day's `timetable_shapes` and of `parking_lots`. `segment_crossings` (heatmap) is deleted with its
-day without a copy: it is computed from the tables above. The pages show only the days still in the database.
+plus copies of the day's `timetable_shapes` and of `parking_lots`. `segment_crossings` (heatmap) is deleted with the
+passages without a copy: it is computed from the tables above. The pages show only what is still in the database.
 
 One-time setup on the server:
 
@@ -61,8 +62,9 @@ One-time setup on the server:
 A run that fails exits non-zero and says why in `/var/log/kiedy-archive.log`. To be told when runs stop succeeding,
 put the address of a heartbeat check (e.g. healthchecks.io, daily) in `ARCHIVE_PING_URL`.
 
-Deleting rows does not shrink the database files; Postgres reuses the space, so the size stops growing after about
-`ARCHIVE_KEEP_DAYS` days. The Drive keeps growing: check its free space now and then.
+Deleting rows does not shrink the database files; Postgres reuses the space. After the first run, give the space back
+to the disk once (needs free space for what remains of each table):
+`docker compose stop app && docker compose exec -T db psql -U kiedy -d kiedy -c "VACUUM FULL positions" -c "VACUUM FULL forecasts" && docker compose start app`. The Drive keeps growing: check its free space now and then.
 
 To read the data for training, download the folders (`rclone copy gdrive:kiedydojade ./dane`) and open the
 `.csv.gz` files directly (pandas reads them; times are UTC, a day is the Warsaw calendar day). To load a day back into

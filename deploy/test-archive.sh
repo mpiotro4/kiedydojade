@@ -11,7 +11,7 @@ read -ra PSQL <<<"$ARCHIVE_PSQL"
 query() { "${PSQL[@]}" -X -q -At -v ON_ERROR_STOP=1 "$@" </dev/null; }
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-export TMPDIR=$tmp ARCHIVE_REMOTE=$tmp/remote ARCHIVE_KEEP_DAYS=60 ARCHIVE_TODAY=2026-12-20 ARCHIVE_PING_URL=""
+export TMPDIR=$tmp ARCHIVE_REMOTE=$tmp/remote ARCHIVE_KEEP_DAYS=60 ARCHIVE_KEEP_DAYS_POSITIONS=60 ARCHIVE_KEEP_DAYS_FORECASTS=60 ARCHIVE_TODAY=2026-12-20 ARCHIVE_PING_URL=""
 
 TABLES="positions stop_passages forecasts timetable_stop_times timetable_trips parking_readings"
 query -c "TRUNCATE $(tr ' ' , <<<"$TABLES"), timetable_shapes, parking_lots, segment_crossings, segment_crossing_days"
@@ -59,7 +59,7 @@ check "$(rows stop_passages)" 1 "passages kept"
 check "$(rows timetable_stop_times)" 1 "stop times kept"
 check "$(rows segment_crossing_days)" 1 "crossing days kept"
 check "$(rows timetable_shapes)" 3 "shapes kept"
-check "$(find "$tmp/remote" -name counts.csv | wc -l)" 3 "days on the remote"
+check "$(find "$tmp/remote" -name '*.sent' | wc -l)" 18 "files of three days on the remote"
 
 deploy/archive.sh   # again: nothing to send, nothing lost
 [ ! -e "$tmp/remote/_previous" ] || { echo "FAIL: unchanged days were sent again" >&2; exit 1; }
@@ -75,4 +75,18 @@ deploy/archive.sh
 check "$(rows stop_passages)" 1 "passages after sending a damaged day again"
 gzip -t "$tmp/remote/2026-10/2026-10-01/stop_passages.csv.gz"
 check "$(find "$tmp/remote/_previous" -name stop_passages.csv.gz | wc -l)" 1 "damaged file kept aside"
+
+# positions and forecasts kept for a shorter time than the rest; their files stay as they were afterwards
+export ARCHIVE_KEEP_DAYS_POSITIONS=3 ARCHIVE_KEEP_DAYS_FORECASTS=3
+deploy/archive.sh
+check "$(rows positions)" 0 "positions after their shorter retention"
+check "$(rows forecasts)" 0 "forecasts after their shorter retention"
+check "$(rows stop_passages)" 1 "passages, kept longer"
+sum=$(md5sum <"$tmp/remote/2026-12/2026-12-10/positions.csv.gz")
+ARCHIVE_TODAY=2027-03-01 deploy/archive.sh
+check "$(rows stop_passages)" 0 "passages once old"
+check "$(rows timetable_trips)" 0 "trips once old"
+check "$(md5sum <"$tmp/remote/2026-12/2026-12-10/positions.csv.gz")" "$sum" "archived positions left alone"
+deploy/restore.sh "$tmp/remote/2026-12/2026-12-10"
+check "$(rows positions)" 2 "positions restored"
 echo "archive test passed"

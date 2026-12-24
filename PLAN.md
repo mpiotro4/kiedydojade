@@ -141,7 +141,7 @@ Znane pułapki API:
 | Zbieranie tylko w `godziny_zbierania` | ✅ | `kiedy.collection-hours` w `application.yml` (puste = całą dobę) |
 | Start po restarcie maszyny | 🟡 | zależy od uruchamiania demona Dockera przy starcie systemu |
 | `pozycje` (surowe odczyty) | ✅ | tabela `positions` (V1) |
-| Retencja i archiwum danych | 🟡 | `deploy/archive.sh`: codziennie CSV.gz na Google Drive, w bazie 60 dni; do uruchomienia na serwerze (deploy/README.md, „Archive”) |
+| Retencja i archiwum danych | 🟡 | `deploy/archive.sh`: codziennie CSV.gz na Google Drive, w bazie 30 dni, pozycje i prognozy 3; do uruchomienia na serwerze (deploy/README.md, „Archive”) |
 | `przejazdy_przystankow` | ✅ | tabela `stop_passages` (V2, V3): kurs, przystanek, czas rozkładowy i rzeczywisty, opóźnienie, metoda, `match_status`. Trzymane bezterminowo |
 | `rozklady` (snapshot na każdy dzień) | ✅ | tabele `timetable_trips` (z `service_id`) i `timetable_stop_times` (V2, V3), zapis przy każdym wczytaniu rozkładu dnia |
 | Rozkład zapisywany 14 dni w przód (poza planem) | ✅ | `TimetableAhead`: godzinę po starcie i po nocnym odświeżeniu GTFS; `kiedy.timetable-days-ahead` (14), flaga `KIEDY_TIMETABLE_SAVE_AT_START=false` wyłącza zapis przy starcie. Nie mierzono czasu na prawdziwym pliku GTFS |
@@ -262,7 +262,7 @@ Cel: na jednej mapie i jednej liście widać **naraz** rozkład, prognozę i to,
 | Tabela `forecasts` | ✅ | `ForecastRecordingService` co 5 min zapisuje prognozy na horyzonty 5/15/30/60 min (`kiedy.forecast.recording`), widoczne w tabeli kursu na żywo; widok `forecast_errors` jeszcze nie |
 | Prognoza na mapie i w liście autobusów (trzecia warstwa) | 🟡 | zakres w tabeli kursu na żywo gotowy; sama warstwa na mapie (np. kolor wg niepewności) i lista autobusów ⬜ |
 | Accuracy (MAE, % w ±2 min, kalibracja p90, rozkład vs prognoza) | ⬜ | decyzja: **nie osobna tabela**, tylko widok SQL `forecast_errors` łączący `forecasts` ze `stop_passages` (błąd, horyzont, trafienie); backtest z etapu 3 jako raport, `evaluation_runs` tylko jeśli potrzebna historia porównań; odłożone |
-| Retencja i archiwum (60 dni w bazie) | 🟡 | `deploy/archive.sh`; ogranicza odtwarzanie ruchu i historię na stronach, całość zostaje na Google Drive |
+| Retencja i archiwum (30 dni w bazie, pozycje i prognozy 3) | 🟡 | `deploy/archive.sh`; ogranicza odtwarzanie ruchu i historię na stronach, całość zostaje na Google Drive |
 
 **Znane problemy:**
 

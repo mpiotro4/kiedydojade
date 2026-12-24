@@ -1,17 +1,18 @@
 #!/bin/bash
 # Nightly archive, run by cron on the server (deploy/README.md, "Archive"). Every finished day goes to
-# $ARCHIVE_REMOTE (an rclone remote, e.g. Google Drive) as gzipped CSV; days older than $ARCHIVE_KEEP_DAYS are then
-# deleted from the database, each one only after its files are confirmed on the remote. Safe to run again at any time.
+# $ARCHIVE_REMOTE (an rclone remote, e.g. Google Drive) as gzipped CSV; rows older than their table's retention are
+# then deleted from the database, each file only after it is confirmed on the remote. Safe to run again at any time.
 #
 #   <remote>/2026-12/2026-12-21/<table>.csv.gz   the day's rows (restore with deploy/restore.sh)
-#                              /MD5SUMS          checksums of those files
-#                              /counts.csv       row counts; written last, so it marks a complete day
+#                              /<table>.sent     rows and checksum of that file; written last, so it marks it complete
 #   <remote>/_previous/...                       earlier versions of files that were uploaded again
 #
 # Settings come from the environment or from .env:
-#   ARCHIVE_REMOTE      required, e.g. gdrive:kiedydojade
-#   ARCHIVE_KEEP_DAYS   days that stay in the database (default 60; the forecast reads 28)
-#   ARCHIVE_PING_URL    optional, called after a run with no errors (e.g. a healthchecks.io check)
+#   ARCHIVE_REMOTE                required, e.g. gdrive:kiedydojade
+#   ARCHIVE_KEEP_DAYS             days that stay in the database (default 30; the forecast reads 28)
+#   ARCHIVE_KEEP_DAYS_POSITIONS   the same for positions, the largest table (default 3)
+#   ARCHIVE_KEEP_DAYS_FORECASTS   the same for the recorded forecasts (default 3)
+#   ARCHIVE_PING_URL              optional, called after a run with no errors (e.g. a healthchecks.io check)
 set -euo pipefail
 export LC_ALL=C
 cd "$(dirname "$(readlink -f "$0")")/.."
@@ -25,15 +26,22 @@ setting() {
     printf '%s' "${value:-${2:-}}"
 }
 REMOTE=$(setting ARCHIVE_REMOTE)
-KEEP_DAYS=$(setting ARCHIVE_KEEP_DAYS 60)
+KEEP_DAYS=$(setting ARCHIVE_KEEP_DAYS 30)
+KEEP_POSITIONS=$(setting ARCHIVE_KEEP_DAYS_POSITIONS 3)
+KEEP_FORECASTS=$(setting ARCHIVE_KEEP_DAYS_FORECASTS 3)
 PING_URL=$(setting ARCHIVE_PING_URL)
 DB_USER=$(setting KIEDY_DB_USER kiedy)
 [ -n "$REMOTE" ] || { echo "ARCHIVE_REMOTE is not set (.env)" >&2; exit 2; }
 REMOTE=${REMOTE%/}
-if ! [[ $KEEP_DAYS =~ ^[0-9]+$ ]] || [ "$KEEP_DAYS" -lt 30 ]; then
-    echo "ARCHIVE_KEEP_DAYS must be a number, at least 30 (the forecast reads 28 days); got '$KEEP_DAYS'" >&2
-    exit 2
-fi
+at_least() {   # <setting> <value> <minimum>
+    if ! [[ $2 =~ ^[0-9]+$ ]] || [ "$2" -lt "$3" ]; then
+        echo "$1 must be a number, at least $3; got '$2'" >&2
+        exit 2
+    fi
+}
+at_least ARCHIVE_KEEP_DAYS "$KEEP_DAYS" 30   # the forecast reads 28 days
+at_least ARCHIVE_KEEP_DAYS_POSITIONS "$KEEP_POSITIONS" 3
+at_least ARCHIVE_KEEP_DAYS_FORECASTS "$KEEP_FORECASTS" 3
 
 exec 9>"${TMPDIR:-/tmp}/kiedy-archive.lock"
 flock -n 9 || { echo "another run is in progress" >&2; exit 1; }
@@ -54,16 +62,21 @@ where() {
         *) echo "service_date = '$2'" ;;
     esac
 }
-# archived and then deleted; stop times before their trips, so their deletion is counted
-TABLES="positions stop_passages forecasts timetable_stop_times timetable_trips parking_readings"
+# archived and then deleted; stop times before their trips, which would take them along
+TABLES="positions forecasts stop_passages timetable_stop_times timetable_trips parking_readings"
+keep_days() {
+    case $1 in
+        positions) echo "$KEEP_POSITIONS" ;;
+        forecasts) echo "$KEEP_FORECASTS" ;;
+        *) echo "$KEEP_DAYS" ;;
+    esac
+}
 
-# what a day holds now; positions_matched changes when a backfill matches old positions, so the day is sent again
-counts() {
-    local sql="" t
-    for t in $TABLES; do
-        sql+="SELECT '$t', count(*) FROM $t WHERE $(where "$t" "$1") UNION ALL "
-    done
-    query -c "$sql SELECT 'positions_matched', count(our_trip_id) FROM positions WHERE $(where positions "$1")"
+# "<rows>" of a table's day; positions also say how many are matched, which a backfill of old ones changes
+count() {   # <table> <day>
+    local matched=""
+    [ "$1" != positions ] || matched=", count(our_trip_id)"
+    query -c "SELECT count(*)$matched FROM $1 WHERE $(where "$1" "$2")"
 }
 
 # export_csv <file> <select>
@@ -71,60 +84,66 @@ export_csv() {
     query -c "SET TIME ZONE 'UTC'" -c "COPY ($2) TO STDOUT WITH (FORMAT csv, HEADER)" | nice gzip -n >"$1"
 }
 
-upload_day() {   # <day> <remote directory> <counts>
-    local day=$1 target=$2 dir=$work/$1 t columns
-    mkdir "$dir"
-    # every column but geom, which goes as plain lat and lon
-    columns=$(query -c "SELECT string_agg(quote_ident(column_name), ', ' ORDER BY ordinal_position)
-        FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'positions' AND column_name <> 'geom'")
-    export_csv "$dir/positions.csv.gz" "SELECT $columns, ST_Y(geom) AS lat, ST_X(geom) AS lon
-        FROM positions WHERE $(where positions "$day") ORDER BY id"
-    for t in $TABLES; do
-        [ "$t" = positions ] || export_csv "$dir/$t.csv.gz" "SELECT * FROM $t WHERE $(where "$t" "$day")"
-    done
+select_day() {   # <table> <day>
+    local columns
+    if [ "$1" = positions ]; then
+        # every column but geom, which goes as plain lat and lon
+        columns=$(query -c "SELECT string_agg(quote_ident(column_name), ', ' ORDER BY ordinal_position)
+            FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'positions' AND column_name <> 'geom'")
+        echo "SELECT $columns, ST_Y(geom) AS lat, ST_X(geom) AS lon FROM positions WHERE $(where positions "$2") ORDER BY id"
+    else
+        echo "SELECT * FROM $1 WHERE $(where "$1" "$2")"
+    fi
+}
+
+# send <file name> <select> <remote directory>: the file it replaces is kept under _previous; prints the checksum
+send() {
+    local file=$work/$1.csv.gz sum previous
+    previous="$REMOTE/_previous/$(date -u +%Y%m%dT%H%M%S)/${3##*/}"
+    export_csv "$file" "$2"
+    sum=$(md5sum <"$file" | cut -d' ' -f1)
+    # --checksum: compare contents, not times
+    rclone copy "$file" "$3" --checksum --backup-dir "$previous"
+    [ "$(remote_sum "$3" "$1")" = "$sum" ] || { echo "$3/$1.csv.gz did not arrive intact" >&2; return 1; }
+    rm "$file"
+    echo "$sum"
+}
+remote_sum() { rclone md5sum "$1" --include "/$2.csv.gz" | cut -d' ' -f1; }   # <remote directory> <name>
+
+upload() {   # <table> <day> <remote directory> <count>
+    local sum
+    # the old marker goes first, so a half-sent file never looks complete
+    rclone deletefile "$3/$1.sent" 2>/dev/null || true
     # not deleted with the day, but overwritten or renamed over time: keep what they said then
-    export_csv "$dir/timetable_shapes.csv.gz" "SELECT * FROM timetable_shapes WHERE shape_id IN
-        (SELECT shape_id FROM timetable_trips WHERE service_date = '$day')"
-    export_csv "$dir/parking_lots.csv.gz" "SELECT * FROM parking_lots"
-    (cd "$dir" && md5sum -- *.csv.gz >MD5SUMS)
-    printf '%s\n' "$3" >"$dir/counts.csv"
-
-    local previous
-    previous="$REMOTE/_previous/$(date -u +%Y%m%dT%H%M%S)/$day"
-    # --checksum: compare contents, not times. The old marker goes first, so a half-sent day never looks complete.
-    rclone deletefile "$target/counts.csv" 2>/dev/null || true
-    rclone copy "$dir" "$target" --checksum --backup-dir "$previous" --exclude counts.csv
-    rclone check "$dir" "$target" --one-way --exclude counts.csv
-    rclone copyto "$dir/counts.csv" "$target/counts.csv"
-    log "$day: uploaded, $(du -sh "$dir" | cut -f1)"
-    rm -rf "$dir"
+    case $1 in
+        timetable_trips) send timetable_shapes "SELECT * FROM timetable_shapes WHERE shape_id IN
+            (SELECT shape_id FROM timetable_trips WHERE service_date = '$2')" "$3" >/dev/null ;;
+        parking_readings) send parking_lots "SELECT * FROM parking_lots" "$3" >/dev/null ;;
+    esac
+    sum=$(send "$1" "$(select_day "$1" "$2")" "$3")
+    printf '%s %s\n' "$4" "$sum" >"$work/$1.sent"
+    rclone copyto "$work/$1.sent" "$3/$1.sent"
+    log "$2 $1: uploaded ${4%%,*} rows"
 }
 
-# do the files on the remote still match the checksums written when they were sent?
-on_remote() {   # <remote directory>
-    local expected actual
-    expected=$(rclone cat "$1/MD5SUMS" | sort) || return 1
-    actual=$(rclone md5sum "$1" --include '*.csv.gz' | sort) || return 1
-    [ -n "$expected" ] && [ "$expected" = "$actual" ]
-}
-
-# one transaction; if any table does not hold exactly as many rows as were archived, nothing is deleted
-delete_day() {   # <day> <counts>
-    local day=$1 sql="" t n
-    for t in $TABLES; do
-        n=$(sed -n "s/^$t,//p" <<<"$2")
-        sql+="DELETE FROM $t WHERE $(where "$t" "$day"); GET DIAGNOSTICS n = ROW_COUNT;
-            IF n <> $n THEN RAISE EXCEPTION '$t: % rows, $n archived', n; END IF; "
-    done
-    # computed from the above, so not archived
-    sql+="DELETE FROM segment_crossings WHERE service_date = '$day';
-          DELETE FROM segment_crossing_days WHERE service_date = '$day';"
+# one transaction; if the table does not hold exactly as many rows as were archived, nothing is deleted
+delete_day() {   # <table> <day> <rows>
+    local sql=""
+    case $1 in
+        # deleting a trip takes its stop times along: only once they were archived and deleted themselves
+        timetable_trips) sql="IF EXISTS (SELECT 1 FROM timetable_stop_times WHERE service_date = '$2') THEN
+            RAISE EXCEPTION 'stop times of $2 are still there'; END IF; " ;;
+        # computed from the passages and the timetable, so not archived
+        stop_passages) sql="DELETE FROM segment_crossings WHERE service_date = '$2';
+            DELETE FROM segment_crossing_days WHERE service_date = '$2'; " ;;
+    esac
+    sql+="DELETE FROM $1 WHERE $(where "$1" "$2"); GET DIAGNOSTICS n = ROW_COUNT;
+        IF n <> $3 THEN RAISE EXCEPTION '$1: % rows, $3 archived', n; END IF; "
     query -c "DO \$\$ DECLARE n bigint; BEGIN $sql END \$\$"
 }
 
 today=${ARCHIVE_TODAY:-$(TZ=Europe/Warsaw date +%F)}
 last=$(date -u -d "$today -2 days" +%F)   # yesterday's trips may still have been running past midnight
-oldest_kept=$(date -u -d "$today -$KEEP_DAYS days" +%F)
 first=$(query -c "SELECT least(
     (SELECT (fetched_at AT TIME ZONE 'Europe/Warsaw')::date FROM positions ORDER BY id LIMIT 1),
     (SELECT min(service_date) FROM stop_passages),
@@ -133,43 +152,45 @@ first=$(query -c "SELECT least(
     (SELECT (min(observed_at) AT TIME ZONE 'Europe/Warsaw')::date FROM parking_readings))")
 
 rclone mkdir "$REMOTE"
-sent=$(rclone lsf "$REMOTE" -R --files-only --include '/*/*/counts.csv')
+sent=$(rclone lsf "$REMOTE" -R --files-only --include '/*/*/*.sent')
 
 failed=0
 day=$first
 while [ -n "$day" ] && ! [[ $day > $last ]]; do
     month=${day:0:7}
     target=$REMOTE/$month/$day
-    # a day already sent is not read again until it is due for deletion: counting a day of positions is not free,
-    # and whatever changed in it since (a backfill) is noticed then
-    if [[ $day < $oldest_kept ]] || ! grep -qxF "$month/$day/counts.csv" <<<"$sent"; then
-        now=$(counts "$day")
-    else
-        now=""
-    fi
-    if grep -qv -e ',0$' -e '^$' <<<"$now"; then
-        # in a subshell of its own, so that one failing day does not stop the others (and is not deleted)
+    for table in $TABLES; do
+        due=""
+        [[ $day < $(date -u -d "$today -$(keep_days "$table") days" +%F) ]] && due=yes
+        marked=""
+        grep -qxF "$month/$day/$table.sent" <<<"$sent" && marked=yes
+        # a file already sent is not looked at again until its rows are due for deletion: counting a day of
+        # positions is not free, and whatever changed in it since (a backfill) is noticed then
+        [ -z "$marked" ] || [ -n "$due" ] || continue
+        now=$(count "$table" "$day")
+        [ "${now%%,*}" != 0 ] || continue
+        # in a subshell of its own, so that one failure does not stop the others (and nothing is deleted)
         set +e
         (
             set -e
-            if ! grep -qxF "$month/$day/counts.csv" <<<"$sent" || [ "$(rclone cat "$target/counts.csv")" != "$now" ] \
-                    || { [[ $day < $oldest_kept ]] && ! on_remote "$target"; }; then
-                upload_day "$day" "$target" "$now"
+            old=""
+            [ -z "$marked" ] || old=$(rclone cat "$target/$table.sent")
+            if [ "${old% *}" != "$now" ] || { [ -n "$due" ] && [ "$(remote_sum "$target" "$table")" != "${old##* }" ]; }; then
+                upload "$table" "$day" "$target" "$now"
             fi
-            if [[ $day < $oldest_kept ]]; then
-                on_remote "$target" || { log "$day: files on the remote do not match, not deleting" >&2; exit 1; }
-                delete_day "$day" "$now"
-                log "$day: deleted from the database"
+            if [ -n "$due" ]; then
+                delete_day "$table" "$day" "${now%%,*}"
+                log "$day $table: deleted from the database"
             fi
         )
         status=$?
         set -e
         if [ $status -ne 0 ]; then
             failed=1
-            log "$day: FAILED" >&2
-            rm -rf "${work:?}/$day"
+            log "$day $table: FAILED" >&2
+            rm -f "${work:?}"/*
         fi
-    fi
+    done
     day=$(date -u -d "$day +1 day" +%F)
 done
 

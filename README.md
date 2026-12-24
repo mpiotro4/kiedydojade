@@ -272,7 +272,7 @@ Całość w [backend/app/src/main/resources/application.yml](backend/app/src/mai
 | `KIEDY_GTFS_DIR` | katalog z rozpakowanym GTFS (domyślnie `data/gtfs`) |
 | `KIEDY_TIMETABLE_SAVE_AT_START` | zapis przyszłych dni rozkładu także po starcie |
 | `DOMAIN`, `AUTH_USER`, `AUTH_HASH` | Caddy: domena i hasło do stron prywatnych |
-| `ARCHIVE_REMOTE`, `ARCHIVE_KEEP_DAYS`, `ARCHIVE_PING_URL` | archiwum na Google Drive (`deploy/archive.sh`, nie czyta ich aplikacja) |
+| `ARCHIVE_REMOTE`, `ARCHIVE_KEEP_DAYS`, `ARCHIVE_KEEP_DAYS_POSITIONS`, `ARCHIVE_KEEP_DAYS_FORECASTS`, `ARCHIVE_PING_URL` | archiwum na Google Drive (`deploy/archive.sh`, nie czyta ich aplikacja) |
 
 `.env` i `data/` nie trafiają do repozytorium.
 
@@ -309,7 +309,7 @@ PostgreSQL z PostGIS. Schemat zmieniają tylko migracje w [db/migration](db/migr
 
 `service_id` kursu niesie rodzaj dnia (`PcS` powszedni, `PtS` piątek, `SbS` sobota, `NdS` niedziela lub święto).
 
-**Retencja:** w bazie zostaje `ARCHIVE_KEEP_DAYS` dni (domyślnie 60), starsze są tylko w archiwum na Google Drive (niżej, „Kopie i miejsce na dysku”). Działa dopiero po skonfigurowaniu archiwum na serwerze; bez tego baza tylko rośnie. Tempo widać w diagnostyce.
+**Retencja:** w bazie zostają pozycje i prognozy z 3 dni, a reszta z 30 (`ARCHIVE_KEEP_DAYS*`), starsze są tylko w archiwum na Google Drive (niżej, „Kopie i miejsce na dysku”). Działa dopiero po skonfigurowaniu archiwum na serwerze; bez tego baza tylko rośnie. Tempo widać w diagnostyce.
 
 Przykład zapytania, średnie opóźnienie na przystankach linii 134 w kierunku 0:
 
@@ -364,7 +364,7 @@ Zewnętrzny monitor powinien sprawdzać `https://<domena>/health`: `503` pojawia
 
 Baza leży w wolumenie `pgdata`.
 
-**Archiwum** ([deploy/archive.sh](deploy/archive.sh), cron na serwerze): co noc każdy zakończony dzień idzie jako CSV.gz na Google Drive, a dni starsze niż `ARCHIVE_KEEP_DAYS` są kasowane z bazy dopiero po sprawdzeniu, że pliki dotarły. Strony pokazują tylko dni, które są w bazie. Konfiguracja i odtwarzanie: [deploy/README.md](deploy/README.md), „Archive”.
+**Archiwum** ([deploy/archive.sh](deploy/archive.sh), cron na serwerze): co noc każdy zakończony dzień idzie jako CSV.gz na Google Drive, a starsze dane są kasowane z bazy dopiero po sprawdzeniu, że pliki dotarły. Strony pokazują tylko dni, które są w bazie. Konfiguracja i odtwarzanie: [deploy/README.md](deploy/README.md), „Archive”.
 
 Archiwum nie obejmuje całej bazy (ostatnie dwa dni i schemat). Pełna kopia ręcznie:
 
