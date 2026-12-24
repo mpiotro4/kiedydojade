@@ -84,6 +84,9 @@ export interface Route {
   stops: { name: string; lat: number; lon: number; request_stop: boolean }[];
 }
 
+/** when the shown data was fetched and made (/api/sources) */
+export interface Sources { positions_fetched_at: string | null; timetable_made_at: string | null; timetable_fetched_at: string | null }
+
 export interface Basemap { url: string; subdomains: string; attribution: string; max_native_zoom: number; dimmed: boolean }
 
 // ---- timetable (ScheduleJson) ----
