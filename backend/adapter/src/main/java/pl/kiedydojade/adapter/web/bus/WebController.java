@@ -56,6 +56,11 @@ class WebController {
         return Pages.html("bus.html");
     }
 
+    @GetMapping("/o-projekcie")
+    ResponseEntity<Resource> about() {
+        return Pages.html("about.html");
+    }
+
     @GetMapping("/agreement")
     ResponseEntity<Resource> agreementPage() {
         return Pages.html("agreement.html");

@@ -10,14 +10,14 @@ import './base.css';
 
 const logo = import.meta.env.BASE_URL + 'logo.png';
 
-export type PageId = 'map' | 'planner' | 'live' | 'schedule' | 'parking' | 'heatmap' | 'diagnostics' | 'agreement' | 'bus';
+export type PageId = 'map' | 'planner' | 'live' | 'schedule' | 'parking' | 'heatmap' | 'diagnostics' | 'agreement' | 'bus' | 'about';
 
 /**
  * The pages anyone may open. A browser that has opened a private page (only possible with the password) is the
  * author's and keeps the full menu on the public pages too; this only picks links, the server guards the data.
  */
-const PUBLIC: PageId[] = ['map', 'schedule', 'heatmap', 'bus'];
-const PUBLIC_HREF: Partial<Record<PageId, string>> = { map: '/', schedule: '/rozklad', heatmap: '/heatmapa', bus: '/autobus' };
+const PUBLIC: PageId[] = ['map', 'schedule', 'heatmap', 'bus', 'about'];
+const PUBLIC_HREF: Partial<Record<PageId, string>> = { map: '/', schedule: '/rozklad', heatmap: '/heatmapa', bus: '/autobus', about: '/o-projekcie' };
 const DEV_KEY = 'kd-dev';
 const readDev = () => { try { return localStorage.getItem(DEV_KEY) === '1'; } catch { return false; } };
 export const isDev = readDev();
@@ -27,6 +27,7 @@ const NAV: { id: PageId; href: string; dev?: boolean }[] = [
   { id: 'planner', href: '/app' },
   { id: 'schedule', href: '/rozklad' },
   { id: 'parking', href: '/parkingi' },
+  { id: 'about', href: '/o-projekcie' },
   { id: 'live', href: '/dev', dev: true },
   { id: 'bus', href: '/autobus', dev: true },
   { id: 'heatmap', href: '/heatmapa', dev: true },

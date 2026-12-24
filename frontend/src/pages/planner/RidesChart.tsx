@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { AxisTitles } from '../../shared/axis';
 import { delayVar } from '../../shared/delay';
 import { t } from '../../shared/i18n';
 import type { PlanRide, PlanTypical } from '../../shared/types';
 import { num, plusMinus, signed } from '../live/DelayChart';
 import '../live/DelayChart.css';
 
-const H = 220, ML = 40, MR = 12, MT = 12, MB = 40;
+const H = 234, ML = 54, MR = 12, MT = 12, MB = 54;
 const niceStep = (span: number) => [1, 2, 5, 10, 15, 20, 30].find(s => span / s <= 5) ?? 60;
 
 /** the app's own estimate of the delay at B: the last of the models (the naive one comes first), else the ride's forecast */
@@ -69,7 +70,7 @@ export function RidesChart({ rides, chosen, typical, onPick }: {
             </g>
           ))}
           {rides.map((r, i) => r.trip_id === chosen && (
-            <rect key={'c' + i} class="chosen" x={x(i) - slot / 2} y={MT} width={slot} height={H - MT - 4} />
+            <rect key={'c' + i} class="chosen" x={x(i) - slot / 2} y={MT} width={slot} height={H - MT - 18} />
           ))}
           {rides.map((r, i) => {
             const e = est[i];
@@ -92,10 +93,11 @@ export function RidesChart({ rides, chosen, typical, onPick }: {
           ))}
           {rides.map((r, i) => (
             <g key={'x' + i} class={'rlab' + (r.trip_id === chosen ? ' on' : '')}>
-              <text x={x(i)} y={H - 22} text-anchor="middle">{r.departure_expected}</text>
-              <text x={x(i)} y={H - 9} text-anchor="middle" class="arr">→ {r.arrival_expected}</text>
+              <text x={x(i)} y={H - 36} text-anchor="middle">{r.departure_expected}</text>
+              <text x={x(i)} y={H - 23} text-anchor="middle" class="arr">→ {r.arrival_expected}</text>
             </g>
           ))}
+          <AxisTitles x={t.axes.ride} y={t.axes.delayAtDestination} height={H} plot={{ left: ML, right: W - MR, top: MT, bottom: H - MB }} />
           {hover != null && <line class="cross" x1={x(hover)} x2={x(hover)} y1={MT} y2={H - MB} />}
           <rect x={ML} y={MT} width={pw} height={H - MT} fill="transparent" style={{ touchAction: 'pan-y', cursor: 'pointer' }}
                 onPointerMove={ev => setHover(at(ev))} onPointerLeave={() => setHover(null)}

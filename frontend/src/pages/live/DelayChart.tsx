@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { AxisTitles } from '../../shared/axis';
 import { delayVar } from '../../shared/delay';
 import { t } from '../../shared/i18n';
 import './DelayChart.css';
@@ -21,7 +22,7 @@ export interface ChartPoint {
   hit: boolean | null;
 }
 
-const H = 190, ML = 44, MR = 16, MT = 10, MB = 22;
+const H = 204, ML = 56, MR = 16, MT = 10, MB = 36;
 
 /** 5, 2.5, −1 (a real minus sign) */
 export const num = (n: number) => (n < 0 ? '−' : '') + (Number.isInteger(n) ? Math.abs(n) : Math.abs(n).toFixed(1));
@@ -117,8 +118,9 @@ export function DelayChart({ points }: { points: ChartPoint[] }) {
                     style={{ fill: delayVar(p.delay) }} />
           ))}
           {points.map((p, i) => (i % labelEvery === 0 || i === n - 1) && (i === n - 1 || n - 1 - i >= labelEvery / 2) && (
-            <text key={'x' + i} class="xlab" x={x(i)} y={H - 7} text-anchor="middle">{p.seq}</text>
+            <text key={'x' + i} class="xlab" x={x(i)} y={H - 21} text-anchor="middle">{p.seq}</text>
           ))}
+          <AxisTitles x={t.axes.stop} y={t.axes.delay} height={H} plot={{ left: ML, right: W - MR, top: MT, bottom: H - MB }} />
           {hover != null && <line class="cross" x1={x(hover)} x2={x(hover)} y1={MT} y2={H - MB} />}
           <rect x={ML - 6} y={MT} width={pw + 12} height={H - MT - MB} fill="transparent"
                 onPointerMove={move} onPointerLeave={() => setHover(null)} />
