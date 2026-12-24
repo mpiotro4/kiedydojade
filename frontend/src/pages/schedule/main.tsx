@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { getJson, query } from '../../shared/api';
 import { DelayLegend, DelayPill, Header, isDev, LiveToggle, mount, Stat, Stats, StatusItem, StatusStrip, TableBox, viewPath } from '../../shared/components';
-import { forecastHit, ForecastPill, HitMark, range } from '../../shared/forecast';
+import { forecastHit, ForecastTime, HitMark } from '../../shared/forecast';
 import { fmtDelay, shortTrip, warsaw } from '../../shared/format';
 import { t } from '../../shared/i18n';
 import { useInterval } from '../../shared/hooks';
@@ -168,7 +168,7 @@ function Board({ s, loaded, scrollNext }: { s: Schedule | null; loaded: boolean;
   return (
     <TableBox tall><table class="data board">
       <thead><tr><th>{t.common.scheduled}</th><th>{t.live.colActual}</th>
-        <th title={t.common.forecastRangeTitle + '\n' + t.common.forecastDelayTitle}>{t.common.forecast}</th><th title={t.live.vsTimetableTitle}><span class="wide">{t.live.vsTimetable}</span><span class="narrow-only">{t.common.delay}</span></th>
+        <th title={t.common.forecastRangeTitle}>{t.common.forecast}</th><th title={t.live.vsTimetableTitle}><span class="wide">{t.live.vsTimetable}</span><span class="narrow-only">{t.common.delay}</span></th>
         <th class="wide" title={t.live.enRouteTitle}>{t.live.enRoute}</th>
         <th class="wide">{t.common.brigade}</th><th class="wide">{t.common.direction}</th>{isDev && <th class="wide">{t.common.trip}</th>}</tr></thead>
       <tbody ref={body}>{rows}</tbody>
@@ -187,8 +187,8 @@ function BoardRow({ r, date, past, next }: { r: ScheduleRow; date: string; past:
       <td class="t">{r.scheduled}{r.day_offset ? <> <small>{t.schedule.nextDay}</small></> : null}</td>
       <td>{r.actual ? <>{r.actual}{r.method && <div class="muted sub">{r.method}</div>}</>
         : past && !late ? <span class="nodata">{t.schedule.noData}</span> : null}</td>
-      <td>{f ? <>{range(f)}<div><ForecastPill f={f} scheduled={r.scheduled} />{' '}
-        <HitMark hit={r.actual ? forecastHit(f, r.actual) : null} /></div></> : <span class="muted">–</span>}</td>
+      <td>{f ? <ForecastTime f={f} scheduled={r.scheduled}>{' '}
+        <HitMark hit={r.actual ? forecastHit(f, r.actual) : null} /></ForecastTime> : <span class="muted">–</span>}</td>
       <td><DelayPill d={r.delay_min} empty="" />
         {r.en_route_min != null && <div class="narrow-only muted sub">{t.live.enRoute}<br />{fmtDelay(r.en_route_min)}</div>}</td>
       <td class="wide"><DelayPill d={r.en_route_min} empty="" />

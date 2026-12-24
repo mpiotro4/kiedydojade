@@ -51,7 +51,7 @@
 .ride-live .livedot { width: 7px; height: 7px; }
 .ride-est { display: grid; gap: 3px; font-size: var(--fs-sm); }
 .ride-est small { font-size: var(--fs-xs); color: var(--muted); }
-.est-row { display: grid; grid-template-columns: 1fr auto 5.5em; align-items: center; gap: var(--s2); }
+.est-row { display: grid; grid-template-columns: 1fr auto 6.5em; align-items: center; gap: var(--s2); }
 .est-name { cursor: help; text-decoration: underline dotted var(--line); text-underline-offset: 3px; }
 .est-pm { color: var(--soft); font-variant-numeric: tabular-nums; text-align: right; }
 
@@ -77,7 +77,7 @@
   .ride-dir { flex: 1 1 0; min-width: 0; }
   .ride-times { gap: var(--s2); }
   .ride-t b { font-size: 22px; }
-  .est-row { grid-template-columns: minmax(0, 1fr) auto 4.5em; }
+  .est-row { grid-template-columns: minmax(0, 1fr) auto 6em; }
 }
 
 /* the bus comparison chart under the rides (RidesChart.tsx; the chart's own look is in pages/live/DelayChart.css) */

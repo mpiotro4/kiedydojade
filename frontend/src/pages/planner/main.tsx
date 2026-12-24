@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { createMap } from '../../map/map';
 import { getJson, query } from '../../shared/api';
 import { DelayPill, Header, mount } from '../../shared/components';
-import { cssVar, delayVarName } from '../../shared/delay';
+import { cssVar, delayVar, delayVarName, textOnDelay } from '../../shared/delay';
 import { ago, esc, fmtDelay, warsaw } from '../../shared/format';
 import { useInterval } from '../../shared/hooks';
 import { t } from '../../shared/i18n';
@@ -192,7 +192,7 @@ function RideCard({ r, on, clock, onPick }: { r: PlanRide; on: boolean; clock: n
   );
 }
 
-/** The delay at B as each model estimates it, side by side, each with its ± range; hover a name for how it works. */
+/** The arrival at B as each model estimates it, each with its range; hover a name for how it works. */
 function Estimates({ r }: { r: PlanRide }) {
   return (
     <div class="ride-est">
@@ -202,8 +202,8 @@ function Estimates({ r }: { r: PlanRide }) {
         return (
           <div class="est-row" key={e.model}>
             <span class="est-name" title={m ? `${m.how} (${e.model})` : undefined}>{m?.name ?? e.model}</span>
-            <DelayPill d={e.delay_min} />
-            {e.plus_minus_min != null && <span class="est-pm" title={t.planner.plusMinusTip}>± {e.plus_minus_min.toFixed(1)} min</span>}
+            <span class="pill" style={{ background: delayVar(e.delay_min), color: textOnDelay(e.delay_min) }}>{t.common.about(e.at)}</span>
+            {e.p10 && e.p90 && <span class="est-pm" title={t.planner.rangeTip}>{e.p10}–{e.p90}</span>}
           </div>
         );
       })}

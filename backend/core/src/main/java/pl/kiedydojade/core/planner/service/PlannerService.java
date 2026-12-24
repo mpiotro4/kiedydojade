@@ -239,7 +239,9 @@ public class PlannerService {
         for (Forecaster m : compared) {
             m.forecast(trip, r.toSeq(), moment).ifPresent(f -> out.add(new PlanJson.Estimate(m.version(),
                     minutes(r.toScheduled(), f.at()), f.p10() == null || f.p90() == null ? null
-                    : Precision.TENTH.round(Times.seconds(f.p10(), f.p90()) / 120))));
+                    : Precision.TENTH.round(Times.seconds(f.p10(), f.p90()) / 120),
+                    Times.hm(f.at()), f.p10() == null ? null : Times.hm(f.p10()),
+                    f.p90() == null ? null : Times.hm(f.p90()))));
         }
         return out;
     }

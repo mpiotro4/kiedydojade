@@ -3,7 +3,8 @@ import { AxisTitles } from '../../shared/axis';
 import { delayVar } from '../../shared/delay';
 import { t } from '../../shared/i18n';
 import type { PlanRide, PlanTypical } from '../../shared/types';
-import { num, plusMinus, signed } from '../live/DelayChart';
+import { arrivalText } from '../../shared/forecast';
+import { num, signed } from '../live/DelayChart';
 import '../live/DelayChart.css';
 
 const H = 234, ML = 54, MR = 12, MT = 12, MB = 54;
@@ -125,7 +126,7 @@ function Tip({ r, e, ty, left, width }: { r: PlanRide; e: { mid: number; pm: num
   return (
     <div class="delay-chart-tip" style={flip ? { right: width - left + 10 } : { left: left + 10 }}>
       <div class="strong">{c.departs} {r.departure_expected} · {c.arrives} {r.arrival_expected} <span class="muted">({c.scheduled} {r.arrival_scheduled})</span></div>
-      {e ? <div>{c.delayAt} <b>{e.pm != null ? plusMinus(e.mid - e.pm, e.mid + e.pm) : `${signed(e.mid)} min`}</b></div> : <div class="muted">{c.noForecast}</div>}
+      {e ? <div>{c.forecastArrival} <b>{arrivalText(r.estimates[r.estimates.length - 1] ?? { at: r.arrival_expected, p10: null, p90: null })}</b></div> : <div class="muted">{c.noForecast}</div>}
       {r.last_seen?.delay_min != null && <div>{c.currentNow} <b>{signed(r.last_seen.delay_min)} min</b></div>}
       {ty && <div>{c.typicalAt(ty.n)} <b>{signed(ty.median)} min</b> <span class="muted">({num(ty.min)} … {num(ty.max)})</span></div>}
     </div>

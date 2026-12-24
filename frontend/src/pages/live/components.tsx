@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
 import { delayVar, textOnDelay } from '../../shared/delay';
-import { forecastHit, ForecastPill, HitMark, minutes, minutesLate, range } from '../../shared/forecast';
+import { forecastHit, ForecastTime, HitMark, minutes, minutesLate, range } from '../../shared/forecast';
 import { DelayPill, Dot, LiveToggle, StatusItem, viewPath } from '../../shared/components';
 import { DataTable, type Col } from '../../shared/table';
 import { shortTrip } from '../../shared/format';
@@ -427,19 +427,21 @@ function shownForecast(s: StopDetail): { f: { at: string; p10: string | null; p9
 
 const HitCell = ({ s }: { s: StopDetail }) => <HitMark hit={shownForecast(s)?.hit ?? null} />;
 
-/** The forecast cell: the arrival range. Hovering lists every forecast kept for the stop. */
-function ForecastCell({ s }: { s: StopDetail }) {
+/** The forecast cell: the arrival time and its range. Hovering lists every forecast kept for the stop. */
+function ForecastCell({ s, mark }: { s: StopDetail; mark?: boolean }) {
   const issued = s.issued ?? [];
   const history = issued.length
     ? t.live.forecastIssuedTitle + '\n' + issued.map(f => `${f.issued}: ${range(f)}`).join('\n')
     : undefined;
   const shown = shownForecast(s);
-  return shown ? <span title={history}>{range(shown.f)}</span> : <span class="muted" title={history}>–</span>;
+  return shown
+    ? <div title={history}><ForecastTime f={shown.f} scheduled={s.scheduled}>{mark && <> <HitMark hit={shown.hit} /></>}</ForecastTime></div>
+    : <span class="muted" title={history}>–</span>;
 }
 
 function ForecastDelayCell({ s }: { s: StopDetail }) {
   const shown = shownForecast(s);
-  return shown ? <ForecastPill f={shown.f} scheduled={s.scheduled} /> : <span class="muted">–</span>;
+  return shown ? <DelayPill d={minutesLate(shown.f.at, s.scheduled)} /> : <span class="muted">–</span>;
 }
 
 const STOP_COLS: Col<StopDetail>[] = [
@@ -465,8 +467,8 @@ const STOP_COLS_DESKTOP: Col<StopDetail>[] = [
   byId(STOP_COLS, 'sched'),
   { id: 'act', label: t.live.colActual, value: s => s.actual,
     cell: s => <>{s.actual ?? ''}{s.method && <div class="muted sub">{s.method}</div>}</> },
-  { id: 'fc', label: t.common.forecast, title: t.common.forecastRangeTitle + '\n' + t.common.forecastDelayTitle, num: true,
-    cell: s => <><ForecastCell s={s} /><div><ForecastDelayCell s={s} /> <HitCell s={s} /></div></> },
+  { id: 'fc', label: t.common.forecast, title: t.common.forecastRangeTitle, num: true,
+    cell: s => <ForecastCell s={s} mark /> },
   byId(STOP_COLS, 'delay'),
 ];
 
@@ -477,7 +479,7 @@ function chartPoint(s: StopDetail): ChartPoint {
   const late = (hm: string | null | undefined) => (hm ? minutesLate(hm, s.scheduled) : null);
   return {
     seq: s.seq, name: s.name, scheduled: s.scheduled, actual: s.actual, delay: s.delay_min,
-    lo: late(f?.p10), hi: late(f?.p90), mid: late(f?.at), hit: shown?.hit ?? null,
+    lo: late(f?.p10), hi: late(f?.p90), mid: late(f?.at), fc: f ?? null, hit: shown?.hit ?? null,
   };
 }
 

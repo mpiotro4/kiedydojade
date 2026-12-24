@@ -229,9 +229,13 @@ final class Presenter {
             stops.add(new WebJson.DayStop(p.seq(), p.stopName(), Times.hm(p.scheduled()), Times.hms(p.actual()),
                     Precision.TENTH.round(Times.minutes(midnight, p.actual())), Precision.TENTH.round(p.delayMin()),
                     late(p.scheduled(), p.p10()), late(p.scheduled(), p.p90()), late(p.scheduled(), p.predicted()),
-                    hit(p)));
+                    hit(p), clock(p.predicted()), clock(p.p10()), clock(p.p90())));
         }
         return new WebJson.VehicleDay(vehicle, day.toString(), trips);
+    }
+
+    private static String clock(Instant t) {
+        return t == null ? null : Times.hm(t);
     }
 
     private static Double late(Instant scheduled, Instant t) {

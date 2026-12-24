@@ -25,13 +25,14 @@ export const pl = {
     delay: 'Opóźnienie',
     scheduled: 'Rozkład',
     forecast: 'Prognoza',
+    about: (time: string) => `ok. ${time}`,
     forecastDelay: 'Opóźn. (prognoza)',
     forecastHit: 'Trafiona',
     forecastHitTitle: 'czy autobus przyjechał w przedziale prognozy (tej sprzed ok. 15 min przed przyjazdem). Tylko dla minionych przystanków: ✓ trafiona, ✗ nie trafiona',
     forecastHitYes: 'autobus przyjechał w przedziale prognozy',
     forecastHitNo: 'autobus przyjechał poza przedziałem prognozy',
-    forecastDelayTitle: 'prognozowane opóźnienie względem rozkładu: środek zakresu ± połowa jego szerokości (80% przypadków), w minutach',
-    forecastRangeTitle: 'przewidywany przedział przyjazdu: autobus mieści się w nim w ok. 80% przypadków',
+    forecastDelayTitle: 'prognozowane opóźnienie względem rozkładu, w minutach',
+    forecastRangeTitle: 'przewidywana godzina przyjazdu, a pod nią przedział, w którym autobus mieści się w ok. 80% przypadków; kolor: opóźnienie względem rozkładu',
     reason: 'Powód',
     warsawTime: 'czas Warszawy',
     refreshedEvery: (s: number) => `odświeżane co ${s} s`,
@@ -83,7 +84,7 @@ export const pl = {
     refreshing: 'odświeżanie',
     noRides: 'Brak bezpośrednich autobusów w najbliższym czasie. Rozkład może nie być zapisany dla tego dnia.',
     note: (line: string) => `Na razie tylko linia ${line} i tylko połączenia bez przesiadek. `
-      + 'Przewidywane godziny pochodzą z modelu czasów przejazdu. W zakresie ± powinno się mieścić ok. 8 na 10 autobusów.',
+      + 'Przewidywane godziny pochodzą z modelu czasów przejazdu. W podanym przedziale godzin powinno się mieścić ok. 8 na 10 autobusów.',
     refreshed: (s: number) => `Odświeżane co ${s} s.`,
     leavingNow: 'odjeżdża teraz',
     inMinutes: (n: number) => `za ${n} min`,
@@ -93,16 +94,16 @@ export const pl = {
     lastSeen: (stop: string, ago: string) => `ostatnio ${stop}, ${ago} temu`,
     notMeasured: 'wg rozkładu · autobus jeszcze nie wyruszył lub nie ma pomiaru',
     notOnTheRoad: 'jeszcze nie wyruszył: brak danych na żywo',
-    estimatesTitle: (stop: string) => `Przewidywane opóźnienie: ${stop}`,
-    plusMinusTip: 'zakres, w którym powinno się mieścić ok. 8 na 10 autobusów',
+    estimatesTitle: (stop: string) => `Przewidywany przyjazd: ${stop}`,
+    rangeTip: 'przedział, w którym powinno się mieścić ok. 8 na 10 autobusów',
     models: {
       'naive-keep-delay-v1': {
         name: 'Utrzyma obecne opóźnienie',
-        how: 'Opóźnienie zmierzone na ostatnim przystanku zostaje do końca. ± to o ile ta metoda myliła się w tygodniu danych z przeszłości przy takim wyprzedzeniu.',
+        how: 'Opóźnienie zmierzone na ostatnim przystanku zostaje do końca. Przedział wynika z tego, o ile ta metoda myliła się w tygodniu danych z przeszłości przy takim wyprzedzeniu.',
       },
       'segments-v1': {
         name: 'Model czasów przejazdu',
-        how: 'Sumuje typowe czasy przejazdu między przystankami (ostatnie 4 tygodnie, ten sam typ dnia i pora) i uwzględnia, jak jadą autobusy tuż przed nim. ± wynika z tego, jak bardzo te czasy się wahają.',
+        how: 'Sumuje typowe czasy przejazdu między przystankami (ostatnie 4 tygodnie, ten sam typ dnia i pora) i uwzględnia, jak jadą autobusy tuż przed nim. Przedział wynika z tego, jak bardzo te czasy się wahają.',
       },
     } as Record<string, { name: string; how: string }>,
     positionAge: (ago: string) => `pozycja sprzed ${ago}`,
@@ -115,7 +116,7 @@ export const pl = {
       timetable: '0 = rozkład',
       hint: 'Pod każdym autobusem: odjazd i przewidywany przyjazd.',
       departs: 'odjazd', arrives: 'przyjazd', scheduled: 'rozkład',
-      delayAt: 'opóźnienie na przystanku docelowym',
+      forecastArrival: 'prognoza: przyjazd',
       currentNow: 'opóźnienie teraz',
       typicalAt: (n: number) => `typowo (${n} ${n === 1 ? 'dzień' : 'dni'})`,
       noForecast: 'brak prognozy, wg rozkładu',
@@ -232,8 +233,8 @@ export const pl = {
       scheduled: 'rozkład',
       came: 'był',
       delay: 'opóźnienie',
-      forecastBefore: 'prognoza sprzed ok. 15 min',
-      forecastNow: 'prognoza',
+      forecastBefore: 'prognoza sprzed ok. 15 min: przyjazd',
+      forecastNow: 'prognoza: przyjazd',
     },
     colStop: 'Przystanek',
     requestStopShort: ' (n/ż)',
@@ -260,8 +261,8 @@ export const pl = {
     helpTitle: 'Jak czytać.',
     help: '„Rozkład” to godzina odjazdu z wybranego przystanku według rozkładu (na ostatnim przystanku: przyjazdu). '
       + '„Rzecz.” to godzina, o której autobus faktycznie odjechał, ustalona z jego pozycji GPS; puste oznacza, że nic nie zmierzono '
-      + '(kurs jeszcze się nie odbył albo kolektor go nie zarejestrował). „Wzgl. rozkładu” to o ile później niż w rozkładzie autobus tu był (razem z późnym wyjazdem z pętli), a „Na trasie” to część stracona po drodze (minus: nadrobiona). „Prognoza” to przedział, w którym autobus mieści się w ok. 80% przypadków, '
-      + 'a pod nim opóźnienie, jakie z niego wynika. Przy minionym kursie to prognoza sprzed ok. 15 min przed przyjazdem: ✓ trafiona, ✗ nie. '
+      + '(kurs jeszcze się nie odbył albo kolektor go nie zarejestrował). „Wzgl. rozkładu” to o ile później niż w rozkładzie autobus tu był (razem z późnym wyjazdem z pętli), a „Na trasie” to część stracona po drodze (minus: nadrobiona). „Prognoza” to przewidywana godzina przyjazdu, '
+      + 'a pod nią przedział, w którym autobus mieści się w ok. 80% przypadków. Przy minionym kursie to prognoza sprzed ok. 15 min przed przyjazdem: ✓ trafiona, ✗ nie. '
       + 'Godziny po północy mają przy sobie „+1 dzień”. Rozkład pochodzi z zapisanych kopii dnia: dla dat spoza zapisanego okresu nie ma danych.',
     choose: 'Wybierz linię, kierunek i przystanek',
     nearest: '▶ najbliższy kurs',
