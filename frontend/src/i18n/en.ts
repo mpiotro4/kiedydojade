@@ -314,6 +314,7 @@ export const en: Texts = {
     reference: 'Compared with',
     typical: 'the typical time (whole day)',
     schedule: 'the timetable',
+    wholeDayNote: 'For the whole day the comparison is with the timetable, because the typical time is the whole day\'s median.',
     legend: { faster: 'over 10% faster', ok: '±10%', d1: '10–25% slower', d3: '25–50% slower', d6: 'over 50% slower' },
     unsure: (n: number) => `dashed: fewer than ${n} crossings`,
     noData: 'grey: no crossings in the window',
