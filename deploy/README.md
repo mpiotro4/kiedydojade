@@ -24,7 +24,7 @@ One-time setup:
 Public: the live map (`/`), the timetable (`/rozklad`), the heatmap (`/heatmapa`), a bus's whole day (`/autobus`), the page about the project (`/o-projekcie`),
 and what they ask for (`/api/live`, `/api/map`, `/api/sources`, `/api/routes`, `/api/vehicle/{id}`, `/api/vehicle/{id}/day`,
 `/api/vehicles`, `/api/at`, `/api/frames`, `/api/trip`, `/api/schedule`, `/api/schedule/options`, `/api/segments`,
-`/api/segments/heat`, `/static/`), plus `/health` for monitoring. Everything else, including the app under `/app` and its other pages and endpoints, sits behind basic
+`/api/segments/heat`, `/api/retention`, `/static/`), plus `/health` for monitoring. Everything else, including the app under `/app` and its other pages and endpoints, sits behind basic
 auth in Caddy. The expensive endpoints are also limited in the app (`kiedy.web` in `application.yml`: requests served
 at once, per client, a separate database pool with a statement timeout). On the server:
 
@@ -44,7 +44,8 @@ holds exactly as many rows as were sent. If the upload fails, nothing is deleted
 
 Archived: `positions`, `stop_passages`, `forecasts`, `timetable_trips`, `timetable_stop_times`, `parking_readings`,
 plus copies of the day's `timetable_shapes` and of `parking_lots`. `segment_crossings` (heatmap) is deleted with the
-passages without a copy: it is computed from the tables above. The pages show only what is still in the database.
+passages without a copy: it is computed from the tables above. The pages show only what is still in the database, and
+say how far back that is (`/api/retention`, from the same settings; `docker compose up -d` after changing `.env`).
 
 One-time setup on the server:
 
