@@ -105,6 +105,9 @@ function App() {
 
   const cells = useMemo(() => new Map((heat?.segments ?? []).map(c => [keyOf(c), c])), [heat]);
   const minN = heat?.min_n ?? 5;
+  // The typical time is the whole day's median, so the whole day against it would always read +0%.
+  const wholeDay = filter.slotFrom === 0 && filter.slotTo === 48;
+  const ref: Ref = wholeDay ? 'schedule' : filter.ref;
   const shown = useMemo(() => (shapes?.segments ?? []).filter(s => !filter.line || s.lines.includes(filter.line)),
     [shapes, filter.line]);
 
@@ -113,18 +116,18 @@ function App() {
     if (!l) return;
     l.draw(shown.map((s): DrawnSegment => {
       const c = cells.get(keyOf(s));
-      const ratio = c ? ratioOf(c, filter.ref) : null;
-      return { key: keyOf(s), points: s.points, ratio, unsure: !!c && c.n < minN, tooltip: () => tooltip(s, c!, filter.ref) };
+      const ratio = c ? ratioOf(c, ref) : null;
+      return { key: keyOf(s), points: s.points, ratio, unsure: !!c && c.n < minN, tooltip: () => tooltip(s, c!, ref) };
     }));
     const b = l.bounds();
     if (!fitted.current && b.isValid()) { fitted.current = true; map.current?.fitBounds(b, { padding: [30, 30] }); }
-  }, [shown, cells, filter.ref, minN]);
+  }, [shown, cells, ref, minN]);
 
   const worst = useMemo(() => shown.flatMap(s => {
     const c = cells.get(keyOf(s));
-    const r = c && refOf(c, filter.ref);
+    const r = c && refOf(c, ref);
     return c && r && c.n >= minN ? [{ s, c, lost: c.median_s - r, ratio: c.median_s / r - 1 }] : [];
-  }).sort((a, b) => b.lost - a.lost).slice(0, 15), [shown, cells, filter.ref, minN]);
+  }).sort((a, b) => b.lost - a.lost).slice(0, 15), [shown, cells, ref, minN]);
 
   const withData = shown.filter(s => cells.has(keyOf(s))).length;
   const set = (patch: Partial<Filter>) => setFilter(f => ({ ...f, ...patch }));
@@ -178,11 +181,12 @@ function App() {
               </select>
             </label>
             <label>{t.heatmap.reference}
-              <select value={filter.ref} onChange={e => set({ ref: e.currentTarget.value as Ref })}>
-                <option value="typical">{t.heatmap.typical}</option>
+              <select value={ref} onChange={e => set({ ref: e.currentTarget.value as Ref })}>
+                <option value="typical" disabled={wholeDay}>{t.heatmap.typical}</option>
                 <option value="schedule">{t.heatmap.schedule}</option>
               </select>
             </label>
+            {wholeDay && <p class="muted heat-ref-note">{t.heatmap.wholeDayNote}</p>}
           </div>
 
           <div class="legend heat-legend">
