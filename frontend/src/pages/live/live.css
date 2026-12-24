@@ -165,11 +165,14 @@
   .linepick-pop { left: 8px; right: 8px; width: auto; z-index: 1200; }
 }
 @media (max-width: 640px) {
-  /* a row of its own under the title, as wide as the screen */
-  .page-header .linepick { order: 1; flex: 1 1 100%; margin: 0 -72px 2px 0; }
-  .live-page .page-nav { order: 2; }
-  .linepick .linepick-toggle { width: 100%; padding: 10px 14px; font-size: 16px; }
-  .linepick-caret { margin-left: auto; }
+  /* beside the title, on the right: "Wybierz linie", or how many are chosen when not all */
+  .page-header .linepick { margin-left: auto; }
+  .live-page .page-header h1 { white-space: nowrap; }
+  .linepick .linepick-toggle { padding: 7px 12px; }
+  .linepick.all-lines .linepick-count, .linepick:not(.all-lines) .linepick-text { display: none; }
+  .live-page .status-strip { min-height: 0; padding: 3px var(--s3); }
+  .live-controls { width: 100%; }
+  .live-controls .seg { margin-left: auto; }
   .tabs { padding: 0 var(--s1); }
   .tabs button { padding: 9px 8px; gap: 4px; }
   .panel-body table.data td { padding: 8px 6px; }
