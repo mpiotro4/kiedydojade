@@ -238,7 +238,7 @@ export const pl = {
     helpTitle: 'Jak czytać.',
     help: '„Rozkład” to godzina odjazdu z wybranego przystanku według rozkładu (na ostatnim przystanku: przyjazdu). '
       + '„Rzecz.” to godzina, o której autobus faktycznie odjechał, ustalona z jego pozycji GPS; puste oznacza, że nic nie zmierzono '
-      + '(kurs jeszcze się nie odbył albo kolektor go nie zarejestrował). „Prognoza” to przedział, w którym autobus mieści się w ok. 80% przypadków, '
+      + '(kurs jeszcze się nie odbył albo kolektor go nie zarejestrował). „Wzgl. rozkładu” to o ile później niż w rozkładzie autobus tu był (razem z późnym wyjazdem z pętli), a „Na trasie” to część stracona po drodze (minus: nadrobiona). „Prognoza” to przedział, w którym autobus mieści się w ok. 80% przypadków, '
       + 'a pod nim opóźnienie, jakie z niego wynika. Przy minionym kursie to prognoza sprzed ok. 15 min przed przyjazdem: ✓ trafiona, ✗ nie. '
       + 'Godziny po północy mają przy sobie „+1 dzień”. Rozkład pochodzi z zapisanych kopii dnia: dla dat spoza zapisanego okresu nie ma danych.',
     choose: 'Wybierz linię, kierunek i przystanek',
@@ -289,7 +289,7 @@ export const pl = {
   },
 
   heatmap: {
-    title: 'Gorące odcinki',
+    title: 'Mapa cieplna',
     days: 'Dni',
     dayNames: { weekday: 'pn–pt', saturday: 'soboty', sunday: 'niedziele i święta', all: 'wszystkie' } as Record<string, string>,
     hours: 'Godziny',
@@ -443,7 +443,7 @@ export const pl = {
   },
 
   bus: {
-    title: 'Opóźnienie autobusu w ciągu dnia',
+    title: 'Dzień brygady',
     chooseLine: 'Wybierz linię',
     bus: 'Autobus',
     runLabel: (brygada: string, from: string, to: string, vehicle: string) => `brygada ${brygada} · ${from}–${to} · pojazd ${vehicle}`,

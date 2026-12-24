@@ -57,11 +57,12 @@ class ScheduleControllerTest {
                 public List<ScheduleView.Arrival> arrivals(String line, String dir, String stop, LocalDate day) {
                     return List.of(
                             new ScheduleView.Arrival("a:b:c:t1", "004", "Olesin", "0", 2, T0900, T0900.plusSeconds(150), 2.5,
-                                    "dwell", "1001", null),
+                                    "dwell", "1001", null,
+                                    new ScheduleView.Start("Metro", 1.0, false)),
                             new ScheduleView.Arrival("a:b:c:t2", "005", "Olesin", "0", 2, T0900.plusSeconds(3600), null, null,
-                                    null, null, null),
+                                    null, null, null, null),
                             new ScheduleView.Arrival("a:b:c:t3", "006", "Olesin", "0", 2, T0900.plusSeconds(3600 * 20), null,
-                                    null, null, null, null));
+                                    null, null, null, null, null));
                 }
             };
         }
@@ -132,7 +133,9 @@ class ScheduleControllerTest {
                 .andExpect(jsonPath("$.rows.length()").value(3)).andExpect(jsonPath("$.rows[0].scheduled").value("09:00"))
                 .andExpect(jsonPath("$.rows[0].actual").value("09:02:30"))
                 .andExpect(jsonPath("$.rows[0].method").value("postój"))
-                .andExpect(jsonPath("$.rows[0].forecast").doesNotExist())          // already measured
+                .andExpect(jsonPath("$.rows[0].forecast").doesNotExist())          // none was stored
+                .andExpect(jsonPath("$.rows[0].en_route_min").value(1.5))           // 2.5 here, 1.0 at Metro
+                .andExpect(jsonPath("$.rows[0].en_route_from").value("Metro"))
                 .andExpect(jsonPath("$.next_index").value(1))                       // 10:00 is the first at/after 09:30
                 .andExpect(jsonPath("$.rows[1].forecast.at").exists())              // within 3 h ahead
                 .andExpect(jsonPath("$.rows[2].forecast").doesNotExist())           // too far ahead

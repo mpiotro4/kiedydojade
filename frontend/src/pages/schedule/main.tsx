@@ -139,7 +139,7 @@ function Summary({ s }: { s: Schedule }) {
   return <Stats>{tiles.map(([k, v]) => <Stat key={k} label={k} value={v} />)}</Stats>;
 }
 
-const COLS = isDev ? 7 : 6;
+const COLS = isDev ? 8 : 7;
 
 /** The day's trips at the stop, grouped by hour; the nearest one marked and, when asked, scrolled into view. */
 function Board({ s, loaded, scrollNext }: { s: Schedule | null; loaded: boolean; scrollNext: { current: boolean } }) {
@@ -168,7 +168,8 @@ function Board({ s, loaded, scrollNext }: { s: Schedule | null; loaded: boolean;
   return (
     <TableBox tall><table class="data board">
       <thead><tr><th>{t.common.scheduled}</th><th>{t.live.colActual}</th>
-        <th title={t.common.forecastRangeTitle + '\n' + t.common.forecastDelayTitle}>{t.common.forecast}</th><th>{t.common.delay}</th>
+        <th title={t.common.forecastRangeTitle + '\n' + t.common.forecastDelayTitle}>{t.common.forecast}</th><th title={t.live.vsTimetableTitle}><span class="wide">{t.live.vsTimetable}</span><span class="narrow-only">{t.common.delay}</span></th>
+        <th class="wide" title={t.live.enRouteTitle}>{t.live.enRoute}</th>
         <th class="wide">{t.common.brigade}</th><th class="wide">{t.common.direction}</th>{isDev && <th class="wide">{t.common.trip}</th>}</tr></thead>
       <tbody ref={body}>{rows}</tbody>
     </table></TableBox>
@@ -188,7 +189,10 @@ function BoardRow({ r, date, past, next }: { r: ScheduleRow; date: string; past:
         : past && !late ? <span class="nodata">{t.schedule.noData}</span> : null}</td>
       <td>{f ? <>{range(f)}<div><ForecastPill f={f} scheduled={r.scheduled} />{' '}
         <HitMark hit={r.actual ? forecastHit(f, r.actual) : null} /></div></> : <span class="muted">–</span>}</td>
-      <td><DelayPill d={r.delay_min} empty="" /></td>
+      <td><DelayPill d={r.delay_min} empty="" />
+        {r.en_route_min != null && <div class="narrow-only muted sub">{t.live.enRoute}<br />{fmtDelay(r.en_route_min)}</div>}</td>
+      <td class="wide"><DelayPill d={r.en_route_min} empty="" />
+        {r.en_route_from && <div class="muted sub">{t.live.sinceShort(r.en_route_from)}</div>}</td>
       <td class="wide">{r.vehicle
         ? <a href={'/autobus?' + query({ vehicle: r.vehicle, date })} title={t.bus.dayLinkTitle}>{r.brigade}</a> : r.brigade}</td>
       <td class="wide">{r.headsign}</td>{isDev && <td class="muted wide">{shortTrip(r.trip_id)}</td>}

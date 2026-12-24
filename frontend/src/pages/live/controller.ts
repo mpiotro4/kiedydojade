@@ -26,6 +26,7 @@ let routesFaded = false;       // a selected trip hides the other routes
 let detailLine: string | null = null;   // the line of the trip in the detail table
 let shownTrip: TripDetail | null = null;
 let detailAt = 0, loadSeq = 0;
+let fitRoute = false;          // a bus was just chosen: fit the map to its trip once it is here
 
 /** what was fetched last, so a change of lines or selection redraws without fetching again */
 let picture: { kind: 'live'; snap: LiveSnapshot } | { kind: 'at'; buses: AtBus[] } | null = null;
@@ -296,6 +297,7 @@ function selectVehicle(vehicle: string) {
   selection.value = { kind: 'vehicle', id: vehicle };
   panelTab.value = 'detail';
   sheet.value = 'half';                    // on a phone: the stops below, the route on the map above
+  fitRoute = true;
   showVehicleDetail(vehicle);
   render();                                // the selection ring
 }
@@ -305,6 +307,7 @@ function selectTrip(tripId: string | null) {
   selection.value = { kind: 'trip', id: tripId };
   panelTab.value = 'detail';
   sheet.value = 'half';                    // on a phone: the stops below, the route on the map above
+  fitRoute = true;
   showTripDetail(true, true);
   render();                                // a playback redraws by itself
 }
@@ -354,10 +357,17 @@ function showDetail(d: TripDetail, title: string) {
   shownTrip = d;
   drawSelectedRoute(d);
   detail.value = { title, trip: d };
+  // only on the click: a refresh must not take back what the user moved to since
+  if (fitRoute && d.points.length) {
+    fitRoute = false;
+    map.invalidateSize();                  // on a phone the sheet may just have changed the map's height
+    // room below for the time bar, which lies over the map
+    map.fitBounds(L.latLngBounds(d.points), { paddingTopLeft: [30, 30], paddingBottomRight: [30, 90] });
+  }
 }
 
 export function clearSelection() {
-  selection.value = null; detailLine = null; shownTrip = null;
+  selection.value = null; detailLine = null; shownTrip = null; fitRoute = false;
   if (panelTab.value === 'detail') panelTab.value = 'buses';
   selLayer.clearLayers();
   fadeRoutes(false);

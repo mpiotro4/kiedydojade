@@ -110,6 +110,9 @@ public class ScheduleService {
             rows.add(new ScheduleJson.Row(a.tripId(), a.vehicle(), a.brigade(), a.headsign(), a.variant(), Times.hm(a.scheduled()),
                     (int) offset, a.scheduled().getEpochSecond(), a.actual() == null ? null : Times.hms(a.actual()),
                     a.delayMin() == null ? null : Precision.TENTH.round(a.delayMin()), PassageMethod.display(a.method(), lang),
+                    a.delayMin() == null || a.start() == null ? null
+                            : Precision.TENTH.round(a.delayMin() - a.start().delayMin()),
+                    a.delayMin() == null || a.start() == null || a.start().whole() ? null : a.start().stopName(),
                     forecast(f)));
         }
         var summary = new ScheduleJson.Summary(rows.size(), measured, measured == 0 ? null : Precision.TENTH.round(sum / measured),

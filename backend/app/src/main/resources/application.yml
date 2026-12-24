@@ -2,7 +2,7 @@
 # environment or from a .env file in the repository root; they are never committed.
 spring:
   application.name: kiedy-dojade
-  task.scheduling.pool.size: 2   # a slow GTFS download must not hold up the position poll
+  task.scheduling.pool.size: 3   # a slow GTFS download or forecast warm-up must not hold up the position poll
   config.import: optional:file:.env[.properties],optional:file:../.env[.properties],optional:file:../../.env[.properties]
   datasource:   # the poll, the nightly jobs and the migrations; page requests have their own pool (kiedy.web)
     url: ${KIEDY_DB_URL:jdbc:postgresql://localhost:5432/kiedy}
