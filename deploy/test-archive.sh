@@ -89,4 +89,16 @@ check "$(rows timetable_trips)" 0 "trips once old"
 check "$(md5sum <"$tmp/remote/2026-12/2026-12-10/positions.csv.gz")" "$sum" "archived positions left alone"
 deploy/restore.sh "$tmp/remote/2026-12/2026-12-10"
 check "$(rows positions)" 2 "positions restored"
+
+# files taken away by pull.sh (stand-ins for ssh and rsync): not made again, and their rows still get deleted
+mkdir "$tmp/bin"
+printf '#!/bin/sh\nshift; exec sh -c "$1"\n' >"$tmp/bin/ssh"
+printf '#!/bin/sh\nmkdir -p "$3"; cp -R "${2#*:}." "$3"\n' >"$tmp/bin/rsync"
+chmod +x "$tmp/bin"/*
+PATH=$tmp/bin:$PATH deploy/pull.sh here "$tmp/pulled" "$tmp/remote"
+check "$(find "$tmp/remote"/2026-* -name '*.csv.gz' -path '*/2026-12-10/positions*' | wc -l)" 0 "pulled file left on the server"
+deploy/restore.sh "$tmp/pulled/2026-10/2026-10-01"
+ARCHIVE_TODAY=2027-03-01 deploy/archive.sh
+check "$(rows positions)" 0 "rows of pulled files deleted"
+check "$(find "$tmp/remote"/2026-* -name positions.csv.gz | wc -l)" 0 "pulled files not made again"
 echo "archive test passed"

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Nightly archive, run by cron on the server (deploy/README.md, "Archive"). Every finished day goes to
-# $ARCHIVE_REMOTE (an rclone remote, e.g. Google Drive) as gzipped CSV; rows older than their table's retention are
+# $ARCHIVE_REMOTE (a folder, or an rclone remote) as gzipped CSV; rows older than their table's retention are
 # then deleted from the database, each file only after it is confirmed on the remote. Safe to run again at any time.
 #
 #   <remote>/2026-12/2026-12-21/<table>.csv.gz   the day's rows (restore with deploy/restore.sh)
@@ -8,7 +8,7 @@
 #   <remote>/_previous/...                       earlier versions of files that were uploaded again
 #
 # Settings come from the environment or from .env:
-#   ARCHIVE_REMOTE                required, e.g. gdrive:kiedydojade
+#   ARCHIVE_REMOTE                required, e.g. /root/kiedy-archive (then pull.sh) or r2:kiedydojade
 #   ARCHIVE_KEEP_DAYS             days that stay in the database (default 30; the forecast reads 28)
 #   ARCHIVE_KEEP_DAYS_POSITIONS   the same for positions, the largest table (default 3)
 #   ARCHIVE_KEEP_DAYS_FORECASTS   the same for the recorded forecasts (default 3)
@@ -114,6 +114,7 @@ upload() {   # <table> <day> <remote directory> <count>
     local sum
     # the old marker goes first, so a half-sent file never looks complete
     rclone deletefile "$3/$1.sent" 2>/dev/null || true
+    rclone deletefile "$3/$1.taken" 2>/dev/null || true
     # not deleted with the day, but overwritten or renamed over time: keep what they said then
     case $1 in
         timetable_trips) send timetable_shapes "SELECT * FROM timetable_shapes WHERE shape_id IN
@@ -152,7 +153,7 @@ first=$(query -c "SELECT least(
     (SELECT (min(observed_at) AT TIME ZONE 'Europe/Warsaw')::date FROM parking_readings))")
 
 rclone mkdir "$REMOTE"
-sent=$(rclone lsf "$REMOTE" -R --files-only --include '/*/*/*.sent')
+sent=$(rclone lsf "$REMOTE" -R --files-only --include '/*/*/*.{sent,taken}')
 
 failed=0
 day=$first
@@ -175,7 +176,11 @@ while [ -n "$day" ] && ! [[ $day > $last ]]; do
             set -e
             old=""
             [ -z "$marked" ] || old=$(rclone cat "$target/$table.sent")
-            if [ "${old% *}" != "$now" ] || { [ -n "$due" ] && [ "$(remote_sum "$target" "$table")" != "${old##* }" ]; }; then
+            # taken: pull.sh downloaded the file, checked it and removed it
+            taken=""
+            grep -qxF "$month/$day/$table.taken" <<<"$sent" && taken=yes
+            if [ "${old% *}" != "$now" ] ||
+                    { [ -n "$due" ] && [ -z "$taken" ] && [ "$(remote_sum "$target" "$table")" != "${old##* }" ]; }; then
                 upload "$table" "$day" "$target" "$now"
             fi
             if [ -n "$due" ]; then
