@@ -6,7 +6,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import pl.kiedydojade.core.heatmap.port.SegmentCrossingStore;
 
-/** Fills {@code segment_crossings} (V9) from the {@code segment_traversals} view, one service day per statement. */
+/** Fills {@code segment_crossings} (V10) from the {@code segment_traversals} view, one service day per statement. */
 public final class JdbcSegmentCrossings implements SegmentCrossingStore {
     private final JdbcClient sql;
 
@@ -41,13 +41,16 @@ public final class JdbcSegmentCrossings implements SegmentCrossingStore {
                     INSERT INTO segment_crossing_days (service_date, complete) VALUES (:day, :complete)
                     ON CONFLICT (service_date) DO UPDATE SET complete = excluded.complete, built_at = now()
                 )
-                INSERT INTO segment_crossings (service_date, line, day_type, from_stop, to_stop, slot, travel_s, scheduled_s)
+                INSERT INTO segment_crossings (service_date, line, day_type, from_stop, to_stop, slots, travel_s,
+                                               scheduled_s)
                 SELECT service_date, line, day_type, from_stop, to_stop,
-                       (extract(hour FROM started_at AT TIME ZONE 'Europe/Warsaw') * 2
-                        + floor(extract(minute FROM started_at AT TIME ZONE 'Europe/Warsaw') / 30))::smallint,
-                       travel_s, scheduled_s
+                       array_agg((extract(hour FROM started_at AT TIME ZONE 'Europe/Warsaw') * 2
+                                  + floor(extract(minute FROM started_at AT TIME ZONE 'Europe/Warsaw') / 30))::smallint),
+                       array_agg(least(round(travel_s), 32767)::smallint),
+                       array_agg(CASE WHEN scheduled_s > 0 THEN least(round(scheduled_s), 32767) ELSE 0 END::smallint)
                 FROM segment_traversals
-                WHERE service_date = :day AND day_type <> '' AND travel_s > 0""")
+                WHERE service_date = :day AND day_type <> '' AND travel_s > 0
+                GROUP BY service_date, line, day_type, from_stop, to_stop""")
                 .param("day", day).param("complete", complete)
                 .update();
     }
