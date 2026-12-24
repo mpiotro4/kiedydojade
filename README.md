@@ -29,7 +29,7 @@ Wspólne dla stron:
 
 - interfejs po polsku i angielsku (przełącznik PL | EN; bez wyboru decyduje język przeglądarki), jasny i ciemny motyw według ustawień systemu;
 - te same kolory opóźnień: przed czasem (co najmniej 1 min), na czas (poniżej 1 min), 1–3, 3–6 i powyżej 6 min;
-- publiczne strony mają krótkie menu. Przeglądarka, która choć raz otworzyła stronę z hasłem, widzi na publicznych pełne menu i numery kursów (znacznik `kd-dev` w `localStorage`; to tylko wybór linków, danych chroni serwer);
+- publiczne strony mają zawsze krótkie menu. Widok deweloperski (pełne menu, numery kursów) wynika tylko z adresu: te same strony są pod `/dev/rozklad`, `/dev/heatmapa`, `/dev/autobus` i `/dev/o-projekcie`, za hasłem;
 - licznik odwiedzin GoatCounter, dodawany przy budowaniu stron (`vite.config.ts`; nie liczy `localhost`).
 
 ### Mapa na żywo (`/` i `/dev`)
@@ -49,7 +49,7 @@ Tablica jednej linii, kierunku i przystanku na wybrany dzień i godzinę (albo n
 
 - godziny z rozkładu, rzeczywisty czas przejazdu i sposób jego ustalenia;
 - „Wzgl. rozkładu” i „Na trasie” (patrz [Dwa opóźnienia](#dwa-opóźnienia));
-- prognoza jako przedział przyjazdu, a dla minionych kursów ✓ lub ✗;
+- prognoza jako godzina przyjazdu z przedziałem pod nią, a dla minionych kursów ✓ lub ✗;
 - wyróżniony najbliższy kurs, podsumowanie dnia (liczba kursów, zmierzone, średnie i największe opóźnienie);
 - link z numeru brygady do „Dnia brygady”.
 
@@ -304,7 +304,7 @@ PostgreSQL z PostGIS. Schemat zmieniają tylko migracje w [db/migration](db/migr
 | `timetable_shapes` | kształty tras |
 | `forecasts` | wydane prognozy |
 | `segments`, `segment_traversals` | widoki: odcinki i zmierzone przejazdy (tylko `confirmed`) |
-| `segment_crossings`, `segment_crossing_days` | przeliczone przejazdy dla mapy cieplnej; można odtworzyć |
+| `segment_crossings`, `segment_crossing_days` | przeliczone przejazdy dla mapy cieplnej (wiersz na dzień, linię i odcinek, przejazdy w tablicach); można odtworzyć |
 | `parking_lots`, `parking_readings` | parkingi |
 
 `service_id` kursu niesie rodzaj dnia (`PcS` powszedni, `PtS` piątek, `SbS` sobota, `NdS` niedziela lub święto).

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
 import { delayVar, textOnDelay } from '../../shared/delay';
-import { forecastHit, ForecastPill, HitMark, minutes, minutesLate, range } from '../../shared/forecast';
-import { DelayPill, Dot, LiveToggle, StatusItem } from '../../shared/components';
+import { forecastHit, ForecastTime, HitMark, minutes, minutesLate, range } from '../../shared/forecast';
+import { DelayPill, Dot, LiveToggle, StatusItem, viewPath } from '../../shared/components';
 import { DataTable, type Col } from '../../shared/table';
 import { shortTrip } from '../../shared/format';
 import { t } from '../../shared/i18n';
@@ -148,16 +148,16 @@ export function LiveControls() {
   );
 }
 
-/** everything the strip says about the data: last poll, next poll, counts, errors and notes */
+/** everything the strip says about the data: last poll, next poll, counts, errors and notes; on phones only what went wrong and the notes (the counts are on the panel's tabs) */
 export function Status() {
   const tb = tables.value, n = tb.buses.length, u = tb.unmatched.length;
   return (
     <>
       <LiveControls />
-      {!atTime.value && meta.value && <StatusItem>{meta.value}</StatusItem>}
+      {!atTime.value && meta.value && <StatusItem wide>{meta.value}</StatusItem>}
       <NextPoll />
-      <StatusItem>{t.live.vehicles(n)}</StatusItem>
-      <StatusItem level={u ? 'warn' : undefined}>{t.live.unmatchedCount(u)}</StatusItem>
+      <StatusItem wide>{t.live.vehicles(n)}</StatusItem>
+      <StatusItem wide level={u ? 'warn' : undefined}>{t.live.unmatchedCount(u)}</StatusItem>
       {error.value && <StatusItem level="bad">{error.value}</StatusItem>}
       {note.value && <StatusItem><span class="note">{note.value}</span></StatusItem>}
     </>
@@ -171,8 +171,8 @@ function NextPoll() {
   const at = nextPollAt.value;
   if (atTime.value || schedNow.value || at == null) return null;
   const left = Math.ceil((at - Date.now()) / 1000);
-  return left > 0 ? <StatusItem level="ok">{t.live.nextPoll(left)}</StatusItem>
-    : left > -30 ? <StatusItem>{t.live.polling}</StatusItem>
+  return left > 0 ? <StatusItem wide level="ok">{t.live.nextPoll(left)}</StatusItem>
+    : left > -30 ? <StatusItem wide>{t.live.polling}</StatusItem>
     : <StatusItem level="warn" title={t.live.noPollsTitle}>{t.live.noPolls}</StatusItem>;
 }
 
@@ -203,12 +203,12 @@ export function LinePicker() {
   const count = lines.filter(l => shown.has(l)).length;
   const label = count === lines.length ? t.live.allLinesCount(count) : t.live.linesCount(count, lines.length);
   return (
-    <span class="linepick" title={t.live.linesTitle} ref={root}>
+    <span class={'linepick' + (count === lines.length ? ' all-lines' : '')} title={t.live.linesTitle} ref={root}>
       <button class="linepick-toggle" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen(!open)}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <path d="M6 2h12a3 3 0 0 1 3 3v12a2 2 0 0 1-1 1.7V21a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-2H7v2a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-2.3A2 2 0 0 1 3 17V5a3 3 0 0 1 3-3Zm-1 5v5h14V7H5Zm2.5 7a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Zm9 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z" />
         </svg>
-        <span>{t.live.pickLines}</span><span class="linepick-count">{label}</span><span class="linepick-caret" aria-hidden="true">▾</span>
+        <span class="linepick-text">{t.live.pickLines}</span><span class="linepick-count">{label}</span><span class="linepick-caret" aria-hidden="true">▾</span>
       </button>
       {open && (
         <div class="linepick-pop">
@@ -427,19 +427,21 @@ function shownForecast(s: StopDetail): { f: { at: string; p10: string | null; p9
 
 const HitCell = ({ s }: { s: StopDetail }) => <HitMark hit={shownForecast(s)?.hit ?? null} />;
 
-/** The forecast cell: the arrival range. Hovering lists every forecast kept for the stop. */
-function ForecastCell({ s }: { s: StopDetail }) {
+/** The forecast cell: the arrival time and its range. Hovering lists every forecast kept for the stop. */
+function ForecastCell({ s, mark }: { s: StopDetail; mark?: boolean }) {
   const issued = s.issued ?? [];
   const history = issued.length
     ? t.live.forecastIssuedTitle + '\n' + issued.map(f => `${f.issued}: ${range(f)}`).join('\n')
     : undefined;
   const shown = shownForecast(s);
-  return shown ? <span title={history}>{range(shown.f)}</span> : <span class="muted" title={history}>–</span>;
+  return shown
+    ? <div title={history}><ForecastTime f={shown.f} scheduled={s.scheduled}>{mark && <> <HitMark hit={shown.hit} /></>}</ForecastTime></div>
+    : <span class="muted" title={history}>–</span>;
 }
 
 function ForecastDelayCell({ s }: { s: StopDetail }) {
   const shown = shownForecast(s);
-  return shown ? <ForecastPill f={shown.f} scheduled={s.scheduled} /> : <span class="muted">–</span>;
+  return shown ? <DelayPill d={minutesLate(shown.f.at, s.scheduled)} /> : <span class="muted">–</span>;
 }
 
 const STOP_COLS: Col<StopDetail>[] = [
@@ -465,8 +467,8 @@ const STOP_COLS_DESKTOP: Col<StopDetail>[] = [
   byId(STOP_COLS, 'sched'),
   { id: 'act', label: t.live.colActual, value: s => s.actual,
     cell: s => <>{s.actual ?? ''}{s.method && <div class="muted sub">{s.method}</div>}</> },
-  { id: 'fc', label: t.common.forecast, title: t.common.forecastRangeTitle + '\n' + t.common.forecastDelayTitle, num: true,
-    cell: s => <><ForecastCell s={s} /><div><ForecastDelayCell s={s} /> <HitCell s={s} /></div></> },
+  { id: 'fc', label: t.common.forecast, title: t.common.forecastRangeTitle, num: true,
+    cell: s => <ForecastCell s={s} mark /> },
   byId(STOP_COLS, 'delay'),
 ];
 
@@ -477,7 +479,7 @@ function chartPoint(s: StopDetail): ChartPoint {
   const late = (hm: string | null | undefined) => (hm ? minutesLate(hm, s.scheduled) : null);
   return {
     seq: s.seq, name: s.name, scheduled: s.scheduled, actual: s.actual, delay: s.delay_min,
-    lo: late(f?.p10), hi: late(f?.p90), mid: late(f?.at), hit: shown?.hit ?? null,
+    lo: late(f?.p10), hi: late(f?.p90), mid: late(f?.at), fc: f ?? null, hit: shown?.hit ?? null,
   };
 }
 
@@ -491,7 +493,7 @@ function dayLink(tripId: string): string | null {
     : tables.value.buses.find(b => b.tripId === tripId && b.vehicle)?.vehicle ?? null;
   if (!vehicle) return null;
   const date = /^\d{4}-\d{2}-\d{2}/.exec(tripId)?.[0];
-  return '/autobus?' + new URLSearchParams(date ? { vehicle, date } : { vehicle });
+  return viewPath('/autobus?') + new URLSearchParams(date ? { vehicle, date } : { vehicle });
 }
 
 /** The delay taken apart: against the timetable = what it was at the first measured stop + what was lost on the road. */

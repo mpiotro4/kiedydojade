@@ -20,13 +20,14 @@ export const en: Texts = {
     delay: 'Delay',
     scheduled: 'Scheduled',
     forecast: 'Forecast',
+    about: (time: string) => `about ${time}`,
     forecastDelay: 'Delay (forecast)',
     forecastHit: 'Hit',
     forecastHitTitle: 'whether the bus came within the forecast range (the one made about 15 min before it came). Passed stops only: ✓ hit, ✗ miss',
     forecastHitYes: 'the bus came within the forecast range',
     forecastHitNo: 'the bus came outside the forecast range',
-    forecastDelayTitle: 'forecast delay against the timetable: middle of the range ± half its width (80% of cases), in minutes',
-    forecastRangeTitle: 'predicted arrival range: the bus arrives within it in about 80% of cases',
+    forecastDelayTitle: 'forecast delay against the timetable, in minutes',
+    forecastRangeTitle: 'predicted arrival time, and under it the range the bus arrives within in about 80% of cases; colour: delay against the timetable',
     reason: 'Reason',
     warsawTime: 'Warsaw time',
     refreshedEvery: (s: number) => `refreshed every ${s} s`,
@@ -78,7 +79,7 @@ export const en: Texts = {
     refreshing: 'refreshing',
     noRides: 'No direct buses in the near future. The timetable may not be stored for this day.',
     note: (line: string) => `Only line ${line} for now, and only connections without changes. `
-      + 'The expected times come from the travel-time model. The ± range should hold about 8 in 10 buses.',
+      + 'The expected times come from the travel-time model. The time range should hold about 8 in 10 buses.',
     refreshed: (s: number) => `Refreshed every ${s} s.`,
     leavingNow: 'leaving now',
     inMinutes: (n: number) => `in ${n} min`,
@@ -88,16 +89,16 @@ export const en: Texts = {
     lastSeen: (stop: string, ago: string) => `last at ${stop}, ${ago} ago`,
     notMeasured: 'per timetable · the bus has not set off yet or has no measurement',
     notOnTheRoad: 'not on the road yet: no live data',
-    estimatesTitle: (stop: string) => `Estimated delay at ${stop}`,
-    plusMinusTip: 'range that should hold about 8 in 10 buses',
+    estimatesTitle: (stop: string) => `Estimated arrival at ${stop}`,
+    rangeTip: 'range that should hold about 8 in 10 buses',
     models: {
       'naive-keep-delay-v1': {
         name: 'Keeps current delay',
-        how: 'The delay measured at the last stop stays to the end. The ± is how far this method missed in a week of past data, at this lead time.',
+        how: 'The delay measured at the last stop stays to the end. The range comes from how far this method missed in a week of past data, at this lead time.',
       },
       'segments-v1': {
         name: 'Travel-time model',
-        how: 'Adds up the typical travel times between stops (past 4 weeks, same kind of day and time) and how the buses just ahead are doing. The ± comes from how much those times vary.',
+        how: 'Adds up the typical travel times between stops (past 4 weeks, same kind of day and time) and how the buses just ahead are doing. The range comes from how much those times vary.',
       },
     } as Record<string, { name: string; how: string }>,
     positionAge: (ago: string) => `position from ${ago} ago`,
@@ -110,7 +111,7 @@ export const en: Texts = {
       timetable: '0 = timetable',
       hint: 'Under each bus: departure and expected arrival.',
       departs: 'departs', arrives: 'arrives', scheduled: 'timetable',
-      delayAt: 'delay at the destination',
+      forecastArrival: 'forecast: arrival',
       currentNow: 'delay now',
       typicalAt: (n: number) => `typical (${n} ${n === 1 ? 'day' : 'days'})`,
       noForecast: 'no forecast, per timetable',
@@ -221,8 +222,8 @@ export const en: Texts = {
       scheduled: 'scheduled',
       came: 'came',
       delay: 'delay',
-      forecastBefore: 'forecast from about 15 min before',
-      forecastNow: 'forecast',
+      forecastBefore: 'forecast from about 15 min before: arrival',
+      forecastNow: 'forecast: arrival',
     },
     colStop: 'Stop',
     requestStopShort: ' (req.)',
@@ -249,8 +250,8 @@ export const en: Texts = {
     helpTitle: 'How to read it.',
     help: '“Scheduled” is the departure time from the chosen stop according to the timetable (at the last stop: the arrival). '
       + '“Actual” is the time the bus really left, worked out from its GPS positions; empty means nothing was measured '
-      + '(the trip has not run yet or the collector did not record it). “Vs timetable” is how much later than the timetable the bus was here (a late start included); “On the road” is the part lost along the way (minus: made up). “Forecast” is the range the bus falls in about 80% of the time, '
-      + 'with the delay that means under it. For a trip that has run it is the forecast made about 15 min before: ✓ it came within, ✗ it did not. '
+      + '(the trip has not run yet or the collector did not record it). “Vs timetable” is how much later than the timetable the bus was here (a late start included); “On the road” is the part lost along the way (minus: made up). “Forecast” is the expected arrival time, '
+      + 'and under it the range the bus falls in about 80% of the time. For a trip that has run it is the forecast made about 15 min before: ✓ it came within, ✗ it did not. '
       + 'Times after midnight are marked “+1 day”. The timetable comes from stored copies of each day: there is no data for dates outside the stored period.',
     choose: 'Choose a line, direction and stop',
     nearest: '▶ nearest trip',
@@ -314,6 +315,7 @@ export const en: Texts = {
     reference: 'Compared with',
     typical: 'the typical time (whole day)',
     schedule: 'the timetable',
+    wholeDayNote: 'For the whole day the comparison is with the timetable, because the typical time is the whole day\'s median.',
     legend: { faster: 'over 10% faster', ok: '±10%', d1: '10–25% slower', d3: '25–50% slower', d6: 'over 50% slower' },
     unsure: (n: number) => `dashed: fewer than ${n} crossings`,
     noData: 'grey: no crossings in the window',

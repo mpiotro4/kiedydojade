@@ -22,9 +22,10 @@ public final class PlanJson {
 
     /**
      * The delay at B (minutes, positive: late) as one model estimates it, and how far either side the actual delay
-     * may be: half the model's p10-p90 range ({@code null} when the model gives none).
+     * may be: half the model's p10-p90 range ({@code null} when the model gives none). {@code at}, {@code p10},
+     * {@code p90}: the arrival and its range as local HH:mm, which is what the page writes.
      */
-    public record Estimate(String model, double delayMin, Double plusMinusMin) {}
+    public record Estimate(String model, double delayMin, Double plusMinusMin, String at, String p10, String p90) {}
 
     /**
      * One bus from A to B. {@code *Expected}: the app's forecast where there is one, otherwise the timetable;

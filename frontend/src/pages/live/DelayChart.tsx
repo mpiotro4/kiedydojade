@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { AxisTitles } from '../../shared/axis';
 import { delayVar } from '../../shared/delay';
+import { arrivalText, type ForecastRange } from '../../shared/forecast';
 import { t } from '../../shared/i18n';
 import './DelayChart.css';
 
@@ -18,6 +19,8 @@ export interface ChartPoint {
   hi: number | null;
   /** the forecast time itself, as a delay */
   mid: number | null;
+  /** the forecast as clock times */
+  fc: ForecastRange | null;
   /** whether the bus came within the range (passed stops with a range only) */
   hit: boolean | null;
 }
@@ -27,8 +30,6 @@ const H = 204, ML = 56, MR = 16, MT = 10, MB = 36;
 /** 5, 2.5, −1 (a real minus sign) */
 export const num = (n: number) => (n < 0 ? '−' : '') + (Number.isInteger(n) ? Math.abs(n) : Math.abs(n).toFixed(1));
 export const signed = (n: number) => (n > 0 ? '+' : '') + num(n);
-/** a range of delays as its middle ± half its width: 3 to 7 min late is 5 ± 2 min */
-export const plusMinus = (lo: number, hi: number) => `${num((lo + hi) / 2)} ± ${num((hi - lo) / 2)} min`;
 
 const niceStep = (span: number) => [1, 2, 5, 10, 15, 20, 30].find(s => span / s <= 5) ?? 60;
 
@@ -141,15 +142,14 @@ export function DelayChart({ points }: { points: ChartPoint[] }) {
 
 /** the hovered stop in words, beside the crosshair */
 function Tip({ p, left, width }: { p: ChartPoint; left: number; width: number }) {
-  const range = p.lo != null && p.hi != null ? plusMinus(p.lo, p.hi) : p.mid != null ? `${num(p.mid)} min` : null;
   const flip = left > width / 2;
   return (
     <div class="delay-chart-tip" style={flip ? { right: width - left + 10 } : { left: left + 10 }}>
       <div class="strong">{p.seq}. {p.name}</div>
       <div>{t.live.chart.scheduled} {p.scheduled}{p.actual && <> · {t.live.chart.came} {p.actual}</>}</div>
       {p.delay != null && <div>{t.live.chart.delay} <b>{signed(p.delay)} min</b></div>}
-      {range && (
-        <div>{p.delay != null ? t.live.chart.forecastBefore : t.live.chart.forecastNow} <b>{range}</b>
+      {p.fc && (
+        <div>{p.delay != null ? t.live.chart.forecastBefore : t.live.chart.forecastNow} <b>{arrivalText(p.fc)}</b>
           {p.hit != null && <span class={p.hit ? 'muted' : 'bad'}> {p.hit ? '✓' : '✗'}</span>}</div>
       )}
     </div>

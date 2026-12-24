@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { delayVar, textOnDelay } from './delay';
 import { t } from './i18n';
 
@@ -24,18 +25,21 @@ export const minutesLate = (time: string, scheduled: string) => {
   if (d > 720) d -= 1440;
   return d;
 };
-/** 5, 2.5, −1 (a real minus sign) */
-const num = (n: number) => (n < 0 ? '−' : '') + (Number.isInteger(n) ? Math.abs(n) : Math.abs(n).toFixed(1));
+
+/** the forecast in words: about 14:32 (14:30–14:33) */
+export const arrivalText = (f: ForecastRange) =>
+  f.p10 && f.p90 ? `${t.common.about(f.at)} (${f.p10}–${f.p90})` : t.common.about(f.at);
 
 /**
- * The forecast as a delay against the timetable: a pill in the delay's colour (of the forecast time itself) that says
- * the middle of the range and half its width against the timetable, e.g. 5 ± 2 min.
+ * The forecast as the time of arrival: a pill in the delay's colour (of that time against the timetable) with the
+ * expected time, and the range under it. `children` go beside the pill.
  */
-export function ForecastPill({ f, scheduled }: { f: ForecastRange; scheduled: string }) {
-  const mid = minutesLate(f.at, scheduled);
-  // the range's middle and half its width: 5 ± 2 min is the same range as 3 to 7 min late
-  const text = f.p10 && f.p90
-    ? `${num((minutesLate(f.p10, scheduled) + minutesLate(f.p90, scheduled)) / 2)} ± ${num((minutesLate(f.p90, scheduled) - minutesLate(f.p10, scheduled)) / 2)} min`
-    : `${num(mid)} min`;
-  return <span class="pill" style={{ background: delayVar(mid), color: textOnDelay(mid) }}>{text}</span>;
+export function ForecastTime({ f, scheduled, children }: { f: ForecastRange; scheduled: string; children?: ComponentChildren }) {
+  const late = minutesLate(f.at, scheduled);
+  return (
+    <>
+      <span class="pill" style={{ background: delayVar(late), color: textOnDelay(late) }}>{t.common.about(f.at)}</span>{children}
+      {f.p10 && f.p90 && <span class="fc-range">{f.p10}–{f.p90}</span>}
+    </>
+  );
 }
