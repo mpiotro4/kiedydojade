@@ -15,6 +15,7 @@ const pages: Record<string, string> = {
   '/diagnostyka': 'diagnostics.html',
   '/agreement': 'agreement.html',
   '/autobus': 'bus.html',
+  '/o-projekcie': 'about.html',
 };
 
 // The "loading" pill, written into every page's HTML with its own styles: it shows while the script and the page's
