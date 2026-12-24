@@ -9,6 +9,10 @@ declare module 'leaflet' {
   interface MapOptions { smoothWheelZoom?: boolean | 'center'; smoothSensitivity?: number }
 }
 
+// Warsaw and the towns its buses reach: the map neither zooms out further nor pans away from them.
+const AREA: L.LatLngBoundsLiteral = [[51.7, 19.9], [52.8, 22.1]];
+const MIN_ZOOM = 9.5;   // about 50 km across a phone, 160 km across a laptop
+
 /**
  * A Leaflet map in `el` with the server's basemap (CARTO with a key, otherwise OSM shown dimmed: /api/map).
  *
@@ -17,7 +21,8 @@ declare module 'leaflet' {
  * smoothSensitivity is the zoom speed: raise it if zooming still feels slow, lower it if it overshoots.
  */
 export function createMap(el: HTMLElement): L.Map {
-  const map = L.map(el, { zoomSnap: 0.25, scrollWheelZoom: false, smoothWheelZoom: true, smoothSensitivity: 6 })
+  const map = L.map(el, { zoomSnap: 0.25, scrollWheelZoom: false, smoothWheelZoom: true, smoothSensitivity: 6,
+    minZoom: MIN_ZOOM, maxBounds: AREA, maxBoundsViscosity: 1 })
     .setView([52.30, 21.02], 12);
   // The basemap's credits stay on the map: CARTO's terms do not let them be hidden or put behind a click.
   map.attributionControl.setPrefix(false);   // no "Leaflet" link: nothing requires it

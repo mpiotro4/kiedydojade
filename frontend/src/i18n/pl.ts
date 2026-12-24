@@ -325,6 +325,7 @@ export const pl = {
     reference: 'Porównanie z',
     typical: 'typowym czasem (cała doba)',
     schedule: 'rozkładem',
+    wholeDayNote: 'Dla całej doby porównanie jest z rozkładem, bo typowy czas to właśnie mediana z całej doby.',
     legend: { faster: 'szybciej o ponad 10%', ok: '±10%', d1: '10–25% wolniej', d3: '25–50% wolniej', d6: 'ponad 50% wolniej' },
     unsure: (n: number) => `przerywana: mniej niż ${n} przejazdów`,
     noData: 'szara: brak przejazdów w oknie',
