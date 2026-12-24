@@ -4,7 +4,8 @@ import { delayVar } from '../../shared/delay';
 import { hm } from '../../shared/format';
 import { t } from '../../shared/i18n';
 import type { DayStop, DayTrip } from '../../shared/types';
-import { num, plusMinus, signed } from '../live/DelayChart';
+import { arrivalText } from '../../shared/forecast';
+import { num, signed } from '../live/DelayChart';
 
 const ML = 56, MR = 16, MT = 22, MB = 38;
 /** the chart's height: most of the window, so a day's chart fills the screen, but never squashed */
@@ -180,8 +181,8 @@ function Tip({ trip, s, left, width }: { trip: DayTrip; s: DayStop; left: number
       <div>{s.seq}. {s.name}</div>
       <div>{t.live.chart.scheduled} {s.scheduled} · {t.live.chart.came} {s.actual.slice(0, 5)}</div>
       <div>{t.live.chart.delay} <b>{signed(s.delay_min)} min</b></div>
-      {(s.lo != null && s.hi != null || s.mid != null) && (
-        <div>{t.live.chart.forecastBefore} <b>{s.lo != null && s.hi != null ? plusMinus(s.lo, s.hi) : `${num(s.mid!)} min`}</b>
+      {s.at && (
+        <div>{t.live.chart.forecastBefore} <b>{arrivalText({ at: s.at, p10: s.p10, p90: s.p90 })}</b>
           {s.hit != null && <span class={s.hit ? 'muted' : 'bad'}> {s.hit ? '✓' : '✗'}</span>}</div>
       )}
     </div>

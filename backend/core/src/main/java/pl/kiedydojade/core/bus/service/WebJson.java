@@ -68,10 +68,11 @@ public final class WebJson {
 
     /**
      * One stop of a vehicle's day: {@code t} minutes since the service day's midnight when it passed, the delay, and
-     * the forecast made about 15 min before (lo/hi: its range, mid: the time itself; all as minutes after the timetable).
+     * the forecast made about 15 min before (lo/hi: its range, mid: the time itself; all as minutes after the timetable;
+     * at/p10/p90: the same as local HH:mm).
      */
     public record DayStop(int seq, String name, String scheduled, String actual, double t, double delayMin, Double lo,
-                          Double hi, Double mid, Boolean hit) {}
+                          Double hi, Double mid, Boolean hit, String at, String p10, String p90) {}
 
     /** One trip the vehicle ran that day, with the stops it was measured passing. */
     public record DayTrip(String tripId, String line, String direction, String brigade, List<DayStop> stops) {}
