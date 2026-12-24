@@ -7,30 +7,34 @@ import { lang, LANGS, setLang, t } from './i18n';
 import { pageMounted } from './loading';
 import './theme.css';
 import './base.css';
+import { SourcesButton } from './sources';
 
 const logo = import.meta.env.BASE_URL + 'logo.png';
 
 export type PageId = 'map' | 'planner' | 'live' | 'schedule' | 'parking' | 'heatmap' | 'diagnostics' | 'agreement' | 'bus' | 'about';
 
-/**
- * The pages anyone may open. A browser that has opened a private page (only possible with the password) is the
- * author's and keeps the full menu on the public pages too; this only picks links, the server guards the data.
- */
+/** The pages anyone may open. Their links to each other never leave the public view. */
 const PUBLIC: PageId[] = ['map', 'schedule', 'heatmap', 'bus', 'about'];
 const PUBLIC_HREF: Partial<Record<PageId, string>> = { map: '/', schedule: '/rozklad', heatmap: '/heatmapa', bus: '/autobus', about: '/o-projekcie' };
-const DEV_KEY = 'kd-dev';
-const readDev = () => { try { return localStorage.getItem(DEV_KEY) === '1'; } catch { return false; } };
-export const isDev = readDev();
+
+/**
+ * Whether this is the author's view, decided by the address alone: the private pages, and under /dev/ their copies
+ * of the public ones. This only picks what to show and link to, the server guards the data.
+ */
+export const isDev = /^\/(dev|app|parkingi|diagnostyka|agreement)(\/|$)/.test(location.pathname);
+
+/** A public page's address within the current view. */
+export const viewPath = (path: string) => isDev ? '/dev' + path : path;
 
 /** dev: pages about the collector itself rather than for passengers */
 const NAV: { id: PageId; href: string; dev?: boolean }[] = [
   { id: 'planner', href: '/app' },
-  { id: 'schedule', href: '/rozklad' },
+  { id: 'schedule', href: '/dev/rozklad' },
   { id: 'parking', href: '/parkingi' },
-  { id: 'about', href: '/o-projekcie' },
+  { id: 'about', href: '/dev/o-projekcie' },
   { id: 'live', href: '/dev', dev: true },
-  { id: 'bus', href: '/autobus', dev: true },
-  { id: 'heatmap', href: '/heatmapa', dev: true },
+  { id: 'bus', href: '/dev/autobus', dev: true },
+  { id: 'heatmap', href: '/dev/heatmapa', dev: true },
   { id: 'diagnostics', href: '/diagnostyka', dev: true },
   { id: 'agreement', href: '/agreement', dev: true },
 ];
@@ -47,19 +51,17 @@ export function mount(page: ComponentChildren) {
  */
 export function Header({ page, title, children }: { page: PageId; title: string; children?: ComponentChildren }) {
   document.title = 'Kiedy dojadę – ' + t.header.titles[page];
-  const dev = isDev || !PUBLIC.includes(page);
   const nav = useRef<HTMLElement>(null);
   useEffect(() => {          // on phones the menu scrolls sideways: start with the current page's link in view
-    if (!PUBLIC.includes(page)) try { localStorage.setItem(DEV_KEY, '1'); } catch { /* no storage: public menu */ }
     const el = nav.current!, on = el.querySelector<HTMLElement>('a.on');
     if (on) el.scrollLeft = on.getBoundingClientRect().right - el.getBoundingClientRect().right + 24;
   }, []);
   return (
     <header class="page-header">
-      <Logo href={dev ? '/app' : '/'} />
+      <Logo href={isDev ? '/app' : '/'} />
       <h1>{title}</h1>
       {children}
-      {!dev ? <nav class="page-nav" ref={nav}><PublicLinks page={page} /><LangSwitch /></nav> : (
+      {!isDev ? <nav class="page-nav" ref={nav}><PublicLinks page={page} /><SourcesButton /><LangSwitch /></nav> : (
       <nav class="page-nav" ref={nav}>
         {NAV.filter(n => !n.dev).map(n => <NavLink key={n.id} n={n} page={page} />)}
         <span class="nav-dev" title={t.header.devTitle}>
@@ -67,6 +69,7 @@ export function Header({ page, title, children }: { page: PageId; title: string;
           {NAV.filter(n => n.dev).map(n => <NavLink key={n.id} n={n} page={page} />)}
           <a href="https://mpiotro4.goatcounter.com" target="_blank" rel="noopener">GoatCounter</a>
         </span>
+        <SourcesButton />
         <LangSwitch />
       </nav>)}
     </header>

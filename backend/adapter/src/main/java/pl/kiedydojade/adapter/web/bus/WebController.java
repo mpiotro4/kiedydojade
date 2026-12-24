@@ -51,12 +51,12 @@ class WebController {
     }
 
     /** One bus's delay over its whole day, across its trips. */
-    @GetMapping("/autobus")
+    @GetMapping({"/autobus", "/dev/autobus"})
     ResponseEntity<Resource> busPage() {
         return Pages.html("bus.html");
     }
 
-    @GetMapping("/o-projekcie")
+    @GetMapping({"/o-projekcie", "/dev/o-projekcie"})
     ResponseEntity<Resource> about() {
         return Pages.html("about.html");
     }

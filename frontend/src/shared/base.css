@@ -21,6 +21,19 @@ h2 { font-size: 15px; margin: 18px 0 6px; }
 .lang-switch button:last-child { border-radius: 0 6px 6px 0; border-left: 0; }
 .lang-switch button.on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 
+/* "źródła danych": a link-like button in the menu and the dialog it opens */
+.sources-btn { font: inherit; padding: 2px 0; border: 0; background: none; color: var(--link); cursor: pointer; white-space: nowrap; }
+.sources-btn:hover { text-decoration: underline; }
+dialog.sources { width: min(520px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--line); border-radius: var(--radius);
+                 background: var(--bg); color: var(--fg); box-shadow: var(--shadow); font-size: var(--fs-md); white-space: normal; }
+dialog.sources::backdrop { background: rgba(0, 0, 0, .45); }
+.sources-body { padding: var(--s4) var(--s5); }
+.sources-body h2 { margin: 0; }
+.sources-body h3 { font-size: var(--fs-sm); margin: var(--s3) 0 var(--s1); color: var(--soft); }
+.sources-body p { margin: 0 0 var(--s1); }
+.sources-body form { margin-top: var(--s4); text-align: right; }
+.sources-body form button { font: inherit; padding: 4px 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); cursor: pointer; }
+
 /* the body of a document-like page (not the map) */
 .page-main { padding: var(--s3) var(--s4) var(--s5); max-width: 1280px; box-sizing: border-box; }
 .section { margin-top: var(--s5); }

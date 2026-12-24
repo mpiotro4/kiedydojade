@@ -50,6 +50,21 @@ export const en: Texts = {
     language: 'language',
   },
 
+  sources: {
+    button: 'data sources',
+    title: 'Data sources',
+    positions: 'Bus positions',
+    provider: 'Provided by',
+    licence: 'Creative Commons Attribution licence',
+    positionsTimes: (at: string) => `Each position carries the time of the vehicle's GPS; we fetch them continuously. Last fetch: ${at}.`,
+    timetable: 'Timetable and routes',
+    shapes: 'Route shapes based on data from',
+    timetableTimes: (made: string, fetched: string) => `Timetable version of ${made}, downloaded ${fetched}.`,
+    processing: 'Processing',
+    processed: 'The data is processed: we match positions to trips and compute delays, travel times and forecasts ourselves. This is not official information from ZTM or the city.',
+    close: 'close',
+  },
+
   planner: {
     from: 'From', to: 'To', when: 'when', now: 'Now', otherTime: 'Other time',
     swap: 'swap the stops',

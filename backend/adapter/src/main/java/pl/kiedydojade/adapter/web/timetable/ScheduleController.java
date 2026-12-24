@@ -26,7 +26,7 @@ class ScheduleController {
         this.schedules = schedules;
     }
 
-    @GetMapping("/rozklad")
+    @GetMapping({"/rozklad", "/dev/rozklad"})
     ResponseEntity<Resource> page() {
         return Pages.html("schedule.html");
     }
