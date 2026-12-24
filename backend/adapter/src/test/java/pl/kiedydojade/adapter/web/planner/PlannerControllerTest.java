@@ -190,6 +190,7 @@ class PlannerControllerTest {
                 .andExpect(jsonPath("$.rides[0].estimates[0].delay_min").value(4.0))
                 // 12 min ahead: keep-delay's backtest MAE 1.97 min, times 1.6
                 .andExpect(jsonPath("$.rides[0].estimates[0].plus_minus_min").value(3.2))
+                .andExpect(jsonPath("$.rides[0].estimates[0].at").value("09:42"))
                 .andExpect(jsonPath("$.rides[0].estimates[1].model").value("stub-v1"))
                 .andExpect(jsonPath("$.rides[0].last_seen.stop").value("Annopol"))
                 .andExpect(jsonPath("$.rides[0].bus.age_s").value(20))
