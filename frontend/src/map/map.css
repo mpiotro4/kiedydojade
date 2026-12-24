@@ -7,6 +7,10 @@
   .map.dimmed .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) grayscale(1) brightness(.75) contrast(.8) opacity(.7); }
 }
 .bus { filter: drop-shadow(0 1px 2px rgba(0,0,0,.45)); }
+/* the icon's box has room around the bus (busLayer.ts): only what is drawn, and a circle around it, takes the pointer */
+.map .bus.leaflet-interactive { pointer-events: none; }
+.bus svg > * { pointer-events: auto; }
+.bus .hit { pointer-events: all; }
 .bus svg, .bus-dot svg { display: block; overflow: visible; }
 .bus.hl, .bus-dot.hl { filter: drop-shadow(0 0 0 var(--link)) drop-shadow(0 0 4px var(--link)); }
 .bus.hl svg, .bus-dot.hl svg { transform: scale(1.25); transition: transform .12s; }

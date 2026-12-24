@@ -19,9 +19,12 @@ public final class ScheduleJson {
      * service day. {@code actual}: HH:mm:ss, null where nothing was measured; {@code vehicle} likewise.
      * {@code forecast}: for a bus still expected the current one, for a measured pass the one kept from about 15
      * minutes before it came; null where there is none.
+     * {@code enRouteMin}: the part of {@code delayMin} lost (negative: made up) on the road since the first stop measured
+     * on the trip; {@code enRouteFrom} names that stop when it is not the trip's first. As in the trip panel.
      */
     public record Row(String tripId, String vehicle, String brigade, String headsign, String variant, String scheduled, int dayOffset,
                       long scheduledAt, String actual, Double delayMin, String method,
+                      Double enRouteMin, String enRouteFrom,
                       WebJson.ForecastJson forecast) {}
 
     /** How well the measurements cover the day, and how late the buses were. */

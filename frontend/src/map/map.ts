@@ -19,6 +19,8 @@ declare module 'leaflet' {
 export function createMap(el: HTMLElement): L.Map {
   const map = L.map(el, { zoomSnap: 0.25, scrollWheelZoom: false, smoothWheelZoom: true, smoothSensitivity: 6 })
     .setView([52.30, 21.02], 12);
+  // The basemap's credits stay on the map: CARTO's terms do not let them be hidden or put behind a click.
+  map.attributionControl.setPrefix(false);   // no "Leaflet" link: nothing requires it
   getJson<Basemap>('/api/map').then(b => {
     // Past the provider's deepest zoom Leaflet enlarges its last tiles instead of asking for ones it refuses (CARTO: 403 past 18).
     L.tileLayer(b.url, { maxZoom: 19, maxNativeZoom: b.max_native_zoom, subdomains: b.subdomains, attribution: b.attribution })

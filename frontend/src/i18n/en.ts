@@ -32,15 +32,37 @@ export const en: Texts = {
     refreshedEvery: (s: number) => `refreshed every ${s} s`,
   },
 
+  axes: {
+    delay: 'delay [min]', delayAtDestination: 'delay at destination [min]', stop: 'stop number', time: 'time of day',
+    free: 'free spaces', ride: 'bus: departure → arrival',
+  },
+
+  about: { title: 'About' },
+
   header: {
     titles: {
-      map: 'map', planner: 'trip planner', live: 'live map (dev)', schedule: 'timetable', parking: 'car parks', heatmap: 'heatmap', diagnostics: 'diagnostics', agreement: 'agreement with GTFS-RT', bus: 'brigade day',
+      about: 'about', map: 'map', planner: 'trip planner', live: 'live map (dev)', schedule: 'timetable', parking: 'car parks', heatmap: 'heatmap', diagnostics: 'diagnostics', agreement: 'agreement with GTFS-RT', bus: 'brigade day',
     },
     nav: {
-      map: 'map', planner: 'trip planner', live: 'live map', schedule: 'timetable', parking: 'car parks', heatmap: 'heatmap', diagnostics: 'diagnostics', agreement: 'agreement with GTFS-RT', bus: 'brigade day',
+      about: 'about', map: 'map', planner: 'trip planner', live: 'live map', schedule: 'timetable', parking: 'car parks', heatmap: 'heatmap', diagnostics: 'diagnostics', agreement: 'agreement with GTFS-RT', bus: 'brigade day',
     },
     devTitle: 'pages about the data collector itself',
     language: 'language',
+  },
+
+  sources: {
+    button: 'data sources',
+    title: 'Data sources',
+    positions: 'Bus positions',
+    provider: 'Provided by',
+    licence: 'Creative Commons Attribution licence',
+    positionsTimes: (at: string) => `Each position carries the time of the vehicle's GPS; we fetch them continuously. Last fetch: ${at}.`,
+    timetable: 'Timetable and routes',
+    shapes: 'Route shapes based on data from',
+    timetableTimes: (made: string, fetched: string) => `Timetable version of ${made}, downloaded ${fetched}.`,
+    processing: 'Processing',
+    processed: 'The data is processed: we match positions to trips and compute delays, travel times and forecasts ourselves. This is not official information from ZTM or the city.',
+    close: 'close',
   },
 
   planner: {
@@ -227,7 +249,7 @@ export const en: Texts = {
     helpTitle: 'How to read it.',
     help: '“Scheduled” is the departure time from the chosen stop according to the timetable (at the last stop: the arrival). '
       + '“Actual” is the time the bus really left, worked out from its GPS positions; empty means nothing was measured '
-      + '(the trip has not run yet or the collector did not record it). “Forecast” is the range the bus falls in about 80% of the time, '
+      + '(the trip has not run yet or the collector did not record it). “Vs timetable” is how much later than the timetable the bus was here (a late start included); “On the road” is the part lost along the way (minus: made up). “Forecast” is the range the bus falls in about 80% of the time, '
       + 'with the delay that means under it. For a trip that has run it is the forecast made about 15 min before: ✓ it came within, ✗ it did not. '
       + 'Times after midnight are marked “+1 day”. The timetable comes from stored copies of each day: there is no data for dates outside the stored period.',
     choose: 'Choose a line, direction and stop',
@@ -278,7 +300,7 @@ export const en: Texts = {
   },
 
   heatmap: {
-    title: 'Hot segments',
+    title: 'Heatmap',
     days: 'Days',
     dayNames: { weekday: 'Mon–Fri', saturday: 'Saturdays', sunday: 'Sundays and holidays', all: 'all' } as Record<string, string>,
     hours: 'Hours',
@@ -426,7 +448,7 @@ export const en: Texts = {
   },
 
   bus: {
-    title: 'A bus\'s delay through the day',
+    title: 'Brigade day',
     chooseLine: 'Choose a line',
     bus: 'Bus',
     runLabel: (brigade: string, from: string, to: string, vehicle: string) => `brigade ${brigade} · ${from}–${to} · vehicle ${vehicle}`,

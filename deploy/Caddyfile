@@ -6,7 +6,7 @@
 	encode zstd gzip
 
 	# no ";" anywhere in a public path: the app would drop it and might serve something else
-	@private not path_regexp ^/(api/live|api/map|api/routes|api/at|api/frames|api/trip|api/vehicle/[^/;]+|api/vehicle/[^/;]+/day|api/vehicles|rozklad|api/schedule|api/schedule/options|heatmapa|api/segments|api/segments/heat|autobus|static/[^;]*|favicon\.ico|health)?$
+	@private not path_regexp ^/(api/live|api/map|api/sources|api/routes|api/at|api/frames|api/trip|api/vehicle/[^/;]+|api/vehicle/[^/;]+/day|api/vehicles|rozklad|api/schedule|api/schedule/options|heatmapa|api/segments|api/segments/heat|autobus|o-projekcie|static/[^;]*|favicon\.ico|health)?$
 	basic_auth @private {
 		{$AUTH_USER} {$AUTH_HASH}
 	}

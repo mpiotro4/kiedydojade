@@ -51,9 +51,11 @@ class SegmentForecasterTest {
         LocalDate askedFrom;
         LocalDate askedTo;
         Instant crossingsTo;
+        int loads;
 
         @Override
         public List<SegmentStats> typicalTimes(LocalDate from, LocalDate to) {
+            loads++;
             askedFrom = from;
             askedTo = to;
             return stats;
@@ -73,6 +75,16 @@ class SegmentForecasterTest {
 
     static double minutesOf(Forecast f) {
         return (f.at().toEpochMilli() - T0.toEpochMilli()) / 60_000.0;
+    }
+
+    @Test
+    void aPreparedDayIsNotLoadedAgainByTheFirstForecast() {
+        var h = new FakeHistory();
+        var f = new SegmentForecaster(h, SETTINGS);
+        f.prepare(T0);
+        f.prepare(T0);
+        f.forecast(trip(2.0), 2, min(3));
+        assertThat(h.loads).isEqualTo(1);
     }
 
     @Test

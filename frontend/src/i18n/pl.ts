@@ -37,15 +37,37 @@ export const pl = {
     refreshedEvery: (s: number) => `odświeżane co ${s} s`,
   },
 
+  axes: {
+    delay: 'opóźnienie [min]', delayAtDestination: 'opóźnienie u celu [min]', stop: 'numer przystanku', time: 'godzina',
+    free: 'wolne miejsca', ride: 'autobus: odjazd → przyjazd',
+  },
+
+  about: { title: 'O projekcie' },
+
   header: {
     titles: {
-      map: 'mapa', planner: 'planer podróży', live: 'mapa na żywo (dev)', schedule: 'rozkład jazdy', parking: 'parkingi', heatmap: 'mapa cieplna', diagnostics: 'diagnostyka', agreement: 'zgodność z GTFS-RT', bus: 'dzień brygady',
+      about: 'o projekcie', map: 'mapa', planner: 'planer podróży', live: 'mapa na żywo (dev)', schedule: 'rozkład jazdy', parking: 'parkingi', heatmap: 'mapa cieplna', diagnostics: 'diagnostyka', agreement: 'zgodność z GTFS-RT', bus: 'dzień brygady',
     },
     nav: {
-      map: 'mapa', planner: 'planer podróży', live: 'mapa na żywo', schedule: 'rozkład jazdy', parking: 'parkingi', heatmap: 'mapa cieplna', diagnostics: 'diagnostyka', agreement: 'zgodność z GTFS-RT', bus: 'dzień brygady',
+      about: 'o projekcie', map: 'mapa', planner: 'planer podróży', live: 'mapa na żywo', schedule: 'rozkład jazdy', parking: 'parkingi', heatmap: 'mapa cieplna', diagnostics: 'diagnostyka', agreement: 'zgodność z GTFS-RT', bus: 'dzień brygady',
     },
     devTitle: 'strony o samym kolektorze danych',
     language: 'język',
+  },
+
+  sources: {
+    button: 'źródła danych',
+    title: 'Źródła danych',
+    positions: 'Pozycje autobusów',
+    provider: 'Dostawca',
+    licence: 'Licencja Creative Commons Attribution',
+    positionsTimes: (at: string) => `Czas każdej pozycji nadaje GPS pojazdu; pobieramy je na bieżąco. Ostatnie pobranie: ${at}.`,
+    timetable: 'Rozkład jazdy i trasy',
+    shapes: 'Przebieg tras na podstawie danych',
+    timetableTimes: (made: string, fetched: string) => `Wersja rozkładu z ${made}, pobrana ${fetched}.`,
+    processing: 'Przetworzenie',
+    processed: 'Dane są przetworzone: dopasowujemy pozycje do kursów i sami liczymy opóźnienia, czasy przejazdu i prognozy. To nie są oficjalne informacje ZTM ani miasta.',
+    close: 'zamknij',
   },
 
   planner: {
@@ -238,7 +260,7 @@ export const pl = {
     helpTitle: 'Jak czytać.',
     help: '„Rozkład” to godzina odjazdu z wybranego przystanku według rozkładu (na ostatnim przystanku: przyjazdu). '
       + '„Rzecz.” to godzina, o której autobus faktycznie odjechał, ustalona z jego pozycji GPS; puste oznacza, że nic nie zmierzono '
-      + '(kurs jeszcze się nie odbył albo kolektor go nie zarejestrował). „Prognoza” to przedział, w którym autobus mieści się w ok. 80% przypadków, '
+      + '(kurs jeszcze się nie odbył albo kolektor go nie zarejestrował). „Wzgl. rozkładu” to o ile później niż w rozkładzie autobus tu był (razem z późnym wyjazdem z pętli), a „Na trasie” to część stracona po drodze (minus: nadrobiona). „Prognoza” to przedział, w którym autobus mieści się w ok. 80% przypadków, '
       + 'a pod nim opóźnienie, jakie z niego wynika. Przy minionym kursie to prognoza sprzed ok. 15 min przed przyjazdem: ✓ trafiona, ✗ nie. '
       + 'Godziny po północy mają przy sobie „+1 dzień”. Rozkład pochodzi z zapisanych kopii dnia: dla dat spoza zapisanego okresu nie ma danych.',
     choose: 'Wybierz linię, kierunek i przystanek',
@@ -289,7 +311,7 @@ export const pl = {
   },
 
   heatmap: {
-    title: 'Gorące odcinki',
+    title: 'Mapa cieplna',
     days: 'Dni',
     dayNames: { weekday: 'pn–pt', saturday: 'soboty', sunday: 'niedziele i święta', all: 'wszystkie' } as Record<string, string>,
     hours: 'Godziny',
@@ -443,7 +465,7 @@ export const pl = {
   },
 
   bus: {
-    title: 'Opóźnienie autobusu w ciągu dnia',
+    title: 'Dzień brygady',
     chooseLine: 'Wybierz linię',
     bus: 'Autobus',
     runLabel: (brygada: string, from: string, to: string, vehicle: string) => `brygada ${brygada} · ${from}–${to} · pojazd ${vehicle}`,
