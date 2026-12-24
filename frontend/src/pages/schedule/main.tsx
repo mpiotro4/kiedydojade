@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { getJson, query } from '../../shared/api';
-import { DelayLegend, DelayPill, Header, isDev, LiveToggle, mount, Stat, Stats, StatusItem, StatusStrip, TableBox, viewPath } from '../../shared/components';
+import { clock, DelayLegend, DelayPill, Header, isDev, LiveToggle, methodNote, mount, Stat, Stats, StatusItem, StatusStrip, TableBox, viewPath } from '../../shared/components';
 import { forecastHit, ForecastTime, HitMark } from '../../shared/forecast';
 import { fmtDelay, shortTrip, warsaw } from '../../shared/format';
 import { t } from '../../shared/i18n';
@@ -185,7 +185,7 @@ function BoardRow({ r, date, past, next }: { r: ScheduleRow; date: string; past:
   return (
     <tr class={next ? 'next' : past && !late ? 'past' : ''}>
       <td class="t">{r.scheduled}{r.day_offset ? <> <small>{t.schedule.nextDay}</small></> : null}</td>
-      <td>{r.actual ? <>{r.actual}{r.method && <div class="muted sub">{r.method}</div>}</>
+      <td>{r.actual ? <>{clock(r.actual)}{methodNote(r.method) && <div class="muted sub">{r.method}</div>}</>
         : past && !late ? <span class="nodata">{t.schedule.noData}</span> : null}</td>
       <td>{f ? <ForecastTime f={f} scheduled={r.scheduled}>{' '}
         <HitMark hit={r.actual ? forecastHit(f, r.actual) : null} /></ForecastTime> : <span class="muted">–</span>}</td>
