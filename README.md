@@ -1,232 +1,316 @@
-# Kiedy dojadę: opóźnienia autobusów ZTM Warszawa
+# Kiedy dojadę?
 
-Demo dla wybranych linii (na razie **134**, oba kierunki). Zbierane są też linie **326, 226, 132, 112**, które jeżdżą wieloma odcinkami trasy 134: ich przejazdy mówią, jak szybko jedzie się danym odcinkiem (patrz „Odcinki” niżej). Plan projektu: [PLAN.md](PLAN.md).
-Stan: **etap 1** (opóźnienia na żywo) + zapis pozycji, rozkładu i przejazdów przez przystanki (początek etapu 2).
+Aplikacja o punktualności autobusów ZTM Warszawa. Co 15 sekund pobiera pozycje GPS autobusów z API miasta, sama dopasowuje każdy pojazd do kursu z rozkładu, liczy opóźnienia, zapisuje historię i na jej podstawie prognozuje godziny przyjazdu. Dodatkowo zbiera dane o wolnych miejscach na miejskich parkingach.
 
-## Uruchomienie
+Ten dokument opisuje, co aplikacja robi i jak ją utrzymywać. Plan i historia decyzji projektowych są w [PLAN.md](PLAN.md) (miejscami opisuje starszy stan; przy rozbieżności obowiązuje kod).
 
-Backend: Spring Boot (Java 25) + PostgreSQL/PostGIS. Monorepo:
+**Spis treści:** [Funkcje](#funkcje) · [API](#api) · [Jak to liczymy](#jak-to-liczymy) · [Architektura](#architektura) · [Uruchomienie](#uruchomienie-lokalne) · [Konfiguracja](#konfiguracja) · [Baza danych](#baza-danych) · [Testy i CI](#testy-i-ci) · [Wdrożenie i utrzymanie](#wdrożenie-i-utrzymanie) · [Typowe zmiany](#typowe-zmiany-w-kodzie)
 
-| Katalog | Co |
+## Funkcje
+
+### Strony
+
+| Adres | Strona | Na serwerze | Plik w `frontend/` |
+|---|---|---|---|
+| `/` | Mapa na żywo | publiczna | `map.html`, `src/pages/map` |
+| `/rozklad` | Rozkład jazdy | publiczna | `schedule.html`, `src/pages/schedule` |
+| `/heatmapa` | Mapa cieplna | publiczna | `heatmap.html`, `src/pages/heatmap` |
+| `/autobus` | Dzień brygady | publiczna | `bus.html`, `src/pages/bus` |
+| `/o-projekcie` | O projekcie | publiczna | `about.html`, `src/pages/about` |
+| `/app` | Planer podróży | hasło | `planner.html`, `src/pages/planner` |
+| `/dev` | Mapa na żywo, widok deweloperski | hasło | `index.html`, `src/pages/live` |
+| `/parkingi` | Miejsca parkingowe | hasło | `parking.html`, `src/pages/parking` |
+| `/diagnostyka` | Diagnostyka | hasło | `diagnostics.html`, `src/pages/diagnostics` |
+| `/agreement` | Zgodność z GTFS-RT | hasło | `agreement.html`, `src/pages/agreement` |
+
+O tym, co jest publiczne, decyduje [deploy/Caddyfile](deploy/Caddyfile). Lokalnie (bez Caddy) wszystko jest otwarte.
+
+Wspólne dla stron:
+
+- interfejs po polsku i angielsku (przełącznik PL | EN; bez wyboru decyduje język przeglądarki), jasny i ciemny motyw według ustawień systemu;
+- te same kolory opóźnień: przed czasem (co najmniej 1 min), na czas (poniżej 1 min), 1–3, 3–6 i powyżej 6 min;
+- publiczne strony mają krótkie menu. Przeglądarka, która choć raz otworzyła stronę z hasłem, widzi na publicznych pełne menu i numery kursów (znacznik `kd-dev` w `localStorage`; to tylko wybór linków, danych chroni serwer);
+- licznik odwiedzin GoatCounter, dodawany przy budowaniu stron (`vite.config.ts`; nie liczy `localhost`).
+
+### Mapa na żywo (`/` i `/dev`)
+
+- Autobusy wszystkich zbieranych linii. W kółku opóźnienie w minutach, na plakietce numer linii, strzałka pokazuje kierunek jazdy. Osobne oznaczenia mają: kierunek jeszcze niepotwierdzony, pozycja z rozkładu, brak sygnału i autobus niedopasowany do kursu.
+- **Wybór linii** z wyszukiwarką i przyciskami „wszystkie” / „żadna”. Filtruje mapę i tabele. Po otwarciu strony widać zawsze wszystkie linie; trasy rysują się przy wyborze do 10 linii.
+- **Panel boczny** (na telefonie arkusz wysuwany od dołu): Pojazdy, Niedopasowane (z powodem) i Szczegóły kursu.
+- **Szczegóły kursu** po kliknięciu autobusu lub wiersza: trasa i przystanki na mapie, godziny z rozkładu i zmierzone, opóźnienia, prognoza na dalsze przystanki, wykres opóźnienia i link do całego dnia pojazdu. Przy minionych przystankach widać prognozę sprzed ok. 15 min z oceną ✓ lub ✗.
+- **Przełącznik „Na żywo”.** Włączony pokazuje dane bieżące, z wyborem „rzeczywiste” albo „wg rozkładu” (gdzie autobusy powinny być teraz). Wyłączony otwiera wybór daty i godziny (czas Warszawy) z przyciskami ±5 min.
+- **Odtwarzanie** od wybranej chwili, w tempie od czasu rzeczywistego do 1 s = 5 min. Przeszłość pochodzi z nagranych pozycji, przyszłość z rozkładu. Listą „źródło pozycji” można wymusić sam rozkład.
+
+`/dev` różni się od publicznej mapy tym, że pokazuje numery kursów, porównanie z GTFS-RT i prognozę dla dowolnego dnia (publicznie tylko dla dziś i wczoraj).
+
+### Rozkład jazdy (`/rozklad`)
+
+Tablica jednej linii, kierunku i przystanku na wybrany dzień i godzinę (albo na żywo, odświeżana co 15 s):
+
+- godziny z rozkładu, rzeczywisty czas przejazdu i sposób jego ustalenia;
+- „Wzgl. rozkładu” i „Na trasie” (patrz [Dwa opóźnienia](#dwa-opóźnienia));
+- prognoza jako przedział przyjazdu, a dla minionych kursów ✓ lub ✗;
+- wyróżniony najbliższy kurs, podsumowanie dnia (liczba kursów, zmierzone, średnie i największe opóźnienie);
+- link z numeru brygady do „Dnia brygady”.
+
+Dane są tylko dla dni, których rozkład zapisano w bazie.
+
+### Mapa cieplna (`/heatmapa`)
+
+Gdzie autobusy tracą czas. Każdy odcinek między dwoma kolejnymi przystankami, wspólny dla wszystkich linii, jest pokolorowany według mediany czasu przejazdu w porównaniu z typowym czasem z całej doby albo z rozkładem. Filtry: typ dnia, godziny (suwak i gotowe przedziały), zakres dat (najwyżej 92 dni), linia. Filtr zapisuje się w adresie, więc widok można wysłać linkiem. Obok jest lista 15 odcinków z największą stratą. Linia przerywana oznacza mniej niż 5 przejazdów.
+
+### Dzień brygady (`/autobus`)
+
+Opóźnienie jednego pojazdu przez cały dzień: wybór dnia, linii i autobusu, wykres ze wszystkimi kursami (przeciągnięciem można przybliżyć), statystyki, trafność prognoz i tabela kursów. Adres `?vehicle=1710&date=2026-12-06` prowadzi prosto do pojazdu. Dzisiejszy dzień odświeża się co 60 s.
+
+### Planer podróży (`/app`)
+
+Wybór przystanku „Skąd” i „Dokąd” (nazwy bez numeru słupka) oraz chwili. Pokazuje do 5 najbliższych autobusów bez przesiadki: przewidywany odjazd i przyjazd, liczbę przystanków, trasę i pozycję autobusu na mapie. Przy każdym kursie dwa szacunki opóźnienia u celu (utrzymanie obecnego opóźnienia i model czasów przejazdu), każdy z zakresem ±, a pod listą wykres porównujący kursy z tym, jak jeździły w poprzednich 7 dniach.
+
+**Ograniczenie:** działa tylko dla pierwszej linii z `kiedy.lines` (teraz 134).
+
+### Parkingi (`/parkingi`)
+
+Wolne miejsca teraz (sortowanie po nazwie, liczbie wolnych, zapełnieniu) oraz wykres dnia: typowy przebieg dla dnia tygodnia z zakresem 10–90 percentyla i rzeczywisty przebieg wybranej daty. Odczyt starszy niż 15 min jest oznaczony jako nieaktualny.
+
+### Diagnostyka (`/diagnostyka`) i zgodność z GTFS-RT (`/agreement`)
+
+Diagnostyka pokazuje: stan odpytywania API, autobusy widziane przez API (online, stary GPS, brak w API), kursy, które powinny jechać, a brygada milczy, ostatnie odpytania, rozmiar bazy i tabel z przyrostem na dobę, załadowany i zapisane dni rozkładu oraz ostatnie 1500 linii logu z pamięci. Historia odpytań i logi znikają po restarcie.
+
+`/agreement` porównuje nasze dopasowanie pojazdu do kursu z niezależnym GTFS-RT z mkuran.pl: odsetek zgodnych, pokrycie, powody braku dopasowania, filtry odczytów i przykłady różnic. GTFS-RT służy tylko do tego porównania.
+
+### O projekcie (`/o-projekcie`)
+
+Krótki opis projektu i link do autora, po polsku i angielsku. Tekst edytuje się w `frontend/src/pages/about/text.tsx`.
+
+### Zadania w tle
+
+| Zadanie | Kiedy | Co robi |
+|---|---|---|
+| `PollJob` | co 15 s | pobiera pozycje, filtruje, dopasowuje, zapisuje pozycje i przejazdy przez przystanki |
+| `ParkingJob` | co 2 min | zapisuje wolne miejsca na parkingach |
+| `GtfsRefreshJob` | 3:30 w nocy | pobiera nowy GTFS, podmienia rozkład bez restartu i zapisuje rozkład na 7 dni w przód |
+| `GtfsRefreshJob` (naprawa) | co 30 min | gdy załadowany rozkład nie ma kursów na dziś, pobiera GTFS ponownie |
+| `ForecastRecordingJob` | co 5 min | zapisuje prognozy na ok. 5, 15, 30 i 60 min w przód, żeby można je było porównać z rzeczywistością |
+| `ForecastWarmupJob` | po starcie i przed północą | ładuje do pamięci typowe czasy odcinków (sprawdza co minutę) |
+| `SegmentCrossingsJob` | co 10 min | przygotowuje dane mapy cieplnej (`segment_crossings`) |
+
+## API
+
+Endpointy zwracają JSON z nazwami pól w `snake_case`. Czas bez przesunięcia to czas Warszawy. Język tekstów wynika z nagłówka `Accept-Language`.
+
+| Endpoint | Co zwraca | Dostęp |
+|---|---|---|
+| `GET /api/live` | flota na żywo | publiczny |
+| `GET /api/at?time=&source=` | flota w wybranej chwili (`source`: `recorded` / `schedule`) | publiczny |
+| `GET /api/frames?time=&step=&count=&source=` | klatki do odtwarzania (`step` 5–600 s, `count` do 40) | publiczny |
+| `GET /api/map`, `GET /api/routes?lines=` | podkład mapy, trasy linii | publiczny |
+| `GET /api/vehicle/{id}` | kurs pojazdu na żywo | publiczny |
+| `GET /api/vehicle/{id}/day?date=` | cały dzień pojazdu | publiczny |
+| `GET /api/vehicles?date=` | pojazdy z danego dnia | publiczny |
+| `GET /api/trip?trip_id=&time=` | zapisany kurs w wybranej chwili | publiczny |
+| `GET /api/schedule/options`, `GET /api/schedule?line=&direction=&stop=&at=` | tablica przystankowa | publiczny |
+| `GET /api/segments`, `GET /api/segments/heat?from=&to=&days=&slot_from=&slot_to=&line=` | mapa cieplna (`days`: `weekday`, `saturday`, `sunday`, `all`; sloty to półgodziny 0–48) | publiczny |
+| `GET /health` | `200 ok`, gdy napływają nowe odczyty, inaczej `503` | publiczny |
+| `GET /api/dev/trip`, `GET /api/dev/schedule` | jak wyżej, z prognozą dla dowolnego dnia | hasło |
+| `GET /api/plan/stops`, `GET /api/plan?from=&to=&at=`, `GET /api/plan/typical` | planer | hasło |
+| `GET /api/parking`, `GET /api/parking/chart?lot=&weekday=&date=` | parkingi | hasło |
+| `GET /api/diag`, `GET /api/diag/logs?level=&limit=` | diagnostyka | hasło |
+| `GET /api/agreement?since=` | porównanie z GTFS-RT | hasło |
+
+**Ochrona przed przeciążeniem** (`kiedy.web`): ciężkie zapytania są obsługiwane najwyżej po 4 naraz (dalsze dostają `503`) i po 2 z jednego adresu (`429`), oba z `Retry-After`. Strony czytają bazę przez osobną pulę połączeń z limitem 10 s na zapytanie, więc nie blokują zbierania danych. Lista ciężkich ścieżek jest w `HeavyRequestLimit`.
+
+## Jak to liczymy
+
+### Źródła danych
+
+| Źródło | Do czego | Klucz |
+|---|---|---|
+| API Warszawy (`dane.um.warszawa.pl`), pozycje autobusów | pozycje GPS | `ZTM_API_KEY` |
+| API Warszawy, wolne miejsca na parkingach | parkingi | ten sam |
+| [GTFS Warszawy](https://mkuran.pl/gtfs/warsaw.zip) (mkuran.pl) | rozkład i kształty tras | bez klucza |
+| GTFS-RT z mkuran.pl | tylko porównanie z naszym dopasowaniem | bez klucza |
+| CARTO albo OpenStreetMap | podkład mapy | `CARTO_API_KEY` (opcjonalny) |
+
+### Od odczytu do opóźnienia
+
+1. **Filtr** (`ReadingFilter`): odrzuca duplikaty, odczyty starsze niż 5 min i skoki GPS wymagające ponad 80 km/h.
+2. **Dopasowanie** (`VehicleTracker`, `TripChoice`): linia i brygada wskazują kursy, a czas, położenie na trasie i kierunek ruchu wybierają jeden. Wynik to `confirmed`, `tentative` (kierunek niepotwierdzony) albo `unmatched` z powodem.
+3. **Przejazdy** (`Passages`): chwila minięcia przystanku to odjazd po postoju, interpolacja między odczytami albo przyjazd na pętlę. Przystanków sprzed rozpoczęcia śledzenia nie uzupełniamy zgadywaniem.
+4. **Opóźnienie:** czas rzeczywisty minus rozkładowy na ostatnim miniętym przystanku. Minus oznacza jazdę przed czasem.
+
+Zasady, które łatwo przeoczyć przy zmianach (progi w `kiedy.matching`):
+
+- nowy kurs można wybrać od 20 min przed pierwszym odjazdem do 40 min po ostatnim przyjeździe, ale kurs, na którym autobus już jest, trzyma się do 180 min po przyjeździe, żeby duże opóźnienie go nie zrywało;
+- przy wyborze kursu minuta przed czasem waży jak 3 min spóźnienia, a kurs, względem którego autobus byłby ponad 10 min przed czasem, odpada;
+- odczyt, który przesunąłby autobus po trasie szybciej niż 80 km/h, jest pomijany;
+- gdy trasa dwa razy używa tej samej ulicy, wybierane jest miejsce zgodne z dotychczasową jazdą;
+- autobus nie może „zakończyć” kursu, który się jeszcze nie zaczął.
+
+Po zmianie logiki, która zmienia wyniki, podnieś `Processor.MATCHER_VERSION` (teraz 5). Numer jest zapisywany przy każdej pozycji.
+
+### Dwa opóźnienia
+
+- **Wzgl. rozkładu** (`delay_min`): opóźnienie na ostatnim miniętym przystanku, razem ze spóźnionym wyjazdem z pętli.
+- **Na trasie** (`en_route_min`): ile przybyło od pierwszego zmierzonego przystanku, czyli o ile dłużej niż w rozkładzie trwa sam przejazd.
+
+### Brak sygnału
+
+Autobus w trasie bez nowej pozycji od ponad 3 min jest na mapie szary ze znakiem „?”, bez prognozy. Po godzinie znika. Postój na pętli się nie liczy, a czas mierzony jest względem ostatniego udanego odpytania, więc awaria API nie oznacza wszystkich autobusów. Przerwy są pamiętane tylko w pamięci.
+
+### Pozycje „z rozkładu”
+
+Dla przyszłości i trybu „wg rozkładu” pozycja jest wyliczana z godzin odjazdów, po zapisanym kształcie trasy (gdy go brak, po prostej między przystankami). To plan, nie prognoza.
+
+### Prognoza
+
+Port `Forecaster` (kurs, przystanek, chwila „as of” → godzina z zakresem p10–p90) ma trzy implementacje w `core.forecast.forecaster`:
+
+| Model | Opis |
 |---|---|
-| `backend/` | aplikacja Spring Boot (Maven, `./mvnw`), moduły `domain`, `core`, `adapter`, `app` |
-| `frontend/` | strony: Vite + TypeScript + Preact, mapa Leaflet; budowane przez Maven do `frontend/dist` i serwowane przez backend jako `/static/**` |
-| `db/migration/` | migracje Flyway (SQL) |
-| `testdata/` | nagrane odpowiedzi API, wycinek GTFS linii 134, wyniki wzorcowe (`expected/`) |
-| `analysis/` | miejsce na późniejszą analizę danych (Python) |
-| `reference/python/` | pierwotna implementacja w Pythonie; wzorzec do porównania, zamrożony |
+| `SegmentForecaster` (`segments-v1`) | używany w aplikacji, wybierany w `Wiring.forecaster()` |
+| `NaiveForecaster` (`naive-keep-delay-v1`) | opóźnienie z ostatniego przystanku zostaje do końca; porównanie w planerze i backteście |
+| `TimetableForecaster` | sam rozkład; punkt odniesienia w backteście |
 
-```bash
-cp .env.example .env              # wpisz ZTM_API_KEY (i opcjonalnie CARTO_API_KEY); .env nie jest commitowany
-docker compose up -d db           # PostgreSQL + PostGIS
-cd backend && ./mvnw -pl app -am spring-boot:run
+Model odcinków od ostatniego miniętego przystanku dodaje medianę czasu przejazdu każdego odcinka (wszystkie linie, ostatnie 28 dni, ten sam typ dnia i półgodzina; przy mniej niż 5 przejazdach szerszy przedział, na końcu rozkład). Najbliższe odcinki dostają poprawkę z przejazdów z ostatnich 30 min. Autobus przed czasem czeka do rozkładowego odjazdu. Zakres p10–p90 jest nie węższy niż błąd zmierzony w backteście (`kiedy.forecast.range-bands`). Model widzi tylko dane sprzed chwili „as of”.
+
+Znane uproszczenie: dla kursu, który jeszcze nie wyjechał, zakładany jest punktualny odjazd.
+
+## Architektura
+
+```mermaid
+flowchart LR
+  ZTM[API ZTM] --> APP[Spring Boot]
+  GTFS[GTFS mkuran.pl] --> APP
+  RT[GTFS-RT] -. porównanie .-> APP
+  APP <--> DB[(PostgreSQL + PostGIS)]
+  APP --> CADDY[Caddy: HTTPS i hasło] --> WEB[strony Preact + Leaflet]
 ```
+
+Backend: Java 25, Spring Boot 4, Flyway, JDBC. Frontend: TypeScript, Preact, Vite, Leaflet. Frontend jest budowany do `frontend/dist`, pakowany do jara i serwowany jako `/static/**`.
+
+| Katalog | Zawartość |
+|---|---|
+| `backend/` | aplikacja (Maven), moduły `domain`, `core`, `adapter`, `app` |
+| `frontend/` | strony |
+| `db/migration/` | migracje Flyway |
+| `deploy/` | Caddyfile, skrypt wdrożenia, test dostępu |
+| `testdata/` | nagrane odpowiedzi API, wycinek GTFS linii 134, wyniki wzorcowe (`expected/`) |
+| `analysis/` | miejsce na analizę danych; na razie puste |
+| `.github/` | CI, skan bezpieczeństwa, wdrożenie, Dependabot |
+
+### Moduły backendu
+
+Architektura heksagonalna, zależności tylko do środka:
+
+| Moduł | Zależy od | Zawartość (`pl.kiedydojade.*`) |
+|---|---|---|
+| `domain` | – | rekordy i enumy, geometria, czas (`Times`); bez Springa |
+| `core` | `domain` | porty (`core.<funkcja>.port`), śledzenie (`core.bus.tracking`), usługi (`*Service`), modele prognozy, `KiedyProperties` |
+| `adapter` | `core`, `domain` | kontrolery (`adapter.web`), baza (`adapter.db`), API miasta, GTFS, harmonogram |
+| `app` | `adapter` | `KiedyApplication`, składanie obiektów (`app.config.Wiring`), `application.yml`, backfill i backtest |
+
+Funkcje (`bus`, `parking`, `timetable`, `diagnostics`, `forecast`, `heatmap`, `planner`, `map`) mają w modułach własne pakiety. Granice pilnują Maven i reguły ArchUnit w [backend/app/src/test/java/pl/kiedydojade/architecture](backend/app/src/test/java/pl/kiedydojade/architecture).
+
+Stan bieżący (trackery pojazdów, rozkład, ostatnie odpytania) żyje w pamięci w `LiveTracking`, więc aplikacja jest przewidziana jako **jedna instancja**. Po restarcie śledzenie zaczyna się od nowa.
 
 ### Frontend
 
-`./mvnw package` / `spring-boot:run` same budują stronę (frontend-maven-plugin instaluje własnego Node w `backend/adapter/target`).
-Przy pracy nad stronami wygodniej uruchomić serwer Vite z odświeżaniem na żywo (backend musi działać na 8134):
+- `src/shared/`: typy JSON, pobieranie danych, formatowanie, kolory opóźnień, wspólne komponenty, `theme.css`;
+- `src/map/`: mapa, warstwy autobusów i odcinków;
+- `src/pages/<strona>/`: po katalogu na stronę. Publiczna mapa i `/dev` współdzielą kod z `pages/live`;
+- `src/i18n/pl.ts`, `en.ts`: wszystkie teksty. Brak tłumaczenia w `en.ts` to błąd kompilacji.
+
+Typy w `src/shared/types.ts` odpowiadają rekordom `*Json` w `core`. Przy zmianie JSON-a zmień obie strony.
+
+## Uruchomienie lokalne
+
+**Potrzebne:** JDK 25, Docker z Compose, klucz do API Warszawy (darmowy, po rejestracji na https://api.um.warszawa.pl). Node jest potrzebny tylko do pracy nad frontendem z `npm run dev`; Maven pobiera własny.
 
 ```bash
-cd frontend && npm install && npm run dev   # http://localhost:5173/ – te same adresy stron, /api idzie do backendu
+cp .env.example .env
 ```
 
-Układ: `src/shared/` (typy JSON z backendu, formatowanie, kolory opóźnień, nagłówek i wspólne komponenty, `theme.css`),
-`src/map/` (mapa i warstwa autobusów), `src/pages/<strona>/` (każda strona osobno). Typy w `src/shared/types.ts`
-odpowiadają rekordom `WebJson`, `ScheduleJson`, `DiagJson` – przy zmianie JSON-a zmień oba. `npm run typecheck` sprawdza typy.
-Pominięcie budowania strony w Mavenie: `-Dskip.installnodenpm -Dskip.npm`.
-
-### Kolektor non stop (Docker)
+W `.env` wpisz `ZTM_API_KEY`. Uzupełnij też `DOMAIN`, `AUTH_USER` i `AUTH_HASH` (lokalnie wystarczy np. `localhost`, `dev`, `dev`): Compose sprawdza cały plik i bez nich nie uruchomi nawet samej bazy.
 
 ```bash
-cp .env.example .env              # jak wyżej
-docker compose up -d --build      # baza + aplikacja (lokalnie buduje obraz; prod go pobiera z GHCR), restart: unless-stopped
+docker compose up -d db                       # baza
+cd backend && ./mvnw -pl app -am spring-boot:run
+```
+
+Strona: http://localhost:8134/. Migracje wykonują się przy starcie. Jeśli brakuje `data/gtfs`, aplikacja najpierw pobiera GTFS.
+
+Cała aplikacja w Dockerze, z obrazem zbudowanym lokalnie (bez Caddy):
+
+```bash
+docker compose build app && docker compose up -d app
 docker compose logs -f app
 ```
 
-Aplikacja odpytuje API co 15 s przez całą dobę i zapisuje pozycje linii z `kiedy.lines` do tabeli `positions`.
-Kontenery wstają same po awarii i po restarcie maszyny (o ile demon Dockera startuje z systemem). Strona działa na
-http://127.0.0.1:8134/ (tylko lokalnie; do udostępnienia na zewnątrz użyj reverse proxy).
-
-GTFS: przy pierwszym starcie aplikacja sama pobiera go do `./data/gtfs`, a potem odświeża co noc o 3:30
-(`kiedy.gtfs-refresh-cron`, strefa Europe/Warsaw) i bez restartu wczytuje nowy rozkład. Nowy plik jest
-sprawdzany przed podmianą; przy błędzie pobierania zostaje poprzedni i błąd trafia do logu.
-
-- http://localhost:8134/ – publiczna strona: mapa na żywo z wyborem chwili i odtwarzaniem, z panelem bocznym (autobusy, niedopasowane, trasa klikniętego) i wyborem linii (na telefonie panel jest arkuszem wysuwanym od dołu na mapę, a tabele pokazują tylko najważniejsze kolumny). Publiczne są też `/rozklad`, `/heatmapa`, `/autobus` i `/o-projekcie` (tekst w `frontend/src/pages/about/text.tsx`); reszta wymaga na serwerze hasła (deploy/README.md). Przeglądarka, która otworzyła którąś stronę z hasłem, widzi na publicznych pełne menu i numery kursów.
-- http://localhost:8134/app – planer podróży dla pasażerów: wybór przystanku początkowego i końcowego (nazwy bez numeru słupka), najbliższe autobusy jadące bez przesiadki z godziną odjazdu i przyjazdu, opóźnieniem i trasą na mapie z bieżącą pozycją autobusu (`GET /api/plan/stops`, `GET /api/plan?from=...&to=...[&at=...]`). Na razie tylko pierwsza linia z `kiedy.lines` (134). Przewidywane godziny liczy model z `Wiring.forecaster()` (`segments-v1`). Przy każdym kursie opóźnienie na przystanku docelowym w dwóch wersjach obok siebie, każda z ±: `naive-keep-delay-v1` (opóźnienie z ostatniego przystanku zostaje; ± = 1,6 × MAE tej metody z backtestu przy danym wyprzedzeniu, czyli ok. 80% przy błędach o rozkładzie normalnym) i `segments-v1` (± = połowa zakresu p10–p90 modelu). „Na żywo” tylko wtedy, gdy tracker ma dane o autobusie: jest na mapie albo minął przystanek w ciągu ostatnich 20 min.
-- http://localhost:8134/dev – widok deweloperski: mapa i tabela opóźnień, kliknięcie pojazdu pokazuje przystanki kursu z czasami. Przycisk „Wybierz linie” w nagłówku otwiera listę zbieranych linii: które z nich widać na mapie i w tabelach (na żywo, w wybranej chwili i przy odtwarzaniu). Po otwarciu strony widać zawsze wszystkie linie z `kiedy.lines`, wybór nie jest zapamiętywany; przycisk „wszystkie” / „żadna” zaznacza lub odznacza wszystkie naraz.
-- http://localhost:8134/rozklad – rozkład jazdy: wybór linii (na razie tylko 134), kierunku, przystanku, daty i godziny; wszystkie godziny z rozkładu, obok nagrane rzeczywiste czasy i opóźnienia oraz prognoza (dla minionych kursów zapisana ok. 15 min przed przyjazdem, z ✓/✗); publiczne `/api/schedule` liczy nowe prognozy tylko dla dziś i wczoraj, `/api/dev/schedule` dla każdego dnia (`GET /api/schedule/options`, `GET /api/schedule`).
-- http://localhost:8134/diagnostyka – diagnostyka: które autobusy API zwraca (online / stary GPS / brak w API), kursy, które powinny jechać, a brygada milczy, historia ostatnich odpytań (z API, zapisane, duplikaty, błędy), stan bazy (w tym zapełnienie: rozmiar bazy i tabel, przyrost na dobę, pozycje według dnia) i rozkładu oraz ostatnie logi aplikacji z pamięci (`GET /api/diag`, `GET /api/diag/logs`). Wszystko od startu aplikacji – po restarcie historia odpytań i logi są puste.
-- http://localhost:8134/agreement – zgodność naszego dopasowania kursu z GTFS-RT, przykłady niezgodności.
-
-Dane, których nie ma w repozytorium (`data/` jest w `.gitignore`):
-
-- `data/gtfs/` – rozpakowany GTFS Warszawy z https://mkuran.pl/gtfs/warsaw.zip (aktualizowany co noc).
-  Aplikacja pobiera go sama, gdy katalogu brak, i odświeża co noc; można też rozpakować ręcznie.
-  Ścieżkę zmienia zmienna `KIEDY_GTFS_DIR`.
-
-Podkład mapy: CARTO od 2026-09-25 wydaje kafelki rastrowe tylko z kluczem (darmowy:
-https://carto.com/basemaps/apikey, do 5 mln kafelków/mies. niekomercyjnie). Klucz trafia do przeglądarki,
-więc w panelu CARTO ogranicz go do swoich hostów. Bez klucza strona używa kafelków OpenStreetMap
-w szarości i przygaszonych.
-
-Konfiguracja: [backend/app/src/main/resources/application.yml](backend/app/src/main/resources/application.yml)
-(linie, interwał, filtry, progi dopasowania). Nic nie jest zaszyte w kodzie.
-
-Testy: `cd backend && ./mvnw test` – działają na nagraniach z `testdata/`, bez sieci. Test z PostgreSQL
-(`JdbcObservationStoreTest`, Testcontainers) wymaga Dockera i bez niego jest pomijany.
-
-## Dwa opóźnienia
-
-Mapa na żywo pokazuje osobno „Wzgl. rozkładu” (`delay_min`: rzeczywista minus rozkładowa godzina na ostatnim miniętym przystanku, razem ze spóźnionym wyjazdem z pętli) i „Na trasie” (`en_route_min`: ile z tego przybyło od pierwszego zmierzonego przystanku kursu, czyli o ile dłużej niż w rozkładzie trwa sam przejazd). Szczegóły kursu rozkładają pierwszą liczbę na opóźnienie przy odjeździe i stratę na trasie, także dla przeszłości. Gdy początku kursu nie zmierzono (np. po restarcie aplikacji), „Na trasie” liczy się od pierwszego zmierzonego przystanku i dymek to mówi.
-
-## Brak sygnału
-
-Autobus w trasie, od którego od ponad 3 min nie ma pozycji (`matching.signal-lost-s`), jest na mapie na żywo szary ze znakiem „?”, a tabela i szczegóły kursu pokazują „brak sygnału od …”, bez prognozy. Zostaje tak do godziny od ostatniej pozycji (`matching.signal-lost-shown-min`), potem znika. Gdy wróci na ten sam kurs, szczegóły pokazują, kiedy milczał. Postój na pętli się nie liczy, a czas liczony jest względem ostatniego udanego odpytania, więc awaria API nie oznacza wszystkich autobusów. Przerwy są pamiętane tylko na żywo, nie w bazie.
-
-## Duże opóźnienia
-
-Nowy kurs jest dopasowywany tylko w oknie od 20 min przed pierwszym odjazdem do 40 min po ostatnim przyjeździe (`matching.pre-min`, `post-min`). Kurs, na którym autobus już jedzie, zostaje jednak dopasowany dłużej: do `matching.sticky-post-min` (180 min) po rozkładowym przyjeździe na pętlę końcową. Dzięki temu autobus spóźniony o ponad 40 min nie wypada z kursu i nie robi się szary. Zmiana podnosi `MATCHER_VERSION` do 2, więc pozycje zapisane wcześniej mają wersję 1.
-
-## Fałszywe „przed czasem”
-
-`MATCHER_VERSION` 4. Trzy błędy dawały opóźnienia rzędu -40 min:
-
-- autobus widziany na przystanku końcowym kursu, który się jeszcze nie zaczął (np. dojazd na początek trasy), „kończył” ten kurs; przyjazd liczy się teraz dopiero od planowej godziny rozpoczęcia kursu;
-- autobus spóźniony o ponad pół odstępu między kursami trafiał na następny kurs jako „przed czasem”; przy wyborze kursu minuta przed czasem liczy się jak 3 min spóźnienia (`matching.early-weight`), a na kurs, względem którego autobus w trasie byłby ponad 10 min przed czasem (`matching.max-early-min`), nie trafia wcale;
-- skok pozycji o kilka km dopisywał przystanki po drodze; odczyt dalej na trasie, niż pozwala `matching.max-progress-kmh`, jest pomijany.
-
-Zapisane wcześniej pozycje i przejazdy zostają bez zmian (backfill uzupełnia tylko niedopasowane).
-
-## Trasy „tam i z powrotem”
-
-`MATCHER_VERSION` 5. Trasa, która wjeżdża w ulicę i wraca tą samą (np. 126 przy Marcelinie), ma tam dwa miejsca o kilka metrów od siebie. Tracker bierze to, które kontynuuje dotychczasową jazdę, a nie po prostu najbliższe; dla kursu, na którym autobus jeszcze nie jest, to, które najlepiej pasuje do rozkładu. Kurs porzucony z powodu cofania wraca do gry po `matching.backwards-window-s`, chyba że autobus ukończył już późniejszy. Autobus, który odjechał z pętli bez postoju, też przechodzi na następny kurs.
-
-## Selektor czasu
-
-Obok tytułu jest przełącznik „Na żywo” (włączony = widok na żywo, z czerwoną pulsującą kropką obok, wyłączony = szara nieruchoma kropka; wyłączenie przechodzi do widoku wybranej chwili, od bieżącej minuty). Dalej jest pole daty i godziny (czas Warszawy), przyciski ±5 min, odtwarzanie (▶) z suwakiem tempa (od czasu rzeczywistego do 1 s = 5 min).
-Wyczyszczenie pola albo włączenie przełącznika „Na żywo” wraca do widoku na żywo; przyciski ±5 min, odtwarzanie, tempo i źródło pokazują się dopiero po wybraniu daty. Wybrany czas pokazuje:
-
-- **przeszłość**: ostatnią zapisaną pozycję każdego autobusu (nie starszą niż 2 min) z tabeli `positions`, z opóźnieniem
-  z ostatniego przystanku przed tą chwilą (`stop_passages`). Poza zakresem zebranych danych: „brak pozycji";
-- **przyszłość**: rozkład z `timetable_*` (aplikacja zapisuje go na `kiedy.timetable-days-ahead` = 14 dni w przód: godzinę po starcie (domyślnie wyłączone, włącza `KIEDY_TIMETABLE_SAVE_AT_START=true` w `.env`; bez tego zapis dopiero po nocnym odświeżeniu) i po każdym nocnym odświeżeniu GTFS; dalsze dni pokażą „brak rozkładu") (białe kółko z numerem linii), a nie prognozę. Pozycja jest wyliczona z godzin
-  odjazdów, po prostej między przystankami (tabele nie przechowują kształtu trasy).
-
-Lista „dane: nagrane / tylko rozkład" pozwala pokazać rozkład także dla przeszłości. Endpoint: `GET /api/at?time=2026-12-06T12:00[&source=schedule]`
-(bez przesunięcia = czas Warszawy). Odtwarzanie pobiera klatki co 30 s z `GET /api/frames?time=...&step=30&count=40` (do 120 klatek naraz) i płynnie przesuwa autobusy między nimi; wyliczone klatki za „teraz" to rozkład. W widoku „Na żywo” obok przełącznika jest wybór „rzeczywiste / wg rozkładu”: drugi tryb pokazuje, gdzie autobusy powinny być w tej chwili według rozkładu (na kształcie trasy, ze strzałką kierunku jazdy; kształty zapisują się do bazy razem z rozkładem, więc dla dni zapisanych przed tą zmianą autobus jedzie po prostej między przystankami do najbliższego nocnego odświeżenia) (odświeżane co 10 s, kropka jest wtedy szara, bo to nie są dane z GPS). Klik w autobus (lub wiersz tabeli) pokazuje rozkład jego kursu: przystanki, godziny z rozkładu i to, co autobus zmierzył do wybranej chwili (`GET /api/trip?trip_id=...&time=...`); trasa jest prosta między przystankami.
-
-## Prognoza (model odcinków)
-
-Port `Forecaster` (kurs + przystanek + chwila „as of" → przewidywana godzina z zakresem p10–p90) ma implementację `SegmentForecaster` (`core.forecast`, wpięty w `Wiring.forecaster()`, parametry w `kiedy.forecast` w `application.yml`). Trasa kursu to ciąg odcinków (dwa kolejne przystanki). Od ostatniego minionego przystanku (albo od odjazdu z pierwszego) model dodaje typowy czas przejazdu każdego odcinka: medianę z `segment_traversals` wszystkich zbieranych linii z ostatnich 28 dni przed dniem prognozy, dla typu dnia i półgodziny; przy zbyt małej liczbie przejazdów bierze szerszy przedział (półgodzina dowolnego dnia, typ dnia o dowolnej porze, całość), a w ostateczności czas z rozkładu. Odcinki, do których autobus zaraz dojedzie, dostają poprawkę na żywo: o ile wolniej lub szybciej niż zwykle przejechały je autobusy w ostatnich 30 min (waga maleje z odległością odcinka w czasie). Autobus przed czasem czeka na przystanku do odjazdu z rozkładu, a przystanek jeszcze nie miniony nie dostaje prognozy wcześniejszej niż „as of". Zakres p10–p90 sumuje rozrzuty odcinków jak niezależne, co daje go za wąski (opóźnienia sąsiednich odcinków idą razem), więc jest poszerzany do błędu zmierzonego w backteście dla danego wyprzedzenia (`kiedy.forecast.range-bands`; backtest drukuje gotowy blok do wklejenia, bez niego zakres jest tylko z rozrzutów odcinków). Model używa tylko danych sprzed chwili „as of", więc działa też dla przeszłości. Wydane prognozy zapisuje `ForecastRecordingService` (zadanie co 5 min, `kiedy.forecast.recording`): dla każdego autobusu na kursie prognozuje przystanki przed nim i zapisuje w tabeli `forecasts` (V4) te, do których zostało ok. 5, 15, 30 i 60 min, więc przystanek dostaje mniej więcej jedną prognozę na horyzont. Dzięki temu po przejeździe można porównać prognozę z `stop_passages`.
-
-### Ocena prognozy (backtest)
-
-Jednorazowe uruchomienie tego samego jara, jak backfill (tylko baza, tylko odczyt, raport w logu):
+Frontend z odświeżaniem na żywo (backend musi działać na 8134):
 
 ```bash
-java -jar kiedy.jar --kiedy.evaluate.from=2026-12-08 --kiedy.evaluate.to=2026-12-14 [--kiedy.evaluate.lines=134]
+cd frontend && npm install && npm run dev     # http://localhost:5173/
+npm run typecheck
 ```
 
-Dla każdego przystanku zmierzonego z pewnym dopasowaniem i dla horyzontów 5, 15, 30 i 60 min przed rzeczywistym przejazdem pyta trzy modele z `core.forecast.forecaster`, co by wtedy prognozowały (widzą tylko przejazdy zmierzone do tej chwili): rozkład (`timetable`), naiwny (`naive-keep-delay-v1`, ten sam `NaiveForecaster` co w planerze: opóźnienie z ostatniego przystanku zostaje do końca; nie prognozuje, gdy autobus nie minął jeszcze żadnego przystanku albo ostatni pomiar jest starszy niż 20 min, więc ma mniej prognoz niż pozostałe) i model odcinków (`segments-v1`, z parametrami z `kiedy.forecast`). Raport: MAE, średni błąd (dodatni = prognoza za późna), odsetek w ±2 min, za wcześnie (czekasz) i za późno (autobus ucieka), a dla modelu z zakresem: jaki odsetek rzeczywistych czasów mieści się w p10–p90 (dobrze, gdy ok. 80%) i średnia szerokość zakresu. Wiersze dla wszystkich linii (`*`) i dla każdej osobno.
+Gdy `frontend/dist` jest aktualny albo niepotrzebny, budowanie frontendu w Mavenie pomija `-Dskip.installnodenpm -Dskip.npm`.
 
-## Dopasowanie wsteczne (backfill)
+Historia, prognozy i mapa cieplna potrzebują zebranych danych, więc na świeżej bazie są puste. Rozkład na kolejne dni zapisuje się dopiero w nocy; żeby zapisał się minutę po starcie, ustaw `KIEDY_TIMETABLE_SAVE_AT_START=true`.
 
-Zapisane pozycje mają dopasowanie z chwili zapisu; tryb odtwarzania go nie liczy od nowa. Po poprawce matchera stare dziury (autobus „niedopasowany") można wypełnić jednorazowym uruchomieniem tego samego jara. Startuje tylko baza i rozkład (bez serwera, jobów, migracji i kluczy API) i kończy działanie:
+## Konfiguracja
 
-```bash
-java -jar kiedy.jar --kiedy.backfill.day=2026-12-10                      # sam raport, nic nie zapisuje
-java -jar kiedy.jar --kiedy.backfill.day=2026-12-08 --kiedy.backfill.to=2026-12-10
-java -jar kiedy.jar --kiedy.backfill.day=2026-12-10 --kiedy.backfill.apply=true   # zapis
-```
+Całość w [backend/app/src/main/resources/application.yml](backend/app/src/main/resources/application.yml). Każdy klucz można nadpisać zmienną środowiskową Springa albo argumentem (`--kiedy.poll-interval=30s`).
 
-Każdy pojazd z danego dnia (czas lokalny, doba 00:00–24:00) przechodzi od nowa przez tracker w kolejności czasu. Zmieniane są tylko wiersze `positions` bez `our_trip_id` (dostają kurs, status, powód i `matcher_version` = bieżąca); wiersze już dopasowane zostają. Do `stop_passages` trafiają przejazdy przystanków, których jeszcze nie było (zmierzony przystanek zachowuje pomiar). Zapis jest dozwolony tylko dla zakończonych dni, a jeden dzień to jedna transakcja; powtórzenie niczego nie psuje. Rozkład dnia pochodzi z kopii zapisanej w bazie (`timetable_*`, razem z kształtami tras); gdy jej brak, z pliku GTFS na dysku (`KIEDY_GTFS_DIR`). Kursy, których kształtu trasy nie zapisano (dni sprzed V5), są pomijane. Dzień bez rozkładu jest pomijany z ostrzeżeniem.
+### Zmienne środowiskowe i `.env`
 
-## Struktura kodu
-
-Heksagonalnie, w czterech modułach Mavena (`backend/<moduł>`), z zależnościami tylko do środka:
-
-| Moduł | Zależy od | Pakiety |
-|---|---|---|
-| `domain` | – | `domain`: tylko czysty model domenowy (rekordy, enumy, wartości), bez Springa |
-| `core` | `domain` | `core`: porty, śledzenie, usługi `*Service`, konfiguracja |
-| `adapter` | `core`, `domain` | `adapter`: kontrolery i strony, baza i migracje, API miasta, GTFS, harmonogram |
-| `app` | `adapter` | `app`: uruchamialna aplikacja: `KiedyApplication` (main), `app.config` (składanie obiektów), zewnętrzna konfiguracja `application.yml` |
-
-Granice modułów pilnuje Maven, a reguły w pakietach ArchUnit
-([backend/app/src/test/java/pl/kiedydojade/architecture](backend/app/src/test/java/pl/kiedydojade/architecture)):
-`DomainArchitectureRules` (`domain` nie zależy od `core`, adapterów, Springa, REST ani JPA; klasy z sufiksem
-`Domain` leżą w `domain`), `CoreArchitectureRules` (`core` nie zależy od adapterów, REST, JPA ani Feign; porty i
-śledzenie to czysta Java; `@Service` kończy się na `Service`), `AdapterArchitectureRules`.
-
-Wewnątrz modułów pakiety są pogrupowane według funkcji: `bus` (autobusy na żywo i z historii), `parking`,
-`timetable` (rozkład), `diagnostics`, `forecast`, `map`.
-
-| Pakiet | Co zawiera |
+| Zmienna | Znaczenie |
 |---|---|
-| `domain.bus` | odczyt, pojazd, status dopasowania, przejazd przystanku, poll, statystyki zgodności, parametry logiki |
-| `domain.parking` | parking, próbka wolnych miejsc, profil dnia |
-| `domain.timetable` | kurs, przystanek kursu, rozkład dnia, tablica przystanku |
-| `domain.geo`, `domain.time`, `domain.forecast` | geometria trasy, czas (`Times`), prognoza |
-| `domain.enums` | wszystkie enumy domeny, także powtarzające się wartości: `MatchStatus`, `FilterVerdict`, `PassageMethod`, `FleetSource`, `Presence`, `GtfsFile`, `TimeFormat`, `Precision` |
-| `core.bus.tracking` | filtr odczytów, śledzenie pojazdu (kroki: kandydaci, wybór kursu, przejazdy, status), `Processor`, `LiveTracking` (stan dnia, jeden poll), `Backfill` |
-| `core.<funkcja>.port` | porty, np. `core.bus.port.PositionSource`, `core.parking.port.ParkingStore`, `core.timetable.port.TimetableSource`, `core.forecast.port.Forecaster` |
-| `core.<funkcja>.service` | logika stron: klasy `*Service` i modele odpowiedzi, np. `core.bus.service.FleetService` (`WebJson` = dokładnie to, co czyta frontend), `core.parking.service.ParkingService` |
-| `core.timetable` | `TimetableAhead` (rozkład na dziś i kolejne dni) |
-| `core.forecast.forecaster` | wszystkie modele prognozy, każdy implementuje `core.forecast.port.Forecaster`: `TimetableForecaster` (sam rozkład), `NaiveForecaster` (opóźnienie zostaje), `SegmentForecaster` (model odcinków) |
-| `core.forecast` | to, czego modele potrzebują i czym są oceniane: `SegmentBaseline` (typowe czasy odcinków), `ForecastEvaluation` (backtest), `PreloadedSegmentHistory` |
-| `core.config` | `KiedyProperties` (`application.yml` → właściwości) |
-| `adapter.cityapi.{bus,parking}` | API ZTM + GTFS-RT (na żywo) oraz nagrania; API parkingów |
-| `adapter.gtfs` | rozkład z plików GTFS |
-| `adapter.db.{bus,parking,timetable,diagnostics}` | PostgreSQL/PostGIS (JDBC) |
-| `adapter.scheduler.{bus,parking}` | cykliczny poll autobusów i parkingów |
-| `adapter.web.{bus,parking,planner,timetable,diagnostics}` | cienkie kontrolery: mapowanie HTTP, parametry, delegowanie do `core.<funkcja>.service` |
-| `app` | `KiedyApplication`: `main`, start Springa nad wszystkimi modułami |
-| `app.config` | składanie obiektów `core` i adapterów (`Wiring`), jednorazowy backfill |
+| `ZTM_API_KEY` | **wymagana**; bez niej aplikacja nie wystartuje |
+| `CARTO_API_KEY` | kafelki CARTO; bez niej przygaszone kafelki OpenStreetMap. Klucz trafia do przeglądarki, więc ogranicz go w panelu CARTO do swoich hostów |
+| `KIEDY_DB_URL`, `KIEDY_DB_USER`, `KIEDY_DB_PASSWORD` | baza (domyślnie `localhost:5432/kiedy`, `kiedy`/`kiedy`) |
+| `KIEDY_GTFS_DIR` | katalog z rozpakowanym GTFS (domyślnie `data/gtfs`) |
+| `KIEDY_TIMETABLE_SAVE_AT_START` | zapis przyszłych dni rozkładu także po starcie |
+| `DOMAIN`, `AUTH_USER`, `AUTH_HASH` | Caddy: domena i hasło do stron prywatnych |
 
-Zgodność z implementacją w Pythonie sprawdza [ReferenceParityTest](backend/adapter/src/test/java/pl/kiedydojade/ReferenceParityTest.java):
-te same nagrania i ten sam GTFS dają te same kursy, filtry, dopasowania, opóźnienia i przystanki co wzorzec
-(`testdata/expected/*.jsonl`, generowane przez `reference/python/tools/export_golden.py`).
+`.env` i `data/` nie trafiają do repozytorium.
 
-Pojazdy bez dopasowania są pokazywane osobno z powodem (nieznana brygada, brak kursu w oknie czasowym, poza trasą).
+### Najważniejsze klucze `kiedy.*`
 
-## Baza
+| Klucz | Znaczenie |
+|---|---|
+| `lines` | zbierane linie (teraz praktycznie wszystkie autobusowe). Pierwsza jest domyślna na rozkładzie i jedyna w planerze |
+| `collection-hours` | godziny zbierania; pusta lista to cała doba |
+| `poll-interval` | co ile odpytywać API |
+| `timetable-days-ahead` | ile dni rozkładu zapisywać w przód (7) |
+| `gtfs-url`, `gtfs-refresh-cron` | skąd i kiedy pobierać rozkład |
+| `filters.*`, `matching.*` | progi filtrów i dopasowania |
+| `forecast.*` | model odcinków, pasma niepewności, zapis prognoz |
+| `web.*` | limity zapytań |
+| `parking.*` | zbieranie parkingów |
+| `basemap.*` | podkład mapy |
+| `polling-enabled` | `false` wyłącza zadania związane z autobusami (bez wpisu: włączone) |
 
-Migracje w [db/migration](db/migration) (Flyway), trzy grupy tabel:
+## Baza danych
 
-**`positions`** ([V1](db/migration/V1__positions.sql)): każdy unikalny odczyt (pojazd, czas GPS) z punktem
-`geometry(Point, 4326)`, wynikiem filtrów, naszym dopasowaniem (`our_trip_id`, `match_status`, `match_reason`),
-wersją logiki dopasowania (`matcher_version`, patrz `Processor.MATCHER_VERSION`) i `trip_id` z GTFS-RT dla tego
-samego pojazdu. Surowiec; plan zakłada retencję ok. 30 dni.
+PostgreSQL z PostGIS. Schemat zmieniają tylko migracje w [db/migration](db/migration) (`V<n>__opis.sql`). Wykonanej migracji nie edytuj, dodaj następną. Teksty w bazie są po angielsku.
 
-**`timetable_trips` + `timetable_stop_times`** ([V2](db/migration/V2__timetable_and_passages.sql), [V3](db/migration/V3__service_id_and_match_status.sql)): rozkład
-każdego dnia (kursy, przystanki, godziny, położenie na trasie). GTFS jest co noc nadpisywany, więc historię
-trzeba odczytywać względem własnej kopii. Każdy kurs ma `service_id` z feedu (np. `2026-12-06:NdS`; po
-dwukropku rodzaj dnia: `PcS` powszedni, `PtS` piątek, `SbS` sobota, `NdS` niedziela lub święto), bo sama data nie
-odróżnia święta w środku tygodnia od zwykłego dnia. Zapisywane przy każdym wczytaniu rozkładu dnia (start, północ,
-nocne odświeżenie); ten sam dzień jest wtedy podmieniany na najnowszą wersję.
+| Tabela lub widok | Zawartość |
+|---|---|
+| `positions` | każdy unikalny odczyt GPS z wynikiem filtrów, dopasowaniem, powodem, `matcher_version` i kursem z GTFS-RT |
+| `stop_passages` | przejazdy przez przystanki: czas rozkładowy i rzeczywisty, opóźnienie, metoda, pewność. **Najcenniejsze dane** |
+| `timetable_trips`, `timetable_stop_times` | kopia rozkładu każdego dnia, bo GTFS jest co noc nadpisywany |
+| `timetable_shapes` | kształty tras |
+| `forecasts` | wydane prognozy |
+| `segments`, `segment_traversals` | widoki: odcinki i zmierzone przejazdy (tylko `confirmed`) |
+| `segment_crossings`, `segment_crossing_days` | przeliczone przejazdy dla mapy cieplnej; można odtworzyć |
+| `parking_lots`, `parking_readings` | parkingi |
 
-**`stop_passages`** (V2): po jednym wierszu na każdy przystanek, który autobus minął: kurs, przystanek, godzina
-z rozkładu, godzina rzeczywista, opóźnienie w minutach, sposób ustalenia czasu (`dwell` / `interpolated` /
-`arrival`) i pewność dopasowania kursu w chwili pomiaru (`match_status`: `confirmed` / `tentative`), żeby
-prognoza mogła pominąć niepewne pomiary. Dane docelowe do prognoz, trzymane bezterminowo. Zapis razem z pozycjami w jednej transakcji.
-Przystanek kursu jest mierzony raz (pierwszy pomiar zostaje). Przystanki minięte, zanim zaczęliśmy śledzić
-pojazd (np. po restarcie aplikacji), nie mają wiersza, bo nie zmyślamy czasów.
+`service_id` kursu niesie rodzaj dnia (`PcS` powszedni, `PtS` piątek, `SbS` sobota, `NdS` niedziela lub święto).
 
-**`segments` + `segment_traversals`** ([V7](db/migration/V7__segment_views.sql)): widoki, nic nowego nie jest
-zbierane. Odcinek to dwa kolejne przystanki kursu (A → B); jeżdżą nim wszystkie linie, które mają te przystanki po sobie.
-`segments` to graf odcinków z zapisanych rozkładów (długość, linie). `segment_traversals` to każdy zmierzony przejazd
-odcinka: dwa kolejne przystanki kursu ze `stop_passages`, oba z `match_status = 'confirmed'`, z czasem przejazdu
-`travel_s` (porównywalnym między liniami, w przeciwieństwie do opóźnienia) i typem dnia. Plan modelu: PLAN.md, etap 3,
-„Model odcinków”.
+**Retencji nie ma:** żadne zadanie nie kasuje starych danych, więc baza tylko rośnie. Tempo widać w diagnostyce.
 
-```sql
-SELECT from_stop, to_stop, extract(hour FROM started_at AT TIME ZONE 'Europe/Warsaw') AS h,
-       percentile_cont(0.5) WITHIN GROUP (ORDER BY travel_s) AS median_s, count(*), array_agg(DISTINCT line)
-FROM segment_traversals WHERE day_type = 'PcS'
-GROUP BY 1, 2, 3 ORDER BY 1, 2, 3;
-```
-
-Przykład, średnie opóźnienie na przystankach kursów linii 134 w kierunku 0:
+Przykład zapytania, średnie opóźnienie na przystankach linii 134 w kierunku 0:
 
 ```sql
 SELECT stop_id, round(avg(delay_min)::numeric, 1) AS avg_delay_min, count(*)
@@ -234,10 +318,90 @@ FROM stop_passages WHERE line = '134' AND direction_id = '0'
 GROUP BY stop_id ORDER BY avg_delay_min DESC;
 ```
 
-## Wzorzec w Pythonie
+## Testy i CI
 
-`reference/python/` – pierwotna implementacja (FastAPI + SQLite). Testy: `cd reference/python && ../../.venv/bin/python -m pytest`.
-Wyniki wzorcowe odtwarza `python tools/export_golden.py` (z `--check` tylko porównuje).
+```bash
+cd backend && ./mvnw test        # testy
+cd backend && ./mvnw verify      # to, co uruchamia CI
+```
+
+Testy działają na nagraniach z `testdata/` i nie łączą się z API. Testy bazy używają Testcontainers: bez Dockera są pomijane, więc zielony wynik bez Dockera nie sprawdza SQL.
+
+[ReferenceParityTest](backend/adapter/src/test/java/pl/kiedydojade/ReferenceParityTest.java) odtwarza nagrania i porównuje kursy, filtry, dopasowania, opóźnienia i przystanki z `testdata/expected/*.jsonl`. Wzorzec powstał w pierwotnej implementacji w Pythonie, której nie ma już w repozytorium. Jeśli celowo zmieniasz logikę dopasowania i test przestaje przechodzić, zaktualizuj pliki wzorcowe po przejrzeniu różnic.
+
+| Workflow | Kiedy | Co |
+|---|---|---|
+| `ci.yml` | PR i push na `main` | `mvn verify`, budowa obrazu, start aplikacji, `deploy/check-access.sh` |
+| `security.yml` | PR, push na `main`, co poniedziałek | CodeQL i Trivy (obraz, sekrety, konfiguracja); wyniki w zakładce Security |
+| `promote.yml` | ręcznie | merge `main` → `prod` i wdrożenie |
+| `deploy.yml` | push na `prod` | obraz do GHCR i restart na serwerze |
+
+Dependabot co tydzień otwiera PR-y z aktualizacjami (Maven, npm, Docker, Compose, Actions). Nowej głównej wersji PostgreSQL nie proponuje, bo wymaga ręcznej migracji danych.
+
+## Wdrożenie i utrzymanie
+
+Pełna instrukcja serwera: [deploy/README.md](deploy/README.md).
+
+**Wydanie:** GitHub → Actions → „Promote main to prod” → Run workflow. Obraz buduje GitHub, serwer tylko go pobiera (1,7 GB RAM nie wystarcza na budowę). `deploy/deploy.sh` robi na serwerze `git reset --hard origin/prod`, więc ręczne zmiany w plikach śledzonych przez git przepadają. Po zmianie samego `deploy.sh` zainstaluj go na serwerze ponownie.
+
+**Nowa publiczna ścieżka** wymaga dopisania do wyrażenia w `deploy/Caddyfile` i do `deploy/check-access.sh`. Domyślnie wszystko jest za hasłem.
+
+### Monitoring
+
+Zewnętrzny monitor powinien sprawdzać `https://<domena>/health`: `503` pojawia się po 10 minutach bez nowego odczytu.
+
+| Objaw | Gdzie patrzeć |
+|---|---|
+| `/health` zwraca `503` | `/diagnostyka` (ostatni błąd, odpytania, logi) albo `docker compose logs app`: API miasta, klucz, baza, rozkład |
+| brak kursów na dziś, wszystko niedopasowane | rozkład w diagnostyce; aplikacja sama ponawia pobranie co 30 min |
+| pojazd niedopasowany | powód w zakładce „Niedopasowane” |
+| strony zwracają `429` / `503` | limity `kiedy.web` |
+| aplikacja się restartuje | brak pamięci: JVM kończy się przy `OutOfMemoryError` i Docker ją wznawia; limity w `docker-compose.yml` |
+| pusta mapa cieplna lub prognozy | za mało danych albo nie działa `SegmentCrossingsJob` (logi) |
+
+### Kopie i miejsce na dysku
+
+Baza leży w wolumenie `pgdata`. Automatycznej kopii zapasowej nie ma. Ręcznie:
+
+```bash
+docker compose exec -T db pg_dump -U kiedy -Fc kiedy > kiedy.dump
+```
+
+### Dopasowanie wsteczne (backfill)
+
+Po poprawce matchera można uzupełnić stare, niedopasowane pozycje. Uruchamia się ten sam jar, bez serwera, zadań i migracji:
+
+```bash
+docker compose run --rm --no-deps app --kiedy.backfill.day=2026-12-10                                  # sam raport
+docker compose run --rm --no-deps app --kiedy.backfill.day=2026-12-08 --kiedy.backfill.to=2026-12-10   # zakres
+docker compose run --rm --no-deps app --kiedy.backfill.day=2026-12-10 --kiedy.backfill.apply=true      # zapis
+```
+
+Zmieniane są tylko pozycje bez kursu; zmierzone już przystanki zostają. Zapis jest dozwolony tylko dla zakończonych dni, jeden dzień to jedna transakcja, powtórzenie niczego nie psuje. Dzień bez rozkładu jest pomijany.
+
+### Backtest prognozy
+
+```bash
+docker compose run --rm --no-deps app --kiedy.evaluate.from=2026-12-08 --kiedy.evaluate.to=2026-12-14 --kiedy.evaluate.lines=134
+```
+
+Tylko czyta bazę. Dla horyzontów 5, 15, 30 i 60 min porównuje trzy modele (MAE, średni błąd, odsetek w ±2 min, pokrycie zakresu) i drukuje gotowy blok `range-bands` do wklejenia w `application.yml`. Uruchom po zmianie modelu, po zmianie rozkładu lub sezonu i gdy pokrycie wyraźnie odbiega od 80%.
+
+Poza Dockerem te same argumenty przyjmuje `java -jar backend/app/target/kiedy-*.jar`.
+
+## Typowe zmiany w kodzie
+
+**Nowa linia:** dopisz numer do `kiedy.lines`. Więcej linii to więcej danych w bazie i pamięci; liczba zapytań do API się nie zmienia.
+
+**Nowy endpoint:** logika w `core.<funkcja>.service`, port w `core.<funkcja>.port`, implementacja w `adapter`, cienki kontroler w `adapter.web`, obiekty w `Wiring`. Ciężkie zapytanie dopisz do `HeavyRequestLimit.HEAVY`, publiczne do `Caddyfile` i `check-access.sh`.
+
+**Nowa strona:** `frontend/<nazwa>.html` i `src/pages/<nazwa>/`, wpis w `pages` w `vite.config.ts`, mapowanie adresu w kontrolerze (`Pages.html`), link w `NAV` (`shared/components.tsx`), teksty w `pl.ts` i `en.ts`.
+
+**Zmiana w bazie:** nowa migracja w `db/migration/`.
+
+**Nowy model prognozy:** implementacja `Forecaster` z własnym `version()`, porównanie w backteście, podmiana w `Wiring.forecaster()`.
+
+**Zmiana dopasowania:** podnieś `MATCHER_VERSION`, uruchom testy, rozważ backfill.
 
 ## Licencja
 
