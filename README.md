@@ -16,6 +16,7 @@ Ten dokument opisuje, co aplikacja robi i jak ją utrzymywać. Plan i historia d
 | `/rozklad` | Rozkład jazdy | publiczna | `schedule.html`, `src/pages/schedule` |
 | `/heatmapa` | Mapa cieplna | publiczna | `heatmap.html`, `src/pages/heatmap` |
 | `/autobus` | Dzień brygady | publiczna | `bus.html`, `src/pages/bus` |
+| `/o-projekcie` | O projekcie | publiczna | `about.html`, `src/pages/about` |
 | `/app` | Planer podróży | hasło | `planner.html`, `src/pages/planner` |
 | `/dev` | Mapa na żywo, widok deweloperski | hasło | `index.html`, `src/pages/live` |
 | `/parkingi` | Miejsca parkingowe | hasło | `parking.html`, `src/pages/parking` |
@@ -77,6 +78,10 @@ Wolne miejsca teraz (sortowanie po nazwie, liczbie wolnych, zapełnieniu) oraz w
 Diagnostyka pokazuje: stan odpytywania API, autobusy widziane przez API (online, stary GPS, brak w API), kursy, które powinny jechać, a brygada milczy, ostatnie odpytania, rozmiar bazy i tabel z przyrostem na dobę, załadowany i zapisane dni rozkładu oraz ostatnie 1500 linii logu z pamięci. Historia odpytań i logi znikają po restarcie.
 
 `/agreement` porównuje nasze dopasowanie pojazdu do kursu z niezależnym GTFS-RT z mkuran.pl: odsetek zgodnych, pokrycie, powody braku dopasowania, filtry odczytów i przykłady różnic. GTFS-RT służy tylko do tego porównania.
+
+### O projekcie (`/o-projekcie`)
+
+Krótki opis projektu i link do autora, po polsku i angielsku. Tekst edytuje się w `frontend/src/pages/about/text.tsx`.
 
 ### Zadania w tle
 
@@ -397,3 +402,7 @@ Poza Dockerem te same argumenty przyjmuje `java -jar backend/app/target/kiedy-*.
 **Nowy model prognozy:** implementacja `Forecaster` z własnym `version()`, porównanie w backteście, podmiana w `Wiring.forecaster()`.
 
 **Zmiana dopasowania:** podnieś `MATCHER_VERSION`, uruchom testy, rozważ backfill.
+
+## Licencja
+
+[MIT](LICENSE). Kod osób trzecich w repozytorium zachowuje swoje licencje (np. `frontend/src/map/smoothWheelZoom.js`).
