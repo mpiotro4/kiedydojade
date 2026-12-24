@@ -55,6 +55,21 @@ export const pl = {
     language: 'język',
   },
 
+  sources: {
+    button: 'źródła danych',
+    title: 'Źródła danych',
+    positions: 'Pozycje autobusów',
+    provider: 'Dostawca',
+    licence: 'Licencja Creative Commons Attribution',
+    positionsTimes: (at: string) => `Czas każdej pozycji nadaje GPS pojazdu; pobieramy je na bieżąco. Ostatnie pobranie: ${at}.`,
+    timetable: 'Rozkład jazdy i trasy',
+    shapes: 'Przebieg tras na podstawie danych',
+    timetableTimes: (made: string, fetched: string) => `Wersja rozkładu z ${made}, pobrana ${fetched}.`,
+    processing: 'Przetworzenie',
+    processed: 'Dane są przetworzone: dopasowujemy pozycje do kursów i sami liczymy opóźnienia, czasy przejazdu i prognozy. To nie są oficjalne informacje ZTM ani miasta.',
+    close: 'zamknij',
+  },
+
   planner: {
     from: 'Skąd', to: 'Dokąd', when: 'kiedy', now: 'Teraz', otherTime: 'Inna godzina',
     swap: 'zamień przystanki',

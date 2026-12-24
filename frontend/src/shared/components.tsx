@@ -7,6 +7,7 @@ import { lang, LANGS, setLang, t } from './i18n';
 import { pageMounted } from './loading';
 import './theme.css';
 import './base.css';
+import { SourcesButton } from './sources';
 
 const logo = import.meta.env.BASE_URL + 'logo.png';
 
@@ -59,7 +60,7 @@ export function Header({ page, title, children }: { page: PageId; title: string;
       <Logo href={dev ? '/app' : '/'} />
       <h1>{title}</h1>
       {children}
-      {!dev ? <nav class="page-nav" ref={nav}><PublicLinks page={page} /><LangSwitch /></nav> : (
+      {!dev ? <nav class="page-nav" ref={nav}><PublicLinks page={page} /><SourcesButton /><LangSwitch /></nav> : (
       <nav class="page-nav" ref={nav}>
         {NAV.filter(n => !n.dev).map(n => <NavLink key={n.id} n={n} page={page} />)}
         <span class="nav-dev" title={t.header.devTitle}>
@@ -67,6 +68,7 @@ export function Header({ page, title, children }: { page: PageId; title: string;
           {NAV.filter(n => n.dev).map(n => <NavLink key={n.id} n={n} page={page} />)}
           <a href="https://mpiotro4.goatcounter.com" target="_blank" rel="noopener">GoatCounter</a>
         </span>
+        <SourcesButton />
         <LangSwitch />
       </nav>)}
     </header>

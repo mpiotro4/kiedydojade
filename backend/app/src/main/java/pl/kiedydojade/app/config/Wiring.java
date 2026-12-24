@@ -20,6 +20,8 @@ import pl.kiedydojade.adapter.db.timetable.JdbcRideSearch;
 import pl.kiedydojade.adapter.db.timetable.JdbcTimetableView;
 import pl.kiedydojade.adapter.db.timetable.JdbcTimetableArchive;
 import pl.kiedydojade.adapter.gtfs.GtfsDownloader;
+import pl.kiedydojade.adapter.gtfs.GtfsFeedInfo;
+import pl.kiedydojade.core.sources.port.TimetableFeed;
 import pl.kiedydojade.adapter.gtfs.GtfsTimetableSource;
 import pl.kiedydojade.core.forecast.forecaster.SegmentForecaster;
 import pl.kiedydojade.adapter.db.forecast.JdbcForecastStore;
@@ -55,6 +57,11 @@ class Wiring {
     GtfsDownloader gtfsDownloader(KiedyProperties p) {
         // the directory the app reads from if it exists, so the refresh replaces what is actually in use
         return new GtfsDownloader(p.gtfsUrl(), findGtfsDir(p.gtfsDir()).orElse(java.nio.file.Path.of(p.gtfsDir())));
+    }
+
+    @Bean
+    TimetableFeed timetableFeed(GtfsDownloader downloader) {
+        return new GtfsFeedInfo(downloader.target());
     }
 
     /** Uses the GTFS directory if it exists; otherwise downloads the feed first (first start in a fresh container). */
