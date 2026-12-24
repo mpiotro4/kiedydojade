@@ -1,6 +1,7 @@
 package pl.kiedydojade.adapter.web.bus;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -18,6 +19,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 import pl.kiedydojade.adapter.cityapi.bus.RecordingPositionSource;
 import pl.kiedydojade.adapter.gtfs.GtfsTimetableSource;
+import pl.kiedydojade.adapter.web.AssetCache;
 import pl.kiedydojade.core.config.KiedyProperties;
 import pl.kiedydojade.core.bus.service.AgreementService;
 import pl.kiedydojade.core.bus.service.FleetService;
@@ -35,7 +37,7 @@ import pl.kiedydojade.support.TestData;
 /** Endpoints and static files, on a LiveTracking that replayed the first polls of a recording. */
 @WebMvcTest(WebController.class)
 @EnableConfigurationProperties(KiedyProperties.class)
-@Import({WebControllerTest.Beans.class, FleetService.class, MapService.class, AgreementService.class})
+@Import({WebControllerTest.Beans.class, AssetCache.class, FleetService.class, MapService.class, AgreementService.class})
 class WebControllerTest {
     @TestConfiguration
     static class Beans {
@@ -348,6 +350,15 @@ class WebControllerTest {
         }
     }
 
+
+    @Test
+    void browsersKeepOnlyTheFilesNamedByTheirContent() throws Exception {
+        mvc.perform(get("/static/assets/probe-abc123.js")).andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "max-age=31536000, public, immutable"));
+        for (String path : List.of("/dev", "/static/logo.png")) {
+            mvc.perform(get(path)).andExpect(status().isOk()).andExpect(header().doesNotExist("Cache-Control"));
+        }
+    }
 
     @Test
     void aVehiclesDayGroupsItsPassagesIntoTripsOnOneTimeAxis() throws Exception {
