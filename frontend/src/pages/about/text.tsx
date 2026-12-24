@@ -5,7 +5,7 @@ export const pl = <>
   <p>Jako pasażer wkurzałem się, że nie wiem, ile spóźnia się mój autobus. Stąd „Kiedy dojadę”: pokazuje, gdzie są
     autobusy, o ile są spóźnione i kiedy pewnie dojadą.</p>
   <p>To projekt po godzinach, z otwartym kodem, bo uważam, że taka informacja powinna być dla każdego łatwo dostępna.
-    Kod jest na <a href="https://github.com/mpiotro4/kiedydojade">GitHubie</a>. Masz uwagę albo pomysł? Napisz przez{' '}
+    Kod jest na <a href="https://github.com/mpiotro4/kiedydojade">GitHubie</a>. Ciekawi Cię, kto za tym stoi? Zajrzyj na{' '}
     <a href="https://mpiotro.pl">mpiotro.pl</a>.</p>
 </>;
 
@@ -13,6 +13,6 @@ export const en = <>
   <p>As a passenger, it annoyed me that I could not tell how late my bus was. Hence “Kiedy dojadę” (“When will I get
     there”): it shows where the buses are, how late they are and when they will probably arrive.</p>
   <p>It is a spare-time project with open code, because I think everyone should be able to get this information
-    easily. The code is on <a href="https://github.com/mpiotro4/kiedydojade">GitHub</a>. A remark or an idea? Write to
-    me via <a href="https://mpiotro.pl">mpiotro.pl</a>.</p>
+    easily. The code is on <a href="https://github.com/mpiotro4/kiedydojade">GitHub</a>. Curious who is behind it? Have a look at{' '}
+    <a href="https://mpiotro.pl">mpiotro.pl</a>.</p>
 </>;
