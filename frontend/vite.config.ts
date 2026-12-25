@@ -16,11 +16,13 @@ const pages: Record<string, string> = {
   '/agreement': 'agreement.html',
   '/autobus': 'bus.html',
   '/o-projekcie': 'about.html',
+  '/polityka-prywatnosci': 'privacy.html',
   // the same pages in the developer's view
   '/dev/rozklad': 'schedule.html',
   '/dev/heatmapa': 'heatmap.html',
   '/dev/autobus': 'bus.html',
   '/dev/o-projekcie': 'about.html',
+  '/dev/polityka-prywatnosci': 'privacy.html',
 };
 
 // The "loading" pill, written into every page's HTML with its own styles: it shows while the script and the page's
@@ -40,9 +42,7 @@ const loadingHtml = `<style>
 <script>
 // the same choice of language as src/shared/i18n.ts, which has not been downloaded yet
 (() => {
-  let lang = localStorage.getItem('kiedy.lang');
-  if (lang !== 'pl' && lang !== 'en') lang = (navigator.languages || [navigator.language])
-    .map(l => l.slice(0, 2).toLowerCase()).find(l => l === 'pl' || l === 'en') || 'pl';
+  const lang = localStorage.getItem('kiedy.lang') === 'en' ? 'en' : 'pl';
   document.querySelector('#loading span').textContent = ${JSON.stringify({ pl: pl.common.loading, en: en.common.loading })}[lang];
 })();
 </script>`;
@@ -51,13 +51,53 @@ const loadingHtml = `<style>
 const counterHtml = `<script data-goatcounter="https://mpiotro4.goatcounter.com/count"
   async src="//gc.zgo.at/count.js"></script>`;
 
+// What search engines and assistants read on the public pages. Most of them do not run scripts, so the title, the
+// description and a heading with a few sentences and links are in the HTML itself, in Polish. The text is removed
+// as soon as a browser that runs scripts reaches it: the page's own content takes its place.
+// __ORIGIN__ is the site's address, filled in by the server (Pages.java), as the build does not know the domain.
+const publicPages: Record<string, { id: keyof typeof pl.seo; path: string }> = {
+  'map.html': { id: 'map', path: '/' },
+  'schedule.html': { id: 'schedule', path: '/rozklad' },
+  'heatmap.html': { id: 'heatmap', path: '/heatmapa' },
+  'bus.html': { id: 'bus', path: '/autobus' },
+  'about.html': { id: 'about', path: '/o-projekcie' },
+};
+
+function seo(html: string, file: string) {
+  const page = publicPages[file];
+  if (!page) return html;
+  const { title, description, heading, text } = pl.seo[page.id];
+  const url = '__ORIGIN__' + page.path;
+  const head = `<title>${title}</title>
+<meta name="description" content="${description}">
+<link rel="canonical" href="${url}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Kiedy dojadę">
+<meta property="og:locale" content="pl_PL">
+<meta property="og:title" content="${title}">
+<meta property="og:description" content="${description}">
+<meta property="og:url" content="${url}">`;
+  const links = Object.values(publicPages)
+    .map(p => `<li><a href="${p.path}">${pl.seo[p.id].heading}</a></li>`).join('\n');
+  const intro = `<div id="intro">
+<h1>${heading}</h1>
+<p>${text}</p>
+<ul>
+${links}
+</ul>
+</div>
+<script>document.getElementById('intro').remove();</script>`;
+  return html.replace(/<title>.*<\/title>/, () => head)
+    .replace('<div id="app"></div>', () => '<div id="app"></div>\n' + intro);
+}
+
 export default defineConfig({
   base: '/static/',
   plugins: [
     preact(),
     {
       name: 'kiedy-loading',
-      transformIndexHtml: html => html.replace('<div id="app"></div>', '<div id="app"></div>\n' + loadingHtml)
+      transformIndexHtml: (html, ctx) => seo(html, ctx.filename.split('/').pop()!).replace('<div id="app"></div>', '<div id="app"></div>\n' + loadingHtml)
         .replace('</body>', counterHtml + '\n</body>'),
     },
     {

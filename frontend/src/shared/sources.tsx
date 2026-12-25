@@ -1,5 +1,6 @@
 import { useRef, useState } from 'preact/hooks';
 import { getJson } from './api';
+import { viewPath } from './components';
 import { t } from './i18n';
 import type { Sources } from './types';
 
@@ -43,6 +44,7 @@ export function SourcesButton() {
           <p>{s.timetableTimes(data?.timetable_made_at?.slice(0, 16) ?? '–', fmt(data?.timetable_fetched_at))}</p>
           <h3>{s.processing}</h3>
           <p>{s.processed}</p>
+          <p><a href={viewPath('/polityka-prywatnosci')}>{t.header.titles.privacy}</a></p>
           <form method="dialog"><button>{s.close}</button></form>
         </div>
       </dialog>

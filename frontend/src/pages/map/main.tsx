@@ -1,4 +1,5 @@
 import { LangSwitch, Logo, mount, PublicLinks, StatusStrip } from '../../shared/components';
+import { t } from '../../shared/i18n';
 import { LinePicker, MapView, SidePanel, Status } from '../live/components';
 import '../live/live.css';
 
@@ -8,7 +9,7 @@ import '../live/live.css';
 const NAME = 'Kiedy dojadę';
 
 function App() {
-  document.title = NAME;
+  document.title = t.seo.map.title;
   return (
     <div class="live-page public-page">
       <header class="page-header">
