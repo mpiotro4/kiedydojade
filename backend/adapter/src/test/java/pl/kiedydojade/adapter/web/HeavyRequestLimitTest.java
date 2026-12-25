@@ -87,6 +87,15 @@ class HeavyRequestLimitTest {
     }
 
     @Test
+    void diagnosticsIsNotCounted() throws Exception {
+        var limit = limit(1, 1);
+        for (String path : List.of("/api/diag", "/api/diag/logs")) {
+            assertThat(nested(limit, request("/api/frames", "1.2.3.4"), request(path, "1.2.3.4")))
+                    .containsExactly(200, 200);
+        }
+    }
+
+    @Test
     void theLimitIsGivenBackWhenARequestEnds() throws Exception {
         var limit = limit(1, 1);
         for (int i = 0; i < 3; i++) {
