@@ -4,7 +4,7 @@
 // TO FILL IN before publishing
 const ADMIN = '[do uzupełnienia: imię i nazwisko]';
 const CONTACT = '[do uzupełnienia: adres e-mail]';
-const HOSTING = '[do uzupełnienia: nazwa firmy hostingowej i kraj serwera]';
+const HOSTING = 'cyber_Folks S.A. (ul. Wierzbięcice 1B, 61-569 Poznań)';
 
 const Ext = ({ href, children }: { href: string; children: string }) =>
   <a href={href} target="_blank" rel="noopener">{children}</a>;
@@ -18,7 +18,7 @@ export const pl = <>
     odwiedzającej tę stronę.</p>
 
   <h2>Kto odpowiada za dane</h2>
-  <p>Administratorem danych jest {ADMIN}, autor „Kiedy dojadę”. Kontakt: {CONTACT}.</p>
+  <p>Administratorem danych, czyli prowadzącym „Kiedy dojadę”, jest {ADMIN}. Kontakt: {CONTACT}.</p>
 
   <h2>Serwer</h2>
   <p>Aby wysłać stronę, serwer musi znać Twój adres IP. Używa go też, by ograniczyć liczbę równoczesnych zapytań z jednego
@@ -68,7 +68,7 @@ export const en = <>
     data.</p>
 
   <h2>Who is responsible</h2>
-  <p>The data controller is {ADMIN}, the author of “Kiedy dojadę”. Contact: {CONTACT}.</p>
+  <p>The data controller, who runs “Kiedy dojadę”, is {ADMIN}. Contact: {CONTACT}.</p>
 
   <h2>The server</h2>
   <p>To send you the page, the server has to know your IP address. It also uses it to limit the number of requests
@@ -76,7 +76,7 @@ export const en = <>
     No log of all visits is kept. When an error occurs, your IP address, the address requested and your browser’s
     details may be written to technical logs. The logs are limited in size (up to 30 MB): the oldest entries are
     overwritten by new ones.</p>
-  <p>The server is run by {HOSTING}.</p>
+  <p>The server is hosted by {HOSTING}.</p>
 
   <h2>Visit counter</h2>
   <p>The page uses the <Ext href={GOATCOUNTER}>GoatCounter</Ext> counter. It counts page views: the page’s address, the
