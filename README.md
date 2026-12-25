@@ -17,6 +17,7 @@ Ten dokument opisuje, co aplikacja robi i jak ją utrzymywać. Plan i historia d
 | `/heatmapa` | Mapa cieplna | publiczna | `heatmap.html`, `src/pages/heatmap` |
 | `/autobus` | Dzień brygady | publiczna | `bus.html`, `src/pages/bus` |
 | `/o-projekcie` | O projekcie | publiczna | `about.html`, `src/pages/about` |
+| `/polityka-prywatnosci` | Polityka prywatności | publiczna | `privacy.html`, `src/pages/privacy` |
 | `/app` | Planer podróży | hasło | `planner.html`, `src/pages/planner` |
 | `/dev` | Mapa na żywo, widok deweloperski | hasło | `index.html`, `src/pages/live` |
 | `/parkingi` | Miejsca parkingowe | hasło | `parking.html`, `src/pages/parking` |
@@ -30,7 +31,8 @@ Wspólne dla stron:
 - interfejs po polsku i angielsku (przełącznik PL | EN; bez wyboru jest po polsku), jasny i ciemny motyw według ustawień systemu;
 - te same kolory opóźnień: przed czasem (co najmniej 1 min), na czas (poniżej 1 min), 1–3, 3–6 i powyżej 6 min;
 - publiczne strony mają zawsze krótkie menu. Widok deweloperski (pełne menu, numery kursów) wynika tylko z adresu: te same strony są pod `/dev/rozklad`, `/dev/heatmapa`, `/dev/autobus` i `/dev/o-projekcie`, za hasłem;
-- licznik odwiedzin GoatCounter, dodawany przy budowaniu stron (`vite.config.ts`; nie liczy `localhost`).
+- licznik odwiedzin GoatCounter, dodawany przy budowaniu stron (`vite.config.ts`; nie liczy `localhost`);
+- polityka prywatności (`/polityka-prywatnosci`, tekst w `frontend/src/pages/privacy/text.tsx`; link w „o projekcie” i w oknie „źródła danych”). Opisuje to, co robi kod, więc zmienia się razem z nim.
 
 ### Mapa na żywo (`/` i `/dev`)
 

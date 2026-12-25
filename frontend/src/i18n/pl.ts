@@ -43,6 +43,8 @@ export const pl = {
     free: 'wolne miejsca', ride: 'autobus: odjazd → przyjazd',
   },
 
+  privacy: { title: 'Polityka prywatności' },
+
   about: { title: 'O projekcie' },
   retention: {
     history: (n: number) => `historia: ostatnie ${n} dni`,
@@ -89,10 +91,10 @@ export const pl = {
 
   header: {
     titles: {
-      about: 'o projekcie', map: 'mapa', planner: 'planer podróży', live: 'mapa na żywo (dev)', schedule: 'rozkład jazdy', parking: 'parkingi', heatmap: 'mapa cieplna', diagnostics: 'diagnostyka', agreement: 'zgodność z GTFS-RT', bus: 'dzień brygady',
+      privacy: 'polityka prywatności', about: 'o projekcie', map: 'mapa', planner: 'planer podróży', live: 'mapa na żywo (dev)', schedule: 'rozkład jazdy', parking: 'parkingi', heatmap: 'mapa cieplna', diagnostics: 'diagnostyka', agreement: 'zgodność z GTFS-RT', bus: 'dzień brygady',
     },
     nav: {
-      about: 'o projekcie', map: 'mapa', planner: 'planer podróży', live: 'mapa na żywo', schedule: 'rozkład jazdy', parking: 'parkingi', heatmap: 'mapa cieplna', diagnostics: 'diagnostyka', agreement: 'zgodność z GTFS-RT', bus: 'dzień brygady',
+      privacy: 'polityka prywatności', about: 'o projekcie', map: 'mapa', planner: 'planer podróży', live: 'mapa na żywo', schedule: 'rozkład jazdy', parking: 'parkingi', heatmap: 'mapa cieplna', diagnostics: 'diagnostyka', agreement: 'zgodność z GTFS-RT', bus: 'dzień brygady',
     },
     devTitle: 'strony o samym kolektorze danych',
     language: 'język',

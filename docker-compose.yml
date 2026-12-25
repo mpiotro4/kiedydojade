@@ -68,6 +68,12 @@ services:
     image: caddy:2
     restart: unless-stopped
     mem_limit: 64m
+    # Caddy's error lines name the client's address: keep only the last 30 MB of them (the privacy policy says so)
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
     depends_on:
       - app
     environment:
