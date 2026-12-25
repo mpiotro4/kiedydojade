@@ -1,2 +1,4 @@
 /* a page of running text: a readable line length */
 .about { max-width: 640px; font-size: 16px; line-height: 1.6; }
+/* "show the address": a button that looks like a link */
+.about .email-show { font: inherit; padding: 0; border: 0; background: none; color: var(--link); text-decoration: underline; cursor: pointer; }
