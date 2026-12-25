@@ -41,13 +41,13 @@ Wspólne dla stron:
 - **Przełącznik „Na żywo”.** Włączony pokazuje dane bieżące, z wyborem „rzeczywiste” albo „wg rozkładu” (gdzie autobusy powinny być teraz). Wyłączony otwiera wybór daty i godziny (czas Warszawy) z przyciskami ±5 min.
 - **Odtwarzanie** od wybranej chwili, w tempie od czasu rzeczywistego do 1 s = 5 min. Przeszłość pochodzi z nagranych pozycji, przyszłość z rozkładu. Listą „źródło pozycji” można wymusić sam rozkład.
 
-`/dev` różni się od publicznej mapy tym, że pokazuje numery kursów, porównanie z GTFS-RT i prognozę dla dowolnego dnia (publicznie tylko dla dziś i wczoraj).
+`/dev` różni się od publicznej mapy tym, że pokazuje numery kursów, porównanie z GTFS-RT, zmierzone godziny z sekundami i sposobem ich ustalenia oraz prognozę dla dowolnego dnia (publicznie tylko dla dziś i wczoraj).
 
 ### Rozkład jazdy (`/rozklad`)
 
 Tablica jednej linii, kierunku i przystanku na wybrany dzień i godzinę (albo na żywo, odświeżana co 15 s):
 
-- godziny z rozkładu, rzeczywisty czas przejazdu i sposób jego ustalenia;
+- godziny z rozkładu i rzeczywisty czas przejazdu (pod /dev także sposób jego ustalenia);
 - „Wzgl. rozkładu” i „Na trasie” (patrz [Dwa opóźnienia](#dwa-opóźnienia));
 - prognoza jako godzina przyjazdu z przedziałem pod nią, a dla minionych kursów ✓ lub ✗;
 - wyróżniony najbliższy kurs, podsumowanie dnia (liczba kursów, zmierzone, średnie i największe opóźnienie);
@@ -118,7 +118,7 @@ Endpointy zwracają JSON z nazwami pól w `snake_case`. Czas bez przesunięcia t
 | `GET /api/diag`, `GET /api/diag/logs?level=&limit=` | diagnostyka | hasło |
 | `GET /api/agreement?since=` | porównanie z GTFS-RT | hasło |
 
-**Ochrona przed przeciążeniem** (`kiedy.web`): ciężkie zapytania są obsługiwane najwyżej po 4 naraz (dalsze dostają `503`) i po 2 z jednego adresu (`429`), oba z `Retry-After`. Strony czytają bazę przez osobną pulę połączeń z limitem 10 s na zapytanie, więc nie blokują zbierania danych. Lista ciężkich ścieżek jest w `HeavyRequestLimit`.
+**Ochrona przed przeciążeniem** (`kiedy.web`): ciężkie zapytania są obsługiwane najwyżej po 4 naraz (dalsze dostają `503`) i po 2 z jednego adresu (`429`), oba z `Retry-After`. Strony czytają bazę przez osobną pulę połączeń z limitem 10 s na zapytanie, więc nie blokują zbierania danych. Lista ciężkich ścieżek jest w `HeavyRequestLimit`; diagnostyka (`/api/diag`) nie jest limitowana, bo jest za hasłem.
 
 ## Jak to liczymy
 
