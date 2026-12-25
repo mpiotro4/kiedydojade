@@ -11,7 +11,7 @@ import { SourcesButton } from './sources';
 
 const logo = import.meta.env.BASE_URL + 'logo.png';
 
-export type PageId = 'map' | 'planner' | 'live' | 'schedule' | 'parking' | 'heatmap' | 'diagnostics' | 'agreement' | 'bus' | 'about';
+export type PageId = 'map' | 'planner' | 'live' | 'schedule' | 'parking' | 'heatmap' | 'diagnostics' | 'agreement' | 'bus' | 'about' | 'privacy';
 
 /** The pages anyone may open. Their links to each other never leave the public view. */
 const PUBLIC: PageId[] = ['map', 'schedule', 'heatmap', 'bus', 'about'];
