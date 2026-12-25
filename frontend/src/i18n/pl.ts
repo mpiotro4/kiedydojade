@@ -45,6 +45,41 @@ export const pl = {
 
   about: { title: 'O projekcie' },
 
+  // The public pages for search engines and assistants: the tab's title, the description under a search result,
+  // and the heading and text in the HTML before the script runs (vite.config.ts writes those in Polish).
+  seo: {
+    map: {
+      title: 'Gdzie jest autobus? Opóźnienia ZTM Warszawa na żywo | Kiedy dojadę',
+      description: 'Mapa autobusów ZTM Warszawa na żywo: gdzie jest autobus, ile się spóźnia i kiedy dojedzie.',
+      heading: 'Kiedy dojadę: autobusy ZTM Warszawa na żywo',
+      text: 'Kiedy dojadę pokazuje na mapie autobusy komunikacji miejskiej w Warszawie, ich aktualne opóźnienia i prognozę przyjazdu na kolejne przystanki. Opóźnienia są liczone z pozycji GPS pojazdów i rozkładu jazdy ZTM.',
+    },
+    schedule: {
+      title: 'Rozkład jazdy autobusów ZTM Warszawa z opóźnieniami | Kiedy dojadę',
+      description: 'Rozkład jazdy autobusów w Warszawie z rzeczywistymi czasami przejazdu, opóźnieniami i prognozą przyjazdu.',
+      heading: 'Rozkład jazdy autobusów w Warszawie z opóźnieniami',
+      text: 'Tablica przystankowa wybranej linii, kierunku i przystanku: godziny z rozkładu obok rzeczywistych czasów przejazdu, opóźnień i prognozy przyjazdu.',
+    },
+    heatmap: {
+      title: 'Gdzie autobusy w Warszawie tracą czas: mapa cieplna | Kiedy dojadę',
+      description: 'Mapa cieplna opóźnień autobusów w Warszawie: na których odcinkach między przystankami tracą najwięcej czasu.',
+      heading: 'Mapa cieplna: gdzie autobusy w Warszawie tracą czas',
+      text: 'Każdy odcinek między dwoma przystankami jest pokolorowany według mediany czasu przejazdu. Można wybrać typ dnia, godziny, zakres dat i linię.',
+    },
+    bus: {
+      title: 'Opóźnienia autobusu w ciągu dnia, ZTM Warszawa | Kiedy dojadę',
+      description: 'Opóźnienie wybranego autobusu ZTM Warszawa przez cały dzień: wykres i wszystkie kursy.',
+      heading: 'Dzień brygady: opóźnienia jednego autobusu',
+      text: 'Wybierz dzień, linię i autobus, aby zobaczyć jego opóźnienie we wszystkich kursach, na wykresie i w tabeli.',
+    },
+    about: {
+      title: 'O projekcie Kiedy dojadę: opóźnienia autobusów w Warszawie',
+      description: 'Kiedy dojadę to projekt z otwartym kodem, który pokazuje, gdzie są warszawskie autobusy i o ile są spóźnione.',
+      heading: 'O projekcie Kiedy dojadę',
+      text: 'Projekt po godzinach, z otwartym kodem: pokazuje, gdzie są autobusy w Warszawie, o ile są spóźnione i kiedy pewnie dojadą.',
+    },
+  },
+
   header: {
     titles: {
       about: 'o projekcie', map: 'mapa', planner: 'planer podróży', live: 'mapa na żywo (dev)', schedule: 'rozkład jazdy', parking: 'parkingi', heatmap: 'mapa cieplna', diagnostics: 'diagnostyka', agreement: 'zgodność z GTFS-RT', bus: 'dzień brygady',

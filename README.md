@@ -27,7 +27,7 @@ O tym, co jest publiczne, decyduje [deploy/Caddyfile](deploy/Caddyfile). Lokalni
 
 Wspólne dla stron:
 
-- interfejs po polsku i angielsku (przełącznik PL | EN; bez wyboru decyduje język przeglądarki), jasny i ciemny motyw według ustawień systemu;
+- interfejs po polsku i angielsku (przełącznik PL | EN; bez wyboru jest po polsku), jasny i ciemny motyw według ustawień systemu;
 - te same kolory opóźnień: przed czasem (co najmniej 1 min), na czas (poniżej 1 min), 1–3, 3–6 i powyżej 6 min;
 - publiczne strony mają zawsze krótkie menu. Widok deweloperski (pełne menu, numery kursów) wynika tylko z adresu: te same strony są pod `/dev/rozklad`, `/dev/heatmapa`, `/dev/autobus` i `/dev/o-projekcie`, za hasłem;
 - licznik odwiedzin GoatCounter, dodawany przy budowaniu stron (`vite.config.ts`; nie liczy `localhost`).
@@ -82,6 +82,10 @@ Diagnostyka pokazuje: stan odpytywania API, autobusy widziane przez API (online,
 ### O projekcie (`/o-projekcie`)
 
 Krótki opis projektu i link do autora, po polsku i angielsku. Tekst edytuje się w `frontend/src/pages/about/text.tsx`.
+
+### Wyszukiwarki i asystenci AI
+
+Publiczne strony mają w samym HTML (bez JavaScriptu) tytuł, opis, adres kanoniczny, znaczniki Open Graph oraz nagłówek z kilkoma zdaniami i linkami. Teksty są w `seo` w `frontend/src/i18n/pl.ts` i `en.ts`, wstawia je `vite.config.ts`. Adres serwisu (`__ORIGIN__`) uzupełnia serwer z nagłówków zapytania. `/robots.txt` i `/sitemap.xml` generuje `SeoController`. Nową publiczną stronę dopisz w obu miejscach: `publicPages` w `vite.config.ts` i `SeoController`.
 
 ### Zadania w tle
 

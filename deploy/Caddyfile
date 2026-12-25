@@ -1,12 +1,12 @@
-# Reverse proxy with automatic HTTPS. Public: the live map ("/"), the timetable, the heatmap, a bus's day, and what
-# they ask for, and /health (for monitoring). Everything else asks for
+# Reverse proxy with automatic HTTPS. Public: the live map ("/"), the timetable, the heatmap, a bus's day, the page
+# about the project, what they ask for, robots.txt with the sitemap, and /health (for monitoring). Everything else asks for
 # a password (basic auth), so a new page or endpoint is private until it is added here. DOMAIN, AUTH_USER and
 # AUTH_HASH come from .env; AUTH_HASH is the output of `caddy hash-password`.
 {$DOMAIN} {
 	encode zstd gzip
 
 	# no ";" anywhere in a public path: the app would drop it and might serve something else
-	@private not path_regexp ^/(api/live|api/map|api/sources|api/routes|api/at|api/frames|api/trip|api/vehicle/[^/;]+|api/vehicle/[^/;]+/day|api/vehicles|rozklad|api/schedule|api/schedule/options|heatmapa|api/segments|api/segments/heat|autobus|o-projekcie|static/[^;]*|favicon\.ico|health)?$
+	@private not path_regexp ^/(api/live|api/map|api/sources|api/routes|api/at|api/frames|api/trip|api/vehicle/[^/;]+|api/vehicle/[^/;]+/day|api/vehicles|rozklad|api/schedule|api/schedule/options|heatmapa|api/segments|api/segments/heat|autobus|o-projekcie|static/[^;]*|favicon\.ico|robots\.txt|sitemap\.xml|health)?$
 	basic_auth @private {
 		{$AUTH_USER} {$AUTH_HASH}
 	}
