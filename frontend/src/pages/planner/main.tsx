@@ -71,7 +71,7 @@ function App() {
 
   return (
     <div class="plan-page">
-      <Header page="planner" title="Kiedy dojadę?" />
+      <Header page="planner" title="Kiedy dojedzie?" />
       <div class="plan-layout">
         <aside class="plan-side">
           <div class="plan-form">

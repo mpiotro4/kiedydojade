@@ -58,33 +58,33 @@ export const pl = {
   // and the heading and text in the HTML before the script runs (vite.config.ts writes those in Polish).
   seo: {
     map: {
-      title: 'Gdzie jest autobus? Opóźnienia ZTM Warszawa na żywo | Kiedy dojadę',
+      title: 'Gdzie jest autobus? Opóźnienia ZTM Warszawa na żywo | Kiedy dojedzie',
       description: 'Mapa autobusów ZTM Warszawa na żywo: gdzie jest autobus, ile się spóźnia i kiedy dojedzie.',
-      heading: 'Kiedy dojadę: autobusy ZTM Warszawa na żywo',
-      text: 'Kiedy dojadę pokazuje na mapie autobusy komunikacji miejskiej w Warszawie, ich aktualne opóźnienia i prognozę przyjazdu na kolejne przystanki. Opóźnienia są liczone z pozycji GPS pojazdów i rozkładu jazdy ZTM.',
+      heading: 'Kiedy dojedzie: autobusy ZTM Warszawa na żywo',
+      text: 'Kiedy dojedzie pokazuje na mapie autobusy komunikacji miejskiej w Warszawie, ich aktualne opóźnienia i prognozę przyjazdu na kolejne przystanki. Opóźnienia są liczone z pozycji GPS pojazdów i rozkładu jazdy ZTM.',
     },
     schedule: {
-      title: 'Rozkład jazdy autobusów ZTM Warszawa z opóźnieniami | Kiedy dojadę',
+      title: 'Rozkład jazdy autobusów ZTM Warszawa z opóźnieniami | Kiedy dojedzie',
       description: 'Rozkład jazdy autobusów w Warszawie z rzeczywistymi czasami przejazdu, opóźnieniami i prognozą przyjazdu.',
       heading: 'Rozkład jazdy autobusów w Warszawie z opóźnieniami',
       text: 'Tablica przystankowa wybranej linii, kierunku i przystanku: godziny z rozkładu obok rzeczywistych czasów przejazdu, opóźnień i prognozy przyjazdu.',
     },
     heatmap: {
-      title: 'Gdzie autobusy w Warszawie tracą czas: mapa cieplna | Kiedy dojadę',
+      title: 'Gdzie autobusy w Warszawie tracą czas: mapa cieplna | Kiedy dojedzie',
       description: 'Mapa cieplna opóźnień autobusów w Warszawie: na których odcinkach między przystankami tracą najwięcej czasu.',
       heading: 'Mapa cieplna: gdzie autobusy w Warszawie tracą czas',
       text: 'Każdy odcinek między dwoma przystankami jest pokolorowany według mediany czasu przejazdu. Można wybrać typ dnia, godziny, zakres dat i linię.',
     },
     bus: {
-      title: 'Opóźnienia autobusu w ciągu dnia, ZTM Warszawa | Kiedy dojadę',
+      title: 'Opóźnienia autobusu w ciągu dnia, ZTM Warszawa | Kiedy dojedzie',
       description: 'Opóźnienie wybranego autobusu ZTM Warszawa przez cały dzień: wykres i wszystkie kursy.',
       heading: 'Dzień brygady: opóźnienia jednego autobusu',
       text: 'Wybierz dzień, linię i autobus, aby zobaczyć jego opóźnienie we wszystkich kursach, na wykresie i w tabeli.',
     },
     about: {
-      title: 'O projekcie Kiedy dojadę: opóźnienia autobusów w Warszawie',
-      description: 'Kiedy dojadę to projekt z otwartym kodem, który pokazuje, gdzie są warszawskie autobusy i o ile są spóźnione.',
-      heading: 'O projekcie Kiedy dojadę',
+      title: 'O projekcie Kiedy dojedzie: opóźnienia autobusów w Warszawie',
+      description: 'Kiedy dojedzie to projekt z otwartym kodem, który pokazuje, gdzie są warszawskie autobusy i o ile są spóźnione.',
+      heading: 'O projekcie Kiedy dojedzie',
       text: 'Projekt po godzinach, z otwartym kodem: pokazuje, gdzie są autobusy w Warszawie, o ile są spóźnione i kiedy pewnie dojadą.',
     },
   },
@@ -178,7 +178,7 @@ export const pl = {
   },
 
   live: {
-    title: 'Kiedy dojadę',
+    title: 'Kiedy dojedzie',
     map: 'mapa',
     // map tooltips
     requestStop: '(na żądanie)',

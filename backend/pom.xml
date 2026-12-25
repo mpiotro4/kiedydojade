@@ -14,7 +14,7 @@
   <artifactId>kiedy</artifactId>
   <version>0.1.0-SNAPSHOT</version>
   <packaging>pom</packaging>
-  <name>kiedy-dojade</name>
+  <name>kiedy-dojedzie</name>
 
   <!--
     domain:  pl.kiedydojade.domain, the pure domain model: records, enums, values (no Spring)
