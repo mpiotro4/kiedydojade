@@ -2,11 +2,16 @@
 // a heading <h2>…</h2>, a link <a href="https://…">…</a>. Nothing else needs to change.
 
 export const pl = <>
-  <p>Jako pasażer wkurzałem się, że nie wiem, ile spóźnia się mój autobus. Stąd „Kiedy dojadę”: pokazuje, gdzie są
-    autobusy, o ile są spóźnione i kiedy pewnie dojadą.</p>
-  <p>To projekt po godzinach, z otwartym kodem, bo uważam, że taka informacja powinna być dla każdego łatwo dostępna.
-    Kod jest na <a href="https://github.com/mpiotro4/kiedydojade">GitHubie</a>. Więcej o mnie można przeczytać na{' '}
-    <a href="https://mpiotro.pl">mpiotro.pl</a>. Jeśli masz jakieś sugestie, zapraszam do kontaktu.</p>
+  Pewnego razu mój autobus opóźnił się 40 min. wkurzyło mnie to że wszystkie popularne aplikacje pokazywały jedynie rozkład jazdy który mijał się z rzeczywistością, żadna z nich nie próbowała przewidzieć ile kurs w rzeczywistości może zająć pomimo tego że wszystkie dane są na wyciągnięcie ręki.
+  Tak zrodził się pomysł na niniejszą aplikacje, początkowo stworzyłem ją dla tylko dla siebie i obsługiwała tylko kilka lini - chciałem odpowiedzieć sobie na pytanie którą z nich lepiej wybrać w godzinach szczytu. Okazało się że połączenie które wg rozkładu powinno być szybsze w rzeczywistości było wolniejsze ...
+  Gdy pokazywałem aplikacje moim znajomym szybko pojawiły się prośby aby dodać kolejne linie więc zdecydowałem dodać się je wszystkie. Dysponując większą ilością danych udało mi się opracować mapę cieplną wszystkich odcinków między przystankami warszawy która z zadowalającą dokładnością pozwala przewidzieć kiedy faktycznie przyjedzie autobus nawet jeśli jeszcze nie wyjechał.
+  Dysponując tymi wszystkimi infromacjami postanowiłem się nimi podzielić - bez konta, bez rejestracji i bez reklam. Jedyne na czym mi zależy to na stworzeniu narzędzia które faktycznie choć może ułatwić codzienne podróże komunikacją miejską bo wiem z własnego doświadczenia ile frustracji potrafi to generwoać ;)
+  Projekt jest open source i kod jest dostępny na moim git hubie <a href="https://github.com/mpiotro4/kiedydojade">
+  Jeśli zainteresowało cię to co robię zachęcam również do wizuty na moim blogu gdzie czasem publikuje więcej na temat mojej dzialałności
+  Jeśli masz jakieś sugestie bądź pomysły skontaktuj się ze mną pod adresem
+  Na ten moment hsoting finansuje z własnej kieszeni, planuje to jeszcze robić przez jakiś czas lecz nie jestem w stanie zagwarantować jak długo, jeśli uważasz że to co robie jest cenne każda forma wsparcia w celu utrzymania strony będę bardzo wdzięczny :)
+
+</a>
 </>;
 
 export const en = <>
