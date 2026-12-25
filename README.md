@@ -41,13 +41,13 @@ Wspólne dla stron:
 - **Przełącznik „Na żywo”.** Włączony pokazuje dane bieżące, z wyborem „rzeczywiste” albo „wg rozkładu” (gdzie autobusy powinny być teraz). Wyłączony otwiera wybór daty i godziny (czas Warszawy) z przyciskami ±5 min.
 - **Odtwarzanie** od wybranej chwili, w tempie od czasu rzeczywistego do 1 s = 5 min. Przeszłość pochodzi z nagranych pozycji, przyszłość z rozkładu. Listą „źródło pozycji” można wymusić sam rozkład.
 
-`/dev` różni się od publicznej mapy tym, że pokazuje numery kursów, porównanie z GTFS-RT i prognozę dla dowolnego dnia (publicznie tylko dla dziś i wczoraj).
+`/dev` różni się od publicznej mapy tym, że pokazuje numery kursów, porównanie z GTFS-RT, zmierzone godziny z sekundami i sposobem ich ustalenia oraz prognozę dla dowolnego dnia (publicznie tylko dla dziś i wczoraj).
 
 ### Rozkład jazdy (`/rozklad`)
 
 Tablica jednej linii, kierunku i przystanku na wybrany dzień i godzinę (albo na żywo, odświeżana co 15 s):
 
-- godziny z rozkładu, rzeczywisty czas przejazdu i sposób jego ustalenia;
+- godziny z rozkładu i rzeczywisty czas przejazdu (pod /dev także sposób jego ustalenia);
 - „Wzgl. rozkładu” i „Na trasie” (patrz [Dwa opóźnienia](#dwa-opóźnienia));
 - prognoza jako godzina przyjazdu z przedziałem pod nią, a dla minionych kursów ✓ lub ✗;
 - wyróżniony najbliższy kurs, podsumowanie dnia (liczba kursów, zmierzone, średnie i największe opóźnienie);
@@ -118,7 +118,7 @@ Endpointy zwracają JSON z nazwami pól w `snake_case`. Czas bez przesunięcia t
 | `GET /api/diag`, `GET /api/diag/logs?level=&limit=` | diagnostyka | hasło |
 | `GET /api/agreement?since=` | porównanie z GTFS-RT | hasło |
 
-**Ochrona przed przeciążeniem** (`kiedy.web`): ciężkie zapytania są obsługiwane najwyżej po 4 naraz (dalsze dostają `503`) i po 2 z jednego adresu (`429`), oba z `Retry-After`. Strony czytają bazę przez osobną pulę połączeń z limitem 10 s na zapytanie, więc nie blokują zbierania danych. Lista ciężkich ścieżek jest w `HeavyRequestLimit`.
+**Ochrona przed przeciążeniem** (`kiedy.web`): ciężkie zapytania są obsługiwane najwyżej po 4 naraz (dalsze dostają `503`) i po 2 z jednego adresu (`429`), oba z `Retry-After`. Strony czytają bazę przez osobną pulę połączeń z limitem 10 s na zapytanie, więc nie blokują zbierania danych. Lista ciężkich ścieżek jest w `HeavyRequestLimit`; diagnostyka (`/api/diag`) nie jest limitowana, bo jest za hasłem.
 
 ## Jak to liczymy
 
@@ -272,6 +272,7 @@ Całość w [backend/app/src/main/resources/application.yml](backend/app/src/mai
 | `KIEDY_GTFS_DIR` | katalog z rozpakowanym GTFS (domyślnie `data/gtfs`) |
 | `KIEDY_TIMETABLE_SAVE_AT_START` | zapis przyszłych dni rozkładu także po starcie |
 | `DOMAIN`, `AUTH_USER`, `AUTH_HASH` | Caddy: domena i hasło do stron prywatnych |
+| `ARCHIVE_REMOTE`, `ARCHIVE_KEEP_DAYS`, `ARCHIVE_KEEP_DAYS_POSITIONS`, `ARCHIVE_KEEP_DAYS_FORECASTS`, `ARCHIVE_PING_URL` | archiwum (pliki CSV.gz) (`deploy/archive.sh`; aplikacja czyta je tylko po to, by napisać na stronach, z ilu dni jest historia) |
 
 `.env` i `data/` nie trafiają do repozytorium.
 
@@ -308,7 +309,7 @@ PostgreSQL z PostGIS. Schemat zmieniają tylko migracje w [db/migration](db/migr
 
 `service_id` kursu niesie rodzaj dnia (`PcS` powszedni, `PtS` piątek, `SbS` sobota, `NdS` niedziela lub święto).
 
-**Retencji nie ma:** żadne zadanie nie kasuje starych danych, więc baza tylko rośnie. Tempo widać w diagnostyce.
+**Retencja:** w bazie zostają pozycje i prognozy z 3 dni, a reszta z 30 (`ARCHIVE_KEEP_DAYS*`), starsze są tylko w archiwum (pliki CSV.gz) (niżej, „Kopie i miejsce na dysku”). Działa dopiero po skonfigurowaniu archiwum na serwerze; bez tego baza tylko rośnie. Tempo widać w diagnostyce.
 
 Przykład zapytania, średnie opóźnienie na przystankach linii 134 w kierunku 0:
 
@@ -331,7 +332,7 @@ Testy działają na nagraniach z `testdata/` i nie łączą się z API. Testy ba
 
 | Workflow | Kiedy | Co |
 |---|---|---|
-| `ci.yml` | PR i push na `main` | `mvn verify`, budowa obrazu, start aplikacji, `deploy/check-access.sh` |
+| `ci.yml` | PR i push na `main` | `mvn verify`, budowa obrazu, start aplikacji, `deploy/check-access.sh`; job `archive` uruchamia `deploy/test-archive.sh` na prawdziwej bazie |
 | `security.yml` | PR, push na `main`, co poniedziałek | CodeQL i Trivy (obraz, sekrety, konfiguracja); wyniki w zakładce Security |
 | `promote.yml` | ręcznie | merge `main` → `prod` i wdrożenie |
 | `deploy.yml` | push na `prod` | obraz do GHCR i restart na serwerze |
@@ -361,7 +362,11 @@ Zewnętrzny monitor powinien sprawdzać `https://<domena>/health`: `503` pojawia
 
 ### Kopie i miejsce na dysku
 
-Baza leży w wolumenie `pgdata`. Automatycznej kopii zapasowej nie ma. Ręcznie:
+Baza leży w wolumenie `pgdata`.
+
+**Archiwum** ([deploy/archive.sh](deploy/archive.sh), cron na serwerze): co noc każdy zakończony dzień jest zapisywany jako CSV.gz do `ARCHIVE_REMOTE` (folder na serwerze, pobierany `deploy/pull.sh`, albo chmura przez rclone), a starsze dane są kasowane z bazy dopiero po sprawdzeniu, że pliki są zapisane i zgadzają się. Strony pokazują tylko dni, które są w bazie. Konfiguracja i odtwarzanie: [deploy/README.md](deploy/README.md), „Archive”.
+
+Archiwum nie obejmuje całej bazy (ostatnie dwa dni i schemat). Pełna kopia ręcznie:
 
 ```bash
 docker compose exec -T db pg_dump -U kiedy -Fc kiedy > kiedy.dump
