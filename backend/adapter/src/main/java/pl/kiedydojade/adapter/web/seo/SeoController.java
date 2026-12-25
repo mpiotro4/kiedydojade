@@ -1,11 +1,11 @@
 package pl.kiedydojade.adapter.web.seo;
 
-import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
-import pl.kiedydojade.adapter.web.Origin;
+import pl.kiedydojade.adapter.web.PublicUrl;
 
 /** What crawlers ask for first: {@code /robots.txt} and the list of the public pages. */
 @RestController
@@ -13,22 +13,27 @@ public class SeoController {
     /** The pages anyone may open, as in deploy/Caddyfile. */
     private static final List<String> PAGES = List.of("/", "/rozklad", "/heatmapa", "/autobus", "/o-projekcie");
 
+    private final String url;
+
+    public SeoController(@Value("${" + PublicUrl.PROPERTY + ":" + PublicUrl.LOCAL + "}") String url) {
+        this.url = url;
+    }
+
     @GetMapping(value = "/robots.txt", produces = "text/plain;charset=UTF-8")
-    public String robots(HttpServletRequest request) {
+    public String robots() {
         // /api/ stays open: a crawler that runs scripts needs it to show the pages. The built HTML files under
         // /static/ are copies of the pages, so only their real addresses should be indexed.
         return """
                 User-agent: *
                 Disallow: /static/*.html
                 Sitemap: %s/sitemap.xml
-                """.formatted(Origin.of(request));
+                """.formatted(url);
     }
 
     @GetMapping(value = "/sitemap.xml", produces = "application/xml;charset=UTF-8")
-    public String sitemap(HttpServletRequest request) {
-        String origin = Origin.of(request);
+    public String sitemap() {
         return PAGES.stream()
-                .map(page -> "  <url><loc>" + origin + page + "</loc></url>\n")
+                .map(page -> "  <url><loc>" + url + page + "</loc></url>\n")
                 .collect(Collectors.joining("", """
                         <?xml version="1.0" encoding="UTF-8"?>
                         <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

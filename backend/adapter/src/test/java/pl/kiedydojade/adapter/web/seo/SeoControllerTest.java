@@ -12,29 +12,23 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.web.servlet.MockMvc;
 import pl.kiedydojade.core.config.KiedyProperties;
 
-@WebMvcTest(SeoController.class)
+@WebMvcTest(value = SeoController.class, properties = "kiedy.public-url=https://example.pl")
 @EnableConfigurationProperties(KiedyProperties.class)
 class SeoControllerTest {
     @Autowired
     MockMvc mvc;
 
     @Test
-    void robotsPointsToTheSitemapOfTheAskedSite() throws Exception {
-        mvc.perform(get("/robots.txt").header("Host", "example.pl").header("X-Forwarded-Proto", "https"))
+    void robotsPointsToTheSitemap() throws Exception {
+        mvc.perform(get("/robots.txt"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Sitemap: https://example.pl/sitemap.xml")));
     }
 
     @Test
-    void sitemapListsThePublicPages() throws Exception {
-        mvc.perform(get("/sitemap.xml").header("Host", "example.pl").header("X-Forwarded-Proto", "https"))
+    void sitemapListsThePublicPagesAtTheConfiguredAddressWhateverTheHostHeaderSays() throws Exception {
+        mvc.perform(get("/sitemap.xml").header("Host", "other.example"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("<loc>https://example.pl/rozklad</loc>")));
-    }
-
-    @Test
-    void aStrangeHostIsNotRepeated() throws Exception {
-        mvc.perform(get("/sitemap.xml").header("Host", "a<b>"))
-                .andExpect(content().string(containsString("<loc>http://localhost/</loc>")));
     }
 }

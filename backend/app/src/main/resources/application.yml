@@ -16,6 +16,9 @@ spring:
 server.port: 8134
 
 kiedy:
+  # the address the site is public at (canonical links, sitemap.xml); docker-compose.yml sets it from DOMAIN
+  public-url: ${KIEDY_PUBLIC_URL:http://localhost:8134}
+
   # All ZTM bus lines from the GTFS (route_type 3, 290 of them). The first line, 134, is the demo line and the
   # default on the timetable page; the others are collected as data on shared road segments (PLAN.md, stage 3).
   lines: ["134", "102", "103", "104", "105", "106", "107", "108", "110", "111", "112", "114", "115", "116",

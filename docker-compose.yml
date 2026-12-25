@@ -54,6 +54,7 @@ services:
       KIEDY_DB_USER: ${KIEDY_DB_USER:-kiedy}
       KIEDY_DB_PASSWORD: ${KIEDY_DB_PASSWORD:-kiedy}
       KIEDY_GTFS_DIR: /data/gtfs
+      KIEDY_PUBLIC_URL: https://${DOMAIN:-localhost}
       # heap 700 MB + metaspace/threads/buffers stay under the 1000 MB limit; on OutOfMemoryError the JVM exits and
       # Docker restarts it (restart: unless-stopped) instead of leaving a half-dead process spinning at 100% CPU
       JAVA_TOOL_OPTIONS: -Xms256m -Xmx700m -XX:MaxMetaspaceSize=160m -XX:+ExitOnOutOfMemoryError

@@ -11,6 +11,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
+import org.springframework.web.servlet.support.RequestContextUtils;
 
 /** Serves the built pages ({@code frontend/*.html}, packed into the jar under {@code static/}). */
 public final class Pages {
@@ -19,8 +20,8 @@ public final class Pages {
     private Pages() {}
 
     /**
-     * {@code name}: the page's file, e.g. {@code "schedule.html"}. {@code __ORIGIN__} in it (the canonical address)
-     * becomes the address the page was asked for.
+     * {@code name}: the page's file, e.g. {@code "schedule.html"}. {@code __ORIGIN__} in it (in the canonical address)
+     * becomes the site's {@link PublicUrl}.
      */
     public static ResponseEntity<Resource> html(String name) {
         return ResponseEntity.ok().contentType(HTML).body(withOrigin(new ClassPathResource("static/" + name)));
@@ -33,7 +34,9 @@ public final class Pages {
         var request = ((ServletRequestAttributes) RequestContextHolder.currentRequestAttributes()).getRequest();
         try (InputStream in = page.getInputStream()) {
             String text = new String(in.readAllBytes(), StandardCharsets.UTF_8);
-            return new ByteArrayResource(text.replace("__ORIGIN__", Origin.of(request)).getBytes(StandardCharsets.UTF_8));
+            String url = RequestContextUtils.findWebApplicationContext(request).getEnvironment()
+                    .getProperty(PublicUrl.PROPERTY, PublicUrl.LOCAL);
+            return new ByteArrayResource(text.replace("__ORIGIN__", url).getBytes(StandardCharsets.UTF_8));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

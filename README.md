@@ -85,7 +85,7 @@ Krótki opis projektu i link do autora, po polsku i angielsku. Tekst edytuje si�
 
 ### Wyszukiwarki i asystenci AI
 
-Publiczne strony mają w samym HTML (bez JavaScriptu) tytuł, opis, adres kanoniczny, znaczniki Open Graph oraz nagłówek z kilkoma zdaniami i linkami. Teksty są w `seo` w `frontend/src/i18n/pl.ts` i `en.ts`, wstawia je `vite.config.ts`. Adres serwisu (`__ORIGIN__`) uzupełnia serwer z nagłówków zapytania. `/robots.txt` i `/sitemap.xml` generuje `SeoController`. Nową publiczną stronę dopisz w obu miejscach: `publicPages` w `vite.config.ts` i `SeoController`.
+Publiczne strony mają w samym HTML (bez JavaScriptu) tytuł, opis, adres kanoniczny, znaczniki Open Graph oraz nagłówek z kilkoma zdaniami i linkami. Teksty są w `seo` w `frontend/src/i18n/pl.ts` i `en.ts`, wstawia je `vite.config.ts`. Adres serwisu (`__ORIGIN__`) uzupełnia serwer z `kiedy.public-url` (w Dockerze `https://DOMAIN`). `/robots.txt` i `/sitemap.xml` generuje `SeoController`. Nową publiczną stronę dopisz w obu miejscach: `publicPages` w `vite.config.ts` i `SeoController`.
 
 ### Zadania w tle
 
