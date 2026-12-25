@@ -2,7 +2,7 @@ name: Deploy
 
 # Push to the `prod` branch builds the Docker image here, on the GitHub runner, pushes it to GHCR
 # (ghcr.io/mpiotro4/kiedydojade:prod) and then tells the VPS over SSH to pull it and restart.
-# The VPS (1.7 GB RAM, no swap) must not build: Maven next to the running app exhausted its memory.
+# The VPS only pulls, it must not build: Maven next to the running app exhausted the memory of the first one.
 # Also called by promote.yml after it merges main into prod (a push made with
 # GITHUB_TOKEN does not start other workflows, so the push trigger alone would miss it).
 # Secrets (Settings -> Secrets and variables -> Actions):
