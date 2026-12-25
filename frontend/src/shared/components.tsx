@@ -25,6 +25,10 @@ export const isDev = /^\/(dev|app|parkingi|diagnostyka|agreement)(\/|$)/.test(lo
 
 /** A public page's address within the current view. */
 export const viewPath = (path: string) => isDev ? '/dev' + path : path;
+/** a measured HH:MM:SS as this view shows it: passengers get it without the seconds */
+export const clock = (time: string) => isDev ? time : time.slice(0, 5);
+/** how a passage was timed ("postój", "interpolacja"): only the developer's view says */
+export const methodNote = (method: string | null | undefined) => isDev ? method : null;
 
 /** dev: pages about the collector itself rather than for passengers */
 const NAV: { id: PageId; href: string; dev?: boolean }[] = [
@@ -47,10 +51,10 @@ export function mount(page: ComponentChildren) {
 
 /**
  * The bar on top of every page: logo, title, the page's own controls, links to the other pages and the language.
- * It also sets the document's title (the HTML files carry the Polish one).
+ * It also sets the document's title (the built HTML carries the Polish one).
  */
 export function Header({ page, title, children }: { page: PageId; title: string; children?: ComponentChildren }) {
-  document.title = 'Kiedy dojadę – ' + t.header.titles[page];
+  document.title = !isDev && page in t.seo ? t.seo[page as keyof typeof t.seo].title : 'Kiedy dojadę – ' + t.header.titles[page];
   const nav = useRef<HTMLElement>(null);
   useEffect(() => {          // on phones the menu scrolls sideways: start with the current page's link in view
     const el = nav.current!, on = el.querySelector<HTMLElement>('a.on');

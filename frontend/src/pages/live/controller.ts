@@ -2,6 +2,7 @@ import * as L from 'leaflet';
 import { effect } from '@preact/signals';
 import { apiFetch, getJson, query } from '../../shared/api';
 import { cssVar, delayVarName } from '../../shared/delay';
+import { clock } from '../../shared/components';
 import { esc, fmtDelay, localInput, warsaw } from '../../shared/format';
 import { t } from '../../shared/i18n';
 import { withLoading } from '../../shared/loading';
@@ -121,7 +122,7 @@ function drawSelectedRoute(d: TripDetail) {
       fillColor: passed ? cssVar(delayVarName(s.delay_min)) : '#fff',
     })
       .bindTooltip(`<b>${esc(s.name)}</b>${s.request_stop ? ` <span class="muted">${t.live.requestStop}</span>` : ''}<br>`
-        + t.live.stopTip(s.scheduled) + (passed ? t.live.departedTip(s.actual, fmtDelay(s.delay_min)) : ''), { direction: 'top', offset: [0, -4] })
+        + t.live.stopTip(s.scheduled) + (passed ? t.live.departedTip(s.actual && clock(s.actual), fmtDelay(s.delay_min)) : ''), { direction: 'top', offset: [0, -4] })
       .on('click', L.DomEvent.stopPropagation));   // clicking a stop keeps the selection
   }
 }
@@ -240,7 +241,7 @@ export async function refresh() {
     const s = await getJson<LiveSnapshot>('/api/live');
     if (atTime.value || schedNow.value) return;          // the view was switched meanwhile
     setLines(s.lines);
-    meta.value = t.live.lastPoll(s.last_poll ?? '–');
+    meta.value = t.live.lastPoll(s.last_poll ? clock(s.last_poll) : '–');
     error.value = s.last_error ? t.live.serverError(s.last_error) : '';
     nextPollAt.value = s.next_poll_in_s == null ? null : Date.now() + s.next_poll_in_s * 1000;
     picture = { kind: 'live', snap: s };
