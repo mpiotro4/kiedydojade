@@ -24,7 +24,7 @@ One-time setup:
 Public: the live map (`/`), the timetable (`/rozklad`), the heatmap (`/heatmapa`), a bus's whole day (`/autobus`), the page about the project (`/o-projekcie`),
 and what they ask for (`/api/live`, `/api/map`, `/api/sources`, `/api/routes`, `/api/vehicle/{id}`, `/api/vehicle/{id}/day`,
 `/api/vehicles`, `/api/at`, `/api/frames`, `/api/trip`, `/api/schedule`, `/api/schedule/options`, `/api/segments`,
-`/api/segments/heat`, `/static/`), plus `/robots.txt`, `/sitemap.xml` and `/health` for monitoring. Everything else, including the app under `/app` and its other pages and endpoints, sits behind basic
+`/api/segments/heat`, `/api/retention`, `/static/`), plus `/robots.txt`, `/sitemap.xml` and `/health` for monitoring. Everything else, including the app under `/app` and its other pages and endpoints, sits behind basic
 auth in Caddy. The expensive endpoints are also limited in the app (`kiedy.web` in `application.yml`: requests served
 at once, per client, a separate database pool with a statement timeout). On the server:
 
@@ -33,6 +33,44 @@ at once, per client, a separate database pool with a statement timeout). On the 
 3. `docker compose up -d` (a deploy does this as well)
 
 `deploy/check-access.sh https://<domain> <user> <password>` checks what is public and what is not; CI runs it on every PR.
+
+## Archive
+
+`deploy/archive.sh`, run by cron every night, writes each finished day (up to the day before yesterday)
+as gzipped CSV to `ARCHIVE_REMOTE`, then deletes old rows from the database. Positions stay `ARCHIVE_KEEP_DAYS_POSITIONS` days (default
+3), forecasts `ARCHIVE_KEEP_DAYS_FORECASTS` (3), everything else `ARCHIVE_KEEP_DAYS` (30): sized for a 30 GB disk.
+Rows are deleted only when their file in the archive matches its checksum (or `pull.sh` took it), in one transaction, and only if the database
+holds exactly as many rows as were sent. If writing it fails, nothing is deleted and the next run tries again.
+
+Archived: `positions`, `stop_passages`, `forecasts`, `timetable_trips`, `timetable_stop_times`, `parking_readings`,
+plus copies of the day's `timetable_shapes` and of `parking_lots`. `segment_crossings` (heatmap) is deleted with the
+passages without a copy: it is computed from the tables above. The pages show only what is still in the database, and
+say how far back that is (`/api/retention`, from the same settings; `docker compose up -d` after changing `.env`).
+
+One-time setup on the server, keeping the files on the server:
+
+1. `apt install rclone`
+2. In `~/kiedydojade/.env`: `ARCHIVE_REMOTE=/root/kiedy-archive`, then `docker compose up -d`.
+3. Run it once by hand: `~/kiedydojade/deploy/archive.sh`.
+4. Cron, every night after the 3:30 GTFS refresh:
+   `echo '30 4 * * * root /root/kiedydojade/deploy/archive.sh >> /var/log/kiedy-archive.log 2>&1' > /etc/cron.d/kiedy-archive`
+
+Every week or two, on your own computer (needs SSH access to the server): `deploy/pull.sh root@<server> ~/kiedy-dane`.
+It downloads the new files, checks them and removes them from the server. Until then they are the only copy of the
+deleted rows, and they take disk space.
+
+Instead of a folder, `ARCHIVE_REMOTE` can be any rclone remote (object storage such as Cloudflare R2, Google Drive):
+`rclone config`, then e.g. `ARCHIVE_REMOTE=r2:kiedydojade`; `pull.sh` is not needed then.
+
+A run that fails exits non-zero and says why in `/var/log/kiedy-archive.log`. To be told when runs stop succeeding,
+put the address of a heartbeat check (e.g. healthchecks.io, daily) in `ARCHIVE_PING_URL`.
+
+Deleting rows does not shrink the database files; Postgres reuses the space. After the first run, give the space back
+to the disk once (needs free space for what remains of each table):
+`docker compose stop app && docker compose exec -T db psql -U kiedy -d kiedy -c "VACUUM FULL positions" -c "VACUUM FULL forecasts" && docker compose start app`. 
+
+To read the data for training, open the `.csv.gz` files directly (pandas reads them; times are UTC, a day is the
+Warsaw calendar day). To load a day back into a database: `deploy/restore.sh <folder of the day>`.
 
 ## Monitoring
 

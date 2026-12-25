@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { getJson, query } from '../../shared/api';
 import { Header, Lamp as StripLamp, mount, Section, Share, StatusItem, StatusStrip, TableBox } from '../../shared/components';
 import { ago, bytes, dhms, hms, num, shortTrip } from '../../shared/format';
@@ -33,8 +33,15 @@ function App() {
   const [err, setErr] = useState('');
   const [auto, setAuto] = useState(true);
 
-  const load = () => getJson<Diag>('/api/diag').then(x => { setD(x); setErr(''); })
-    .catch(e => setErr(t.diagnostics.loadError(e)));
+  // one at a time: the server does not limit diagnostics, so a slow answer must not let the refreshes pile up
+  const loading = useRef(false);
+  const load = () => {
+    if (loading.current) return;
+    loading.current = true;
+    getJson<Diag>('/api/diag').then(x => { setD(x); setErr(''); })
+      .catch(e => setErr(t.diagnostics.loadError(e)))
+      .finally(() => { loading.current = false; });
+  };
   useMount(load);
   useInterval(() => { if (auto) load(); }, 5000, true);
   const l = d && lights(d);

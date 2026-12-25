@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
 import { delayVar, textOnDelay } from '../../shared/delay';
 import { forecastHit, ForecastTime, HitMark, minutes, minutesLate, range } from '../../shared/forecast';
-import { DelayPill, Dot, LiveToggle, StatusItem, viewPath } from '../../shared/components';
+import { useRetention } from '../../shared/retention';
+import { clock, DelayPill, Dot, isDev, LiveToggle, methodNote, StatusItem, viewPath } from '../../shared/components';
 import { DataTable, type Col } from '../../shared/table';
 import { shortTrip } from '../../shared/format';
 import { t } from '../../shared/i18n';
@@ -151,10 +152,12 @@ export function LiveControls() {
 /** everything the strip says about the data: last poll, next poll, counts, errors and notes; on phones only what went wrong and the notes (the counts are on the panel's tabs) */
 export function Status() {
   const tb = tables.value, n = tb.buses.length, u = tb.unmatched.length;
+  const kept = useRetention();
   return (
     <>
       <LiveControls />
       {!atTime.value && meta.value && <StatusItem wide>{meta.value}</StatusItem>}
+      {atTime.value && kept && <StatusItem>{t.retention.positions(kept.positions_days)}</StatusItem>}
       <NextPoll />
       <StatusItem wide>{t.live.vehicles(n)}</StatusItem>
       <StatusItem wide level={u ? 'warn' : undefined}>{t.live.unmatchedCount(u)}</StatusItem>
@@ -332,7 +335,7 @@ const age = (s: number | undefined) => s != null && <span class={s > 120 ? 'stal
 const BUS_COLS: Col<BusRow>[] = [
   { id: 'line', label: t.common.line, value: b => b.line, cls: 'strong' },
   { id: 'dir', label: t.common.direction, value: b => b.direction, cls: 'ellip',
-    cell: b => <>{b.direction}<div class="muted sub narrow-only">{b.lastStop ? `${b.lastStop}${b.actual ? ' · ' + b.actual : ''}` : b.lastStopNote}</div></> },
+    cell: b => <>{b.direction}<div class="muted sub narrow-only">{b.lastStop ? `${b.lastStop}${b.actual ? ' · ' + clock(b.actual) : ''}` : b.lastStopNote}</div></> },
   { id: 'brig', label: t.common.brigadeShort, title: t.common.brigade, value: b => b.brigade, wide: true },
   { id: 'veh', label: t.common.vehicle, value: b => b.vehicle, cell: b => b.vehicle ?? '–', wide: true },
   { id: 'delay', label: t.live.vsTimetable, title: t.live.vsTimetableTitle, num: true, value: b => b.delay,
@@ -343,7 +346,7 @@ const BUS_COLS: Col<BusRow>[] = [
   { id: 'stop', label: t.live.colLastStop, value: b => b.lastStop, cls: 'ellip', wide: true,
     cell: b => b.lastStop || <span class="muted">{b.lastStopNote}</span> },
   { id: 'sched', label: t.common.scheduled, value: b => b.scheduled, cell: b => b.scheduled ?? '', wide: true },
-  { id: 'act', label: t.live.colActual, value: b => b.actual, wide: true, cell: b => <>{b.actual ?? ''} {b.method && <span class="muted">{b.method}</span>}</> },
+  { id: 'act', label: t.live.colActual, value: b => b.actual, wide: true, cell: b => <>{b.actual && clock(b.actual)} {methodNote(b.method) && <span class="muted">{b.method}</span>}</> },
   { id: 'age', label: t.live.colAge, title: t.live.colAgeTitle, num: true, value: b => b.ageS, cell: b => age(b.ageS), wide: true },
   { id: 'trip', label: t.common.trip, value: b => b.tripId, cell: b => shortTrip(b.tripId), wide: true },
   { id: 'rt', label: 'GTFS-RT', title: t.live.colRtTitle, wide: true,
@@ -366,7 +369,7 @@ const busColsDesktop = (dev: boolean): Col<BusRow>[] => [
     </>
   ) },
   { ...byId(BUS_COLS, 'sched'), label: <>{t.common.scheduled}<br />{t.live.colActual}</>,
-    cell: b => <>{b.scheduled ?? ''}<div>{b.actual ?? ''}</div>{b.method && <div class="muted sub">{b.method}</div>}</> },
+    cell: b => <>{b.scheduled ?? ''}<div>{b.actual && clock(b.actual)}</div>{methodNote(b.method) && <div class="muted sub">{b.method}</div>}</> },
   byId(BUS_COLS, 'delay'),
   byId(BUS_COLS, 'enroute'),
 ];
@@ -452,8 +455,8 @@ const STOP_COLS: Col<StopDetail>[] = [
     cell: s => <ForecastCell s={s} /> },
   // on phones the forecast has no columns of its own: a stop ahead shows it where the measurement will be
   { id: 'act', label: <>{t.live.colActual}<span class="narrow-only">/<wbr />{t.common.forecast.toLowerCase()}</span></>, value: s => s.actual,
-    cell: s => s.actual ?? <span class="narrow-only"><ForecastCell s={s} /></span> },
-  { id: 'method', wide: true, label: t.live.colMethod, value: s => s.method, cls: 'muted', cell: s => s.method ?? '' },
+    cell: s => s.actual ? clock(s.actual) : <span class="narrow-only"><ForecastCell s={s} /></span> },
+  ...(isDev ? [{ id: 'method', wide: true, label: t.live.colMethod, value: (s: StopDetail) => s.method, cls: 'muted', cell: (s: StopDetail) => s.method ?? '' }] : []),
   { id: 'delay', label: t.common.delay, num: true, value: s => s.delay_min,
     cell: s => s.delay_min != null ? <DelayPill d={s.delay_min} /> : <span class="narrow-only"><ForecastDelayCell s={s} /></span> },
   { id: 'fcdelay', label: t.common.forecastDelay, title: t.common.forecastDelayTitle, num: true, wide: true,
@@ -466,7 +469,7 @@ const STOP_COLS_DESKTOP: Col<StopDetail>[] = [
   { ...byId(STOP_COLS, 'name'), cls: 'main' },
   byId(STOP_COLS, 'sched'),
   { id: 'act', label: t.live.colActual, value: s => s.actual,
-    cell: s => <>{s.actual ?? ''}{s.method && <div class="muted sub">{s.method}</div>}</> },
+    cell: s => <>{s.actual && clock(s.actual)}{methodNote(s.method) && <div class="muted sub">{s.method}</div>}</> },
   { id: 'fc', label: t.common.forecast, title: t.common.forecastRangeTitle, num: true,
     cell: s => <ForecastCell s={s} mark /> },
   byId(STOP_COLS, 'delay'),
@@ -478,7 +481,7 @@ function chartPoint(s: StopDetail): ChartPoint {
   const f = shown?.f;
   const late = (hm: string | null | undefined) => (hm ? minutesLate(hm, s.scheduled) : null);
   return {
-    seq: s.seq, name: s.name, scheduled: s.scheduled, actual: s.actual, delay: s.delay_min,
+    seq: s.seq, name: s.name, scheduled: s.scheduled, actual: s.actual && clock(s.actual), delay: s.delay_min,
     lo: late(f?.p10), hi: late(f?.p90), mid: late(f?.at), fc: f ?? null, hit: shown?.hit ?? null,
   };
 }

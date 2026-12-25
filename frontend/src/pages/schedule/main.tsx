@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { getJson, query } from '../../shared/api';
-import { DelayLegend, DelayPill, Header, isDev, LiveToggle, mount, Stat, Stats, StatusItem, StatusStrip, TableBox, viewPath } from '../../shared/components';
+import { clock, DelayLegend, DelayPill, Header, isDev, LiveToggle, methodNote, mount, Stat, Stats, StatusItem, StatusStrip, TableBox, viewPath } from '../../shared/components';
 import { forecastHit, ForecastTime, HitMark } from '../../shared/forecast';
 import { fmtDelay, shortTrip, warsaw } from '../../shared/format';
 import { t } from '../../shared/i18n';
@@ -8,6 +8,7 @@ import { useInterval } from '../../shared/hooks';
 import type { Schedule, ScheduleOptions, ScheduleRow } from '../../shared/types';
 import './schedule.css';
 import { DateInput24, TimeInput24 } from '../../shared/timeinput';
+import { useRetention } from '../../shared/retention';
 
 /** the chosen line, direction and stop: what the board is for */
 interface Pick { line: string; direction: string; stop: string }
@@ -27,6 +28,7 @@ function App() {
   const [err, setErr] = useState('');
   const scrollNext = useRef(true);                                 // bring the nearest trip into view after the next load
   const seq = useRef(0);
+  const kept = useRetention();
 
   const at = live ? now : `${date}T${time || '00:00'}`;
   const day = at.slice(0, 10);
@@ -82,6 +84,8 @@ function App() {
         {shown && <StatusItem>{shown.date} ({shown.weekday})</StatusItem>}
         {shown && <StatusItem>{t.schedule.moment(shown.at.slice(11), live)}</StatusItem>}
         {shown && <StatusItem>{t.schedule.tripsAtStop(shown.rows.length)}</StatusItem>}
+        {kept && <StatusItem>{t.retention.history(kept.days)}</StatusItem>}
+        {kept && <StatusItem wide>{t.retention.forecasts(kept.forecasts_days)}</StatusItem>}
         {err && <StatusItem level="bad">{err}</StatusItem>}
       </StatusStrip>
 
@@ -185,7 +189,7 @@ function BoardRow({ r, date, past, next }: { r: ScheduleRow; date: string; past:
   return (
     <tr class={next ? 'next' : past && !late ? 'past' : ''}>
       <td class="t">{r.scheduled}{r.day_offset ? <> <small>{t.schedule.nextDay}</small></> : null}</td>
-      <td>{r.actual ? <>{r.actual}{r.method && <div class="muted sub">{r.method}</div>}</>
+      <td>{r.actual ? <>{clock(r.actual)}{methodNote(r.method) && <div class="muted sub">{r.method}</div>}</>
         : past && !late ? <span class="nodata">{t.schedule.noData}</span> : null}</td>
       <td>{f ? <ForecastTime f={f} scheduled={r.scheduled}>{' '}
         <HitMark hit={r.actual ? forecastHit(f, r.actual) : null} /></ForecastTime> : <span class="muted">–</span>}</td>
