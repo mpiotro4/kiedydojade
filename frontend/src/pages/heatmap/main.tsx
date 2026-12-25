@@ -4,6 +4,7 @@ import { getJson, query } from '../../shared/api';
 import { Header, mount, StatusItem, StatusStrip } from '../../shared/components';
 import { esc, hm, pad, warsaw } from '../../shared/format';
 import { t } from '../../shared/i18n';
+import { useRetention } from '../../shared/retention';
 import type { Heat, HeatCell, HeatSegment, HeatSegments } from '../../shared/types';
 import { createMap } from '../../map/map';
 import { HEAT_BANDS, SegmentLayer, type DrawnSegment } from '../../map/segmentLayer';
@@ -69,6 +70,7 @@ function App() {
   const [heat, setHeat] = useState<Heat | null>(null);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState('');
+  const kept = useRetention();
 
   useEffect(() => {
     map.current = createMap(mapEl.current!);
@@ -136,6 +138,7 @@ function App() {
     <div class="heat-page">
       <Header page="heatmap" title={t.heatmap.title} />
       <StatusStrip>
+        {kept && <StatusItem>{t.retention.history(kept.days)}</StatusItem>}
         {shapes && !shapes.segments.length && <StatusItem level="warn">{t.heatmap.noSegments}</StatusItem>}
         {heat && <StatusItem>{t.heatmap.withData(withData, shown.length)}</StatusItem>}
         {loading && <StatusItem>{t.heatmap.loading}</StatusItem>}

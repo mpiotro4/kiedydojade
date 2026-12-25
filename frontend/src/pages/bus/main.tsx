@@ -3,6 +3,7 @@ import { getJson, query } from '../../shared/api';
 import { DelayPill, Header, isDev, mount, Section, Stat, Stats, StatusItem, StatusStrip, TableBox } from '../../shared/components';
 import { fmtDelay, hm, shortTrip } from '../../shared/format';
 import { t } from '../../shared/i18n';
+import { useRetention } from '../../shared/retention';
 import { useInterval } from '../../shared/hooks';
 import { DataTable, type Col } from '../../shared/table';
 import type { DayRun, DayTrip, DayVehicles, VehicleDay } from '../../shared/types';
@@ -55,6 +56,7 @@ function App() {
   /** the time the chart is narrowed to (minutes since the day's midnight); null: the whole day */
   const [range, setRange] = useState<[number, number] | null>(null);
   const [err, setErr] = useState('');
+  const kept = useRetention();
 
   const loadDay = () => {
     if (!vehicle) { setDay(null); return; }
@@ -107,6 +109,7 @@ function App() {
     <>
       <Header page="bus" title={t.bus.title} />
       <StatusStrip>
+        {kept && <StatusItem>{t.retention.history(kept.days)}</StatusItem>}
         {vehicles && <StatusItem>{t.bus.vehiclesOf(new Set(runs.map(r => r.vehicle)).size)}</StatusItem>}
         {shown && <StatusItem>{t.bus.trips(shown.trips.length)} · {t.bus.stops(all.length)}</StatusItem>}
         {date === today() && <StatusItem>{t.common.refreshedEvery(60)}</StatusItem>}

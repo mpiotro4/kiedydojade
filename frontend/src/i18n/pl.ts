@@ -44,6 +44,13 @@ export const pl = {
   },
 
   about: { title: 'O projekcie' },
+  retention: {
+    history: (n: number) => `historia: ostatnie ${n} dni`,
+    positions: (n: number) => `nagrane pozycje: ostatnie ${n} dni`,
+    forecasts: (n: number) => `zapisane prognozy: ostatnie ${n} dni`,
+    title: 'Jak długo trzymamy dane',
+    text: (days: number, positions: number, forecasts: number) => `Miejsce na serwerze jest ograniczone, więc strona pokazuje historię tylko z ostatnich dni: pozycje autobusów (odtwarzanie ruchu na mapie) z ${positions} dni, zapisane prognozy z ${forecasts} dni, a przejazdy przez przystanki, opóźnienia, rozkłady i mapę cieplną z ${days} dni. Starsze dni nie są wyświetlane.`,
+  },
 
   header: {
     titles: {

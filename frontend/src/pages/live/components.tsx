@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
 import { delayVar, textOnDelay } from '../../shared/delay';
 import { forecastHit, ForecastTime, HitMark, minutes, minutesLate, range } from '../../shared/forecast';
+import { useRetention } from '../../shared/retention';
 import { clock, DelayPill, Dot, isDev, LiveToggle, methodNote, StatusItem, viewPath } from '../../shared/components';
 import { DataTable, type Col } from '../../shared/table';
 import { shortTrip } from '../../shared/format';
@@ -151,10 +152,12 @@ export function LiveControls() {
 /** everything the strip says about the data: last poll, next poll, counts, errors and notes; on phones only what went wrong and the notes (the counts are on the panel's tabs) */
 export function Status() {
   const tb = tables.value, n = tb.buses.length, u = tb.unmatched.length;
+  const kept = useRetention();
   return (
     <>
       <LiveControls />
       {!atTime.value && meta.value && <StatusItem wide>{meta.value}</StatusItem>}
+      {atTime.value && kept && <StatusItem>{t.retention.positions(kept.positions_days)}</StatusItem>}
       <NextPoll />
       <StatusItem wide>{t.live.vehicles(n)}</StatusItem>
       <StatusItem wide level={u ? 'warn' : undefined}>{t.live.unmatchedCount(u)}</StatusItem>

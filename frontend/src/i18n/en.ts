@@ -38,6 +38,13 @@ export const en: Texts = {
     free: 'free spaces', ride: 'bus: departure → arrival',
   },
 
+  retention: {
+    history: (n: number) => `history: last ${n} days`,
+    positions: (n: number) => `recorded positions: last ${n} days`,
+    forecasts: (n: number) => `recorded forecasts: last ${n} days`,
+    title: 'How long we keep data',
+    text: (days: number, positions: number, forecasts: number) => `The server has limited space, so the site shows only recent history: bus positions (playback on the map) for ${positions} days, recorded forecasts for ${forecasts} days, and stop passages, delays, timetables and the heatmap for ${days} days. Older days are not shown.`,
+  },
   about: { title: 'About' },
 
   header: {

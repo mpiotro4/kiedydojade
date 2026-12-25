@@ -29,6 +29,23 @@ jobs:
           # Maven Central sometimes answers 429 Too Many Requests: retry longer than the default (3 tries, 5 s apart)
           MAVEN_OPTS: -Daether.connector.http.retryHandler.count=8 -Daether.connector.http.retryHandler.interval=15000 -Daether.connector.http.retryHandler.intervalMax=120000
 
+  # deploy/archive.sh against the real database image, with a local folder instead of Google Drive
+  archive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y rclone
+      - name: Archive, delete, restore
+        run: |
+          printf 'DOMAIN=localhost\nAUTH_USER=ci\nAUTH_HASH=ci\n' > .env   # the compose file requires them
+          docker compose up -d db
+          # over TCP: the image's first-start server, which restarts, listens only on the socket
+          for i in $(seq 60); do docker compose exec -T db pg_isready -q -h 127.0.0.1 -U kiedy && break; sleep 2; done
+          for f in $(ls db/migration/V*.sql | sort -V); do
+            docker compose exec -T db psql -q -v ON_ERROR_STOP=1 -U kiedy -d kiedy < "$f"
+          done
+          ARCHIVE_TEST=empties-the-database deploy/test-archive.sh
+
   # Builds the image the prod deploy builds (docker compose `app` service), so a broken Dockerfile fails here
   docker:
     runs-on: ubuntu-latest
