@@ -1,5 +1,7 @@
 # Deploy
 
+The DNS `A` records of the domain (`DOMAIN` in `.env`) and of its `www.` point at the server; `www.` redirects to the bare domain.
+
 Push to the `prod` branch -> GitHub Actions (`.github/workflows/deploy.yml`) builds the image and pushes it to
 GHCR (`ghcr.io/mpiotro4/kiedydojade:prod`) -> SSH to the VPS -> `deploy/deploy.sh` pulls the image and restarts.
 The server never builds (1.7 GB RAM, no swap: a Maven build next to the running app froze it).

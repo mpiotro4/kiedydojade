@@ -15,3 +15,8 @@
 	# per-client limit sees the real address
 	reverse_proxy app:8134
 }
+
+# www. goes to the bare domain, so there is one address for each page. Its DNS record must point at this server too.
+www.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
+}
