@@ -1,9 +1,9 @@
 // The words of the privacy policy, one block per language. It describes what the code does: when a new outside
 // service, something kept in the browser, or a log with visitors' addresses is added, say so here.
 
-// TO FILL IN before publishing
-const ADMIN = '[do uzupełnienia: imię i nazwisko]';
-const CONTACT = '[do uzupełnienia: adres e-mail]';
+// who runs the site and who hosts it
+const ADMIN = 'Marcin Piotrowski (NIP 9562379883, REGON 523819206)';
+const CONTACT = 'mpiotro4@outlook.com';
 const HOSTING = 'cyber_Folks S.A. (ul. Wierzbięcice 1B, 61-569 Poznań)';
 
 const Ext = ({ href, children }: { href: string; children: string }) =>
