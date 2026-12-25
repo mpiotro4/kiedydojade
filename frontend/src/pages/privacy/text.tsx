@@ -3,7 +3,8 @@
 
 // who runs the site and who hosts it
 const ADMIN = 'Marcin Piotrowski (NIP 9562379883, REGON 523819206)';
-const CONTACT = 'mpiotro4@outlook.com';
+// written backwards, so that address harvesters do not find it in the public code or the built script
+const CONTACT = 'moc.kooltuo@4ortoipm'.split('').reverse().join('');
 const HOSTING = 'cyber_Folks S.A. (ul. Wierzbięcice 1B, 61-569 Poznań)';
 
 const Ext = ({ href, children }: { href: string; children: string }) =>
