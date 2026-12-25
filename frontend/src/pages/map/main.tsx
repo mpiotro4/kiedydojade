@@ -6,7 +6,7 @@ import '../live/live.css';
 // The public page: the live map with its time selector and side panel. It shares them and their behaviour with the developer's view
 // (/dev). What it asks the server for, and links to, must be public in deploy/Caddyfile.
 
-const NAME = 'Kiedy dojadę';
+const NAME = 'Kiedy dojedzie';
 
 function App() {
   document.title = t.seo.map.title;

@@ -1,4 +1,4 @@
-# Kiedy dojadę?
+# Kiedy dojedzie?
 
 Aplikacja o punktualności autobusów ZTM Warszawa. Co 15 sekund pobiera pozycje GPS autobusów z API miasta, sama dopasowuje każdy pojazd do kursu z rozkładu, liczy opóźnienia, zapisuje historię i na jej podstawie prognozuje godziny przyjazdu. Dodatkowo zbiera dane o wolnych miejscach na miejskich parkingach.
 

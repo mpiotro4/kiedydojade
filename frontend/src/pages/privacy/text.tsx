@@ -19,7 +19,7 @@ export const pl = <>
     odwiedzającej tę stronę.</p>
 
   <h2>Kto odpowiada za dane</h2>
-  <p>Administratorem danych, czyli prowadzącym „Kiedy dojadę”, jest {ADMIN}. Kontakt: {CONTACT}.</p>
+  <p>Administratorem danych, czyli prowadzącym „Kiedy dojedzie”, jest {ADMIN}. Kontakt: {CONTACT}.</p>
 
   <h2>Serwer</h2>
   <p>Aby wysłać stronę, serwer musi znać Twój adres IP. Używa go też, by ograniczyć liczbę równoczesnych zapytań z jednego
@@ -69,7 +69,7 @@ export const en = <>
     data.</p>
 
   <h2>Who is responsible</h2>
-  <p>The data controller, who runs “Kiedy dojadę”, is {ADMIN}. Contact: {CONTACT}.</p>
+  <p>The data controller, who runs “Kiedy dojedzie”, is {ADMIN}. Contact: {CONTACT}.</p>
 
   <h2>The server</h2>
   <p>To send you the page, the server has to know your IP address. It also uses it to limit the number of requests

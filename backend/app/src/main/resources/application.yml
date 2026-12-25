@@ -1,7 +1,7 @@
 # Everything configurable lives here. Secrets (ZTM_API_KEY, CARTO_API_KEY, DB password) come from the
 # environment or from a .env file in the repository root; they are never committed.
 spring:
-  application.name: kiedy-dojade
+  application.name: kiedy-dojedzie
   task.scheduling.pool.size: 3   # a slow GTFS download or forecast warm-up must not hold up the position poll
   config.import: optional:file:.env[.properties],optional:file:../.env[.properties],optional:file:../../.env[.properties]
   datasource:   # the poll, the nightly jobs and the migrations; page requests have their own pool (kiedy.web)

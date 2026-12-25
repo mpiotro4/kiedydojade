@@ -54,7 +54,7 @@ export function mount(page: ComponentChildren) {
  * It also sets the document's title (the built HTML carries the Polish one).
  */
 export function Header({ page, title, children }: { page: PageId; title: string; children?: ComponentChildren }) {
-  document.title = !isDev && page in t.seo ? t.seo[page as keyof typeof t.seo].title : 'Kiedy dojadę – ' + t.header.titles[page];
+  document.title = !isDev && page in t.seo ? t.seo[page as keyof typeof t.seo].title : 'Kiedy dojedzie – ' + t.header.titles[page];
   const nav = useRef<HTMLElement>(null);
   useEffect(() => {          // on phones the menu scrolls sideways: start with the current page's link in view
     const el = nav.current!, on = el.querySelector<HTMLElement>('a.on');
@@ -86,7 +86,7 @@ export const PublicLinks = ({ page }: { page: PageId }) => <>
 </>;
 
 export const Logo = ({ href }: { href: string }) =>
-  <a href={href} class="logo-link"><img class="logo" src={logo} alt="Kiedy dojadę?" width={35} height={36} /></a>;
+  <a href={href} class="logo-link"><img class="logo" src={logo} alt="Kiedy dojedzie?" width={35} height={36} /></a>;
 
 const NavLink = ({ n, page }: { n: (typeof NAV)[number]; page: PageId }) =>
   <a href={n.href} class={n.id === page ? 'on' : undefined} aria-current={n.id === page ? 'page' : undefined}>{t.header.nav[n.id]}</a>;
