@@ -61,6 +61,11 @@ class WebController {
         return Pages.html("about.html");
     }
 
+    @GetMapping({"/polityka-prywatnosci", "/dev/polityka-prywatnosci"})
+    ResponseEntity<Resource> privacy() {
+        return Pages.html("privacy.html");
+    }
+
     @GetMapping("/agreement")
     ResponseEntity<Resource> agreementPage() {
         return Pages.html("agreement.html");

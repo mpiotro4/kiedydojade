@@ -159,6 +159,6 @@ class ScheduleControllerTest {
 
     @Test
     void thePageIsServed() throws Exception {
-        mvc.perform(get("/rozklad")).andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("rozkład jazdy</title>")));
+        mvc.perform(get("/rozklad")).andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("<title>Rozkład jazdy")));
     }
 }

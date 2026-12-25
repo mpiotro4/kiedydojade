@@ -1,5 +1,7 @@
 # Deploy
 
+The DNS `A` records of the domain (`DOMAIN` in `.env`) and of its `www.` point at the server; `www.` redirects to the bare domain.
+
 Push to the `prod` branch -> GitHub Actions (`.github/workflows/deploy.yml`) builds the image and pushes it to
 GHCR (`ghcr.io/mpiotro4/kiedydojade:prod`) -> SSH to the VPS -> `deploy/deploy.sh` pulls the image and restarts.
 The server never builds (1.7 GB RAM, no swap: a Maven build next to the running app froze it).
@@ -21,10 +23,10 @@ One-time setup:
 
 ## Password
 
-Public: the live map (`/`), the timetable (`/rozklad`), the heatmap (`/heatmapa`), a bus's whole day (`/autobus`), the page about the project (`/o-projekcie`),
+Public: the live map (`/`), the timetable (`/rozklad`), the heatmap (`/heatmapa`), a bus's whole day (`/autobus`), the page about the project (`/o-projekcie`), the privacy policy (`/polityka-prywatnosci`),
 and what they ask for (`/api/live`, `/api/map`, `/api/sources`, `/api/routes`, `/api/vehicle/{id}`, `/api/vehicle/{id}/day`,
 `/api/vehicles`, `/api/at`, `/api/frames`, `/api/trip`, `/api/schedule`, `/api/schedule/options`, `/api/segments`,
-`/api/segments/heat`, `/api/retention`, `/static/`), plus `/health` for monitoring. Everything else, including the app under `/app` and its other pages and endpoints, sits behind basic
+`/api/segments/heat`, `/api/retention`, `/static/`), plus `/robots.txt`, `/sitemap.xml` and `/health` for monitoring. Everything else, including the app under `/app` and its other pages and endpoints, sits behind basic
 auth in Caddy. The expensive endpoints are also limited in the app (`kiedy.web` in `application.yml`: requests served
 at once, per client, a separate database pool with a statement timeout). On the server:
 

@@ -38,6 +38,41 @@ export const en: Texts = {
     free: 'free spaces', ride: 'bus: departure → arrival',
   },
 
+  privacy: { title: 'Privacy policy' },
+
+  seo: {
+    map: {
+      title: 'Where is my bus? Live delays of Warsaw ZTM buses | Kiedy dojedzie',
+      description: 'Live map of Warsaw ZTM buses: where the bus is, how late it is and when it will arrive.',
+      heading: 'Kiedy dojedzie: Warsaw ZTM buses, live',
+      text: 'Kiedy dojedzie shows Warsaw city buses on a map, their current delays and the predicted arrival at the coming stops. Delays are computed from the vehicles’ GPS positions and the ZTM timetable.',
+    },
+    schedule: {
+      title: 'Warsaw ZTM bus timetable with delays | Kiedy dojedzie',
+      description: 'Warsaw bus timetable with actual travel times, delays and predicted arrivals.',
+      heading: 'Warsaw bus timetable with delays',
+      text: 'The stop board of a chosen line, direction and stop: timetable hours next to actual travel times, delays and predicted arrivals.',
+    },
+    heatmap: {
+      title: 'Where Warsaw buses lose time: heatmap | Kiedy dojedzie',
+      description: 'Heatmap of Warsaw bus delays: the stretches between stops where buses lose the most time.',
+      heading: 'Heatmap: where Warsaw buses lose time',
+      text: 'Each stretch between two stops is coloured by its median travel time. Choose the type of day, hours, date range and line.',
+    },
+    bus: {
+      title: 'A bus’s delays through the day, Warsaw ZTM | Kiedy dojedzie',
+      description: 'The delay of one Warsaw ZTM bus through a whole day: a chart and all its trips.',
+      heading: 'Brigade’s day: the delays of one bus',
+      text: 'Pick a day, a line and a bus to see its delay on every trip, on a chart and in a table.',
+    },
+    about: {
+      title: 'About Kiedy dojedzie: bus delays in Warsaw',
+      description: 'Kiedy dojedzie is an open-source project showing where Warsaw’s buses are and how late they are.',
+      heading: 'About Kiedy dojedzie',
+      text: 'A spare-time, open-source project: it shows where Warsaw’s buses are, how late they are and when they will probably arrive.',
+    },
+  },
+
   retention: {
     history: (n: number) => `history: last ${n} days`,
     positions: (n: number) => `recorded positions: last ${n} days`,
@@ -49,10 +84,10 @@ export const en: Texts = {
 
   header: {
     titles: {
-      about: 'about', map: 'map', planner: 'trip planner', live: 'live map (dev)', schedule: 'timetable', parking: 'car parks', heatmap: 'heatmap', diagnostics: 'diagnostics', agreement: 'agreement with GTFS-RT', bus: 'brigade day',
+      privacy: 'privacy policy', about: 'about', map: 'map', planner: 'trip planner', live: 'live map (dev)', schedule: 'timetable', parking: 'car parks', heatmap: 'heatmap', diagnostics: 'diagnostics', agreement: 'agreement with GTFS-RT', bus: 'brigade day',
     },
     nav: {
-      about: 'about', map: 'map', planner: 'trip planner', live: 'live map', schedule: 'timetable', parking: 'car parks', heatmap: 'heatmap', diagnostics: 'diagnostics', agreement: 'agreement with GTFS-RT', bus: 'brigade day',
+      privacy: 'privacy policy', about: 'about', map: 'map', planner: 'trip planner', live: 'live map', schedule: 'timetable', parking: 'car parks', heatmap: 'heatmap', diagnostics: 'diagnostics', agreement: 'agreement with GTFS-RT', bus: 'brigade day',
     },
     devTitle: 'pages about the data collector itself',
     language: 'language',
@@ -136,7 +171,7 @@ export const en: Texts = {
   },
 
   live: {
-    title: 'Kiedy dojadę',
+    title: 'Kiedy dojedzie',
     map: 'map',
     requestStop: '(request stop)',
     stopTip: (scheduled: string) => `scheduled ${scheduled}`,

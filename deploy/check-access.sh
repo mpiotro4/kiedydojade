@@ -10,10 +10,10 @@ expect() {   # expect <status> <path> [curl options]
     if [ "$got" != "$want" ]; then echo "FAIL $path: $got, expected $want"; failed=1; else echo "ok   $path: $got"; fi
 }
 for p in / /api/live /api/map /api/sources /api/retention '/api/routes?lines=134' '/api/at?time=2026-12-22T12:00' '/api/frames?time=2026-12-22T12:00&count=2' /static/favicon.png /health \
-         /rozklad /api/schedule/options /heatmapa /api/segments /api/segments/heat /autobus /api/vehicles /api/vehicle/0/day /o-projekcie; do expect 200 "$p"; done
+         /rozklad /api/schedule/options /heatmapa /api/segments /api/segments/heat /autobus /api/vehicles /api/vehicle/0/day /o-projekcie /polityka-prywatnosci /robots.txt /sitemap.xml; do expect 200 "$p"; done
 expect 404 /api/vehicle/0     # public; no such bus
 expect 404 '/api/trip?trip_id=0&time=2026-12-22T12:00'   # public; no such trip
-for p in /app /dev /dev/rozklad /dev/heatmapa /dev/autobus /dev/o-projekcie /parkingi /diagnostyka /agreement /api/diag /api/diag/logs /api/plan/stops /api/parking \
+for p in /app /dev /dev/rozklad /dev/heatmapa /dev/autobus /dev/o-projekcie /dev/polityka-prywatnosci /parkingi /diagnostyka /agreement /api/diag /api/diag/logs /api/plan/stops /api/parking \
          /api/dev/schedule '/rozklad;x' '/api/schedule/options;x' /api/schedule/other /api/dev/trip '/api/diag;x' '/api/diag/logs;x' '/static/..;/api/diag' /static/../api/diag \
          /static/%2e%2e/api/diag '/api/live/..;/diag' \
          '/health;x' /health/..%2fapi/diag; do

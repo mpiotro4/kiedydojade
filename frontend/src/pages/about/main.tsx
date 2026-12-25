@@ -1,4 +1,4 @@
-import { Header, mount } from '../../shared/components';
+import { Header, mount, viewPath } from '../../shared/components';
 import { lang, t } from '../../shared/i18n';
 import { useRetention } from '../../shared/retention';
 import { en, pl } from './text';
@@ -17,6 +17,7 @@ function App() {
           <h2>{t.retention.title}</h2>
           <p>{t.retention.text(kept.days, kept.positions_days, kept.forecasts_days)}</p>
         </>}
+        <p><a href={viewPath('/polityka-prywatnosci')}>{t.header.titles.privacy}</a></p>
       </main>
     </>
   );

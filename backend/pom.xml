@@ -6,7 +6,7 @@
   <parent>
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-parent</artifactId>
-    <version>4.1.3</version>
+    <version>4.2.1</version>
     <relativePath/>
   </parent>
 
@@ -14,7 +14,7 @@
   <artifactId>kiedy</artifactId>
   <version>0.1.0-SNAPSHOT</version>
   <packaging>pom</packaging>
-  <name>kiedy-dojade</name>
+  <name>kiedy-dojedzie</name>
 
   <!--
     domain:  pl.kiedydojade.domain, the pure domain model: records, enums, values (no Spring)
