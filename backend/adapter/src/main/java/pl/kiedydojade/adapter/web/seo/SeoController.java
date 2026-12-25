@@ -3,6 +3,10 @@ package pl.kiedydojade.adapter.web.seo;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 import pl.kiedydojade.adapter.web.PublicUrl;
@@ -28,6 +32,15 @@ public class SeoController {
                 Disallow: /static/*.html
                 Sitemap: %s/sitemap.xml
                 """.formatted(url);
+    }
+
+    /**
+     * Browsers ask for this address on their own when a response names no icon, such as an API answer opened in a tab.
+     * The pages link the same picture as {@code /static/favicon.png}.
+     */
+    @GetMapping("/favicon.ico")
+    public ResponseEntity<Resource> favicon() {
+        return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG).body(new ClassPathResource("static/favicon.png"));
     }
 
     @GetMapping(value = "/sitemap.xml", produces = "application/xml;charset=UTF-8")
