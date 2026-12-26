@@ -109,9 +109,9 @@ kiedy:
 
   # Limits that keep a burst of page requests from overloading the server (and from stopping the collection).
   web:
-    heavy-requests: 4            # playback, a chosen moment, a stored trip, the timetable, parking chart, agreement: served at once; more get 503
+    heavy-requests: 8            # playback, a chosen moment, a stored trip, the timetable, parking chart, agreement: served at once; more get 503
     heavy-requests-per-client: 2 # the same per client address (X-Forwarded-For from Caddy); more get 429
-    db-pool: 5                   # page requests have their own connection pool; the poll and the nightly jobs keep theirs
+    db-pool: 8                   # page requests have their own connection pool; the poll and the nightly jobs keep theirs
     statement-timeout: 10s       # a page query running longer is cancelled
     max-frames: 40               # most moments in one /api/frames request (the page asks for 40)
 
