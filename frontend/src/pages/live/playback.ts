@@ -1,7 +1,7 @@
 import { getJson, query } from '../../shared/api';
 import { warsaw } from '../../shared/format';
 import { t } from '../../shared/i18n';
-import type { AtBus, Frame, Frames } from '../../shared/types';
+import type { AtBus, Frame, PackedFrames } from '../../shared/types';
 import { atBus, clearBuses, loadAt, setTime, showAtTables, showBuses, showTripDetail } from './controller';
 import { atTime, error, lineOn, modeLabel, note, playing, source, speed } from './state';
 
@@ -20,13 +20,23 @@ export const simTime = () => simT;
 /** the table is redrawn at the next animation frame (after a change of lines) */
 export function redrawTable() { shownFrame = null; }
 
+function unpack({ trips, stops, frames }: PackedFrames): Frame[] {
+  return frames.map(f => ({
+    t: f.t, mode: f.mode,
+    buses: f.buses.map(([trip, lat, lon, time, status, delay_min, stop, last_stop_scheduled, last_stop_actual, bearing]): AtBus => ({
+      ...trips[trip], lat, lon, time, status, delay_min, last_stop: stop == null ? null : stops[stop],
+      last_stop_scheduled, last_stop_actual, bearing,
+    })),
+  }));
+}
+
 /** time: a Warsaw local string or an ISO instant; quiet: a next chunk, fetched while the playback runs */
 async function fetchFrames(time: string, token: number, quiet = false) {
   fetching = true;
   try {
-    const j = await getJson<Frames>('/api/frames?' + query({ time, step: STEP, count: CHUNK, source: source.value }), quiet);
+    const j = await getJson<PackedFrames>('/api/frames?' + query({ time, step: STEP, count: CHUNK, source: source.value }), quiet);
     if (token !== run) return;                           // stopped while loading
-    frames.push(...j.frames);
+    frames.push(...unpack(j));
     if (frames.length) bufferEnd = frames[frames.length - 1].t;
     note.value = j.note;
     retryAt = 0;
