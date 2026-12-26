@@ -124,7 +124,7 @@ Endpointy zwracają JSON z nazwami pól w `snake_case`. Czas bez przesunięcia t
 | `GET /api/diag`, `GET /api/diag/logs?level=&limit=` | diagnostyka | hasło |
 | `GET /api/agreement?since=` | porównanie z GTFS-RT | hasło |
 
-**Ochrona przed przeciążeniem** (`kiedy.web`): ciężkie zapytania są obsługiwane najwyżej po 4 naraz (dalsze dostają `503`) i po 2 z jednego adresu (`429`), oba z `Retry-After`. Strony czytają bazę przez osobną pulę połączeń z limitem 10 s na zapytanie, więc nie blokują zbierania danych. Lista ciężkich ścieżek jest w `HeavyRequestLimit`; diagnostyka (`/api/diag`) nie jest limitowana, bo jest za hasłem.
+**Ochrona przed przeciążeniem** (`kiedy.web`): ciężkie zapytania są obsługiwane najwyżej po 4 naraz (dalsze dostają `503`) i po 2 z jednego adresu (`429`), oba z `Retry-After`. Strony czytają bazę przez osobną pulę połączeń z limitem 10 s na zapytanie, więc nie blokują zbierania danych. Domyślny widok mapy cieplnej, gotowy w pamięci, nie liczy się do limitu (`UsualHeatmapFilter`). Lista ciężkich ścieżek jest w `HeavyRequestLimit`; diagnostyka (`/api/diag`) nie jest limitowana, bo jest za hasłem.
 
 ## Jak to liczymy
 

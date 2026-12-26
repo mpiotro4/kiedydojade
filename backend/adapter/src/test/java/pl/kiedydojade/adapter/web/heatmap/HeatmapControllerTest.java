@@ -1,6 +1,8 @@
 package pl.kiedydojade.adapter.web.heatmap;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -18,9 +20,13 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.web.servlet.MockMvc;
 import pl.kiedydojade.adapter.cityapi.bus.RecordingPositionSource;
 import pl.kiedydojade.adapter.gtfs.GtfsTimetableSource;
+import pl.kiedydojade.adapter.web.HeavyRequestLimit;
 import pl.kiedydojade.core.bus.port.ObservationStore;
 import pl.kiedydojade.core.bus.tracking.LiveTracking;
 import pl.kiedydojade.core.config.KiedyProperties;
@@ -37,7 +43,7 @@ import pl.kiedydojade.support.TestData;
 /** The heatmap's endpoints on the line 134 test timetable and a stubbed store that remembers what it was asked. */
 @WebMvcTest(HeatmapController.class)
 @EnableConfigurationProperties(KiedyProperties.class)
-@Import({HeatmapControllerTest.Beans.class, HeatmapService.class})
+@Import({HeatmapControllerTest.Beans.class, HeatmapService.class, HeavyRequestLimit.class})
 class HeatmapControllerTest {
     /** 2026-12-07 12:00 in Warsaw. */
     static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-07T11:00:00Z"), ZoneOffset.UTC);
@@ -132,6 +138,64 @@ class HeatmapControllerTest {
         mvc.perform(get("/api/segments/heat").param("days", "saturday")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.segments[0].median_s").value(180.0));
         org.junit.jupiter.api.Assertions.assertEquals(1, ASKED.size());
+    }
+
+    @Autowired
+    HeatmapService service;
+
+    @Autowired
+    HeavyRequestLimit limit;
+
+    @Test
+    @DirtiesContext   // leaves the opening view in memory, which other tests expect to be asked for
+    void theOpeningViewFromMemoryIsNotCountedAsAHeavyRequest() throws Exception {
+        service.warmUp();
+        ASKED.clear();
+        whileTheServerIsBusy(4, () -> {
+            // as the page asks, with every parameter
+            mvc.perform(get("/api/segments/heat").param("from", "2026-11-10").param("to", "2026-12-07")
+                            .param("days", "weekday").param("slot_from", "14").param("slot_to", "18").param("line", "")
+                            .header("Accept-Encoding", "gzip, br"))
+                    .andExpect(status().isOk())
+                    .andExpect(header().string("Content-Encoding", "gzip"))
+                    .andExpect(header().string("Cache-Control", "public, max-age=600"));
+            mvc.perform(get("/api/segments/heat")).andExpect(status().isOk())
+                    .andExpect(header().doesNotExist("Content-Encoding"))
+                    .andExpect(content().contentType("application/json"))
+                    .andExpect(jsonPath("$.min_n").value(5))
+                    .andExpect(jsonPath("$.segments[0].median_s").value(180.0));
+            mvc.perform(get("/api/segments/heat").param("days", "sunday")).andExpect(status().isServiceUnavailable());
+        });
+        org.junit.jupiter.api.Assertions.assertEquals(List.of(), ASKED);
+    }
+
+    private interface Requests {
+        void run() throws Exception;
+    }
+
+    /** Runs {@code requests} while {@code busy} more heavy requests of other visitors are being served. */
+    private void whileTheServerIsBusy(int busy, Requests requests) throws Exception {
+        if (busy == 0) {
+            requests.run();
+            return;
+        }
+        var other = new MockHttpServletRequest("GET", "/api/segments/heat");
+        other.setRemoteAddr("10.0.0." + busy);
+        limit.doFilter(other, new MockHttpServletResponse(), (request, response) -> {
+            try {
+                whileTheServerIsBusy(busy - 1, requests);
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        });
+    }
+
+    @Test
+    void theSegmentsAreNotSentAgainWhileUnchanged() throws Exception {
+        String tag = mvc.perform(get("/api/segments")).andExpect(status().isOk())
+                .andReturn().getResponse().getHeader("ETag");
+        mvc.perform(get("/api/segments").header("If-None-Match", tag)).andExpect(status().isNotModified())
+                .andExpect(content().string(""));
     }
 
     @Test

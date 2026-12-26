@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.springframework.stereotype.Service;
 import pl.kiedydojade.core.bus.tracking.LiveTracking;
 import pl.kiedydojade.core.config.KiedyProperties;
@@ -67,43 +68,50 @@ public class HeatmapService {
         return drawn;
     }
 
+    /** What the page asks for when opened. */
+    public HeatFilter usual() {
+        LocalDate today = Times.local(clock.instant()).toLocalDate();
+        return new HeatFilter(today.minusDays(USUAL_DAYS - 1), today.plusDays(1), "weekday", USUAL_SLOT_FROM,
+                USUAL_SLOT_TO, null);
+    }
+
     /**
-     * Reads the page's opening view ahead of its visitors. Called more often than the answers are kept, so it is
-     * always in memory, and so are the crossings behind it: other hours of the same days are answered from them.
+     * Reads the opening view ahead of its visitors. Called more often than the answers are kept, so it is always in
+     * memory, and so are the crossings behind it: other hours of the same days are answered from them.
      */
     public void warmUp() {
-        LocalDate today = Times.local(clock.instant()).toLocalDate();
-        var usual = new HeatFilter(today.minusDays(USUAL_DAYS - 1), today.plusDays(1), "weekday", USUAL_SLOT_FROM,
-                USUAL_SLOT_TO, null);
-        List<SegmentHeat> rows = store.fresh(usual);
-        synchronized (cache) {
-            cache.put(usual, new Cached(rows, clock.instant().plus(CACHE_FOR)));
-        }
+        HeatFilter usual = usual();
+        keep(usual, store.fresh(usual));
     }
 
     public HeatmapJson.Heat heat(HeatFilter f) {
+        return ready(f).orElseGet(() -> keep(f, store.heat(f)));
+    }
+
+    /** The answer if it is in memory: the same object until it is read anew. Never reads the database. */
+    public Optional<HeatmapJson.Heat> ready(HeatFilter f) {
         Instant now = clock.instant();
-        List<SegmentHeat> rows;
         synchronized (cache) {
             Cached c = cache.get(f);
-            rows = c != null && now.isBefore(c.until()) ? c.rows() : null;
+            return c != null && now.isBefore(c.until()) ? Optional.of(c.heat()) : Optional.empty();
         }
-        if (rows == null) {
-            rows = store.heat(f);
-            synchronized (cache) {
-                cache.put(f, new Cached(rows, now.plus(CACHE_FOR)));
-            }
-        }
+    }
+
+    private HeatmapJson.Heat keep(HeatFilter f, List<SegmentHeat> rows) {
         var cells = rows.stream().map(r -> new HeatmapJson.Cell(r.fromStop(), r.toStop(), r.count(), round(r.medianS()),
                 round(r.p10S()), round(r.p90S()), r.scheduledS() == null ? null : round(r.scheduledS()),
                 round(r.typicalS()), r.typicalCount())).toList();
-        return new HeatmapJson.Heat(f.from().toString(), f.to().minusDays(1).toString(),
+        var heat = new HeatmapJson.Heat(f.from().toString(), f.to().minusDays(1).toString(),
                 f.dayGroup() == null ? "all" : f.dayGroup(), f.slotFrom(), f.slotTo(), f.line(), minCrossings, cells);
+        synchronized (cache) {
+            cache.put(f, new Cached(heat, clock.instant().plus(CACHE_FOR)));
+        }
+        return heat;
     }
 
     private static double round(double v) {
         return Precision.TENTH.round(v);
     }
 
-    private record Cached(List<SegmentHeat> rows, Instant until) {}
+    private record Cached(HeatmapJson.Heat heat, Instant until) {}
 }
