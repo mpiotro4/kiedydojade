@@ -6,7 +6,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.util.Objects;
 import java.util.zip.GZIPOutputStream;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.core.Ordered;
@@ -68,19 +67,13 @@ class UsualHeatmapFilter extends OncePerRequestFilter {
         response.getOutputStream().write(body);
     }
 
-    /** Whether the parameters mean this filter, with the controller's defaults for those left out. */
-    private static boolean asksFor(HttpServletRequest q, HeatFilter usual) {
-        return is(q, "from", usual.from().toString())
-                && is(q, "to", usual.to().minusDays(1).toString())
-                && is(q, "days", usual.dayGroup())
-                && is(q, "slot_from", String.valueOf(usual.slotFrom()))
-                && is(q, "slot_to", String.valueOf(usual.slotTo()))
-                && Objects.requireNonNullElse(q.getParameter("line"), "").isEmpty();
-    }
-
-    private static boolean is(HttpServletRequest request, String name, String usual) {
-        String value = request.getParameter(name);
-        return value == null || value.equals(usual);
+    /** Read as the controller reads it; a request it would refuse is left to it. */
+    private static boolean asksFor(HttpServletRequest request, HeatFilter usual) {
+        try {
+            return HeatParams.filter(request::getParameter, usual.to().minusDays(1)).equals(usual);
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     private synchronized Written written(HeatmapJson.Heat heat) throws IOException {
