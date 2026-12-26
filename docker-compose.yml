@@ -8,8 +8,10 @@ services:
   db:
     image: postgis/postgis:17-3.6
     restart: unless-stopped
-    mem_limit: 400m
-    command: ["postgres", "-c", "shared_buffers=96MB", "-c", "max_connections=20", "-c", "work_mem=4MB", "-c", "effective_cache_size=256MB"]
+    # sized for the 8 GB, 4 CPU server: together with the app about 5.5 GB, the rest for the system and its file cache
+    mem_limit: 3g
+    shm_size: 256m   # parallel queries share memory through /dev/shm; Docker's default is 64 MB
+    command: ["postgres", "-c", "shared_buffers=1GB", "-c", "max_connections=20", "-c", "work_mem=16MB", "-c", "maintenance_work_mem=256MB", "-c", "effective_cache_size=3GB"]
     environment:
       POSTGRES_DB: kiedy
       POSTGRES_USER: ${KIEDY_DB_USER:-kiedy}
@@ -55,10 +57,10 @@ services:
       KIEDY_DB_PASSWORD: ${KIEDY_DB_PASSWORD:-kiedy}
       KIEDY_GTFS_DIR: /data/gtfs
       KIEDY_PUBLIC_URL: https://${DOMAIN:-localhost}
-      # heap 700 MB + metaspace/threads/buffers stay under the 1000 MB limit; on OutOfMemoryError the JVM exits and
+      # heap 1800 MB + metaspace/threads/buffers stay under the 2500 MB limit; on OutOfMemoryError the JVM exits and
       # Docker restarts it (restart: unless-stopped) instead of leaving a half-dead process spinning at 100% CPU
-      JAVA_TOOL_OPTIONS: -Xms256m -Xmx700m -XX:MaxMetaspaceSize=160m -XX:+ExitOnOutOfMemoryError
-    mem_limit: 1000m
+      JAVA_TOOL_OPTIONS: -Xms512m -Xmx1800m -XX:MaxMetaspaceSize=160m -XX:+ExitOnOutOfMemoryError
+    mem_limit: 2500m
     ports:
       - "127.0.0.1:8134:8134"
     volumes:
