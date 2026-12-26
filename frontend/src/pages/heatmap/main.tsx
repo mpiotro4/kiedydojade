@@ -13,6 +13,9 @@ import './heatmap.css';
 // Where buses lose time (PLAN.md, "Nowe funkcje" 3): every road segment coloured by its median crossing time in the
 // chosen days and hours against a reference. The filter is kept in the address, so a view can be shared.
 
+/** how long the filter must rest before it is asked for */
+const SETTLE_MS = 400;
+
 type Ref = 'typical' | 'schedule';
 interface Filter { from: string; to: string; days: string; slotFrom: number; slotTo: number; line: string; ref: Ref }
 
@@ -97,12 +100,15 @@ function App() {
 
   useEffect(() => {   // the figures, whenever the filter changes (the reference is only drawn differently)
     let current = true;
-    setLoading(true);
-    getJson<Heat>('/api/segments/heat?' + query(params))
-      .then(h => { if (current) { setErr(''); setHeat(h); } })
-      .catch(e => { if (current) setErr(t.heatmap.heatError(e.message)); })
-      .finally(() => { if (current) setLoading(false); });
-    return () => { current = false; };
+    // a dragged slider changes the filter at every half hour on the way: only where it rests is asked for
+    const timer = window.setTimeout(() => {
+      setLoading(true);
+      getJson<Heat>('/api/segments/heat?' + query(params))
+        .then(h => { if (current) { setErr(''); setHeat(h); } })
+        .catch(e => { if (current) setErr(t.heatmap.heatError(e.message)); })
+        .finally(() => { if (current) setLoading(false); });
+    }, heat ? SETTLE_MS : 0);
+    return () => { current = false; clearTimeout(timer); };
   }, [filter.from, filter.to, filter.days, filter.slotFrom, filter.slotTo, filter.line]);
 
   const cells = useMemo(() => new Map((heat?.segments ?? []).map(c => [keyOf(c), c])), [heat]);

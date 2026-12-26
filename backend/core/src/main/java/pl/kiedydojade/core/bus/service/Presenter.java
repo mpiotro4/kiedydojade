@@ -2,6 +2,7 @@ package pl.kiedydojade.core.bus.service;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -87,8 +88,33 @@ final class Presenter {
         return new WebJson.AtSnapshot(Times.local(at).format(TimeFormat.DATE_TIME.formatter()), mode, note, buses.stream().map(Presenter::atBus).toList());
     }
 
+    /** One moment of a playback, before it is packed. */
+    record Moment(long t, String mode, List<FleetBus> buses) {}
+
+    static WebJson.Frames frames(int stepS, String note, List<Moment> moments) {
+        Map<WebJson.FrameTrip, Integer> trips = new LinkedHashMap<>();
+        Map<String, Integer> stops = new LinkedHashMap<>();
+        List<WebJson.Frame> frames = moments.stream().map(m -> new WebJson.Frame(m.t(), m.mode(),
+                m.buses().stream().map(b -> frameRow(atBus(b), trips, stops)).toList())).toList();
+        return new WebJson.Frames(stepS, note, List.copyOf(trips.keySet()), List.copyOf(stops.keySet()), frames);
+    }
+
+    /**
+     * [trip, lat, lon, time, status, delay_min, last_stop, last_stop_scheduled, last_stop_actual, bearing]; trip and
+     * last_stop are indexes into the answer's lists. The page unpacks it in playback.ts.
+     */
+    private static List<Object> frameRow(WebJson.AtBus b, Map<WebJson.FrameTrip, Integer> trips,
+                                         Map<String, Integer> stops) {
+        int trip = trips.computeIfAbsent(new WebJson.FrameTrip(b.line(), b.brigade(), b.vehicle(), b.tripId(),
+                b.direction(), b.directionId()), k -> trips.size());
+        Integer stop = b.lastStop() == null ? null : stops.computeIfAbsent(b.lastStop(), k -> stops.size());
+        return Arrays.asList(trip, b.lat(), b.lon(), b.time(), b.status(), b.delayMin(), stop, b.lastStopScheduled(),
+                b.lastStopActual(), b.bearing());
+    }
+
     static WebJson.AtBus atBus(FleetBus b) {
-        return new WebJson.AtBus(b.line(), b.brigade(), b.vehicle(), b.lat(), b.lon(), Times.hms(b.time()),
+        return new WebJson.AtBus(b.line(), b.brigade(), b.vehicle(), Precision.COORDINATE.round(b.lat()),
+                Precision.COORDINATE.round(b.lon()), Times.hms(b.time()),
                 b.tripId(), b.headsign(), b.directionId(), b.status(),
                 b.delayMin() == null ? null : Precision.TENTH.round(b.delayMin()), b.lastStop(),
                 b.lastStopScheduled() == null ? null : Times.hm(b.lastStopScheduled()),

@@ -42,7 +42,14 @@ export interface AtSnapshot { at: string; mode: SnapshotMode; note: string; buse
 
 export interface Frame { t: number; mode: SnapshotMode; buses: AtBus[] }
 
-export interface Frames { step_s: number; note: string; frames: Frame[] }
+/** /api/frames as sent: a bus is an array, its trip and last stop are indexes into `trips` and `stops` */
+export type PackedBus = [trip: number, lat: number, lon: number, time: string, status: string, delay_min: number | null,
+  last_stop: number | null, last_stop_scheduled: string | null, last_stop_actual: string | null, bearing: number | null];
+export type FrameTrip = Pick<AtBus, 'line' | 'brigade' | 'vehicle' | 'trip_id' | 'direction' | 'direction_id'>;
+export interface PackedFrames {
+  step_s: number; note: string; trips: FrameTrip[]; stops: string[];
+  frames: { t: number; mode: SnapshotMode; buses: PackedBus[] }[];
+}
 
 export interface Forecast { at: string; p10: string | null; p90: string | null; model: string }
 

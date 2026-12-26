@@ -54,12 +54,12 @@ class HeatmapController {
     @GetMapping("/api/segments/heat")
     HeatmapJson.Heat heat(@RequestParam(required = false) String from, @RequestParam(required = false) String to,
                           @RequestParam(defaultValue = "weekday") String days,
-                          @RequestParam(name = "slot_from", defaultValue = "14") int slotFrom,
-                          @RequestParam(name = "slot_to", defaultValue = "18") int slotTo,
+                          @RequestParam(name = "slot_from", defaultValue = "" + HeatmapService.USUAL_SLOT_FROM) int slotFrom,
+                          @RequestParam(name = "slot_to", defaultValue = "" + HeatmapService.USUAL_SLOT_TO) int slotTo,
                           @RequestParam(required = false) String line) {
         LocalDate today = Times.local(clock.instant()).toLocalDate();
         LocalDate last = Params.blank(to) ? today : Params.date(to);
-        LocalDate first = Params.blank(from) ? last.minusDays(27) : Params.date(from);
+        LocalDate first = Params.blank(from) ? last.minusDays(HeatmapService.USUAL_DAYS - 1) : Params.date(from);
         if (last.isBefore(first) || ChronoUnit.DAYS.between(first, last) >= MAX_DAYS) {
             throw bad("from must not be after to, and the period at most " + MAX_DAYS + " days");
         }

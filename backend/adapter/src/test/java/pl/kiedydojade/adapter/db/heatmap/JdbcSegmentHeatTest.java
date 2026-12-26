@@ -3,6 +3,7 @@ package pl.kiedydojade.adapter.db.heatmap;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.sql.Timestamp;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -40,7 +41,7 @@ class JdbcSegmentHeatTest {
         var ds = new DriverManagerDataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
         Flyway.configure().dataSource(ds).locations("classpath:db/migration").load().migrate();
         jdbc = new JdbcTemplate(ds);
-        heat = new JdbcSegmentHeat(jdbc);
+        heat = new JdbcSegmentHeat(jdbc, Clock.systemUTC());
 
         // Monday 8:00: a -> b in 150 s and 210 s, b -> c in 150 s. Monday 14:00 (line 326): a -> b in 90 s.
         // Saturday 8:00: a -> b in 300 s. The timetable gives every segment 120 s.
