@@ -176,8 +176,8 @@ class Wiring {
     }
 
     @Bean
-    SegmentHeatStore segmentHeatStore(WebDatabase web) {
-        return new JdbcSegmentHeat(web.jdbc());
+    SegmentHeatStore segmentHeatStore(WebDatabase web, Clock clock) {
+        return new JdbcSegmentHeat(web.jdbc(), clock);
     }
 
     /** Filled through Spring's pool: it writes, and building a long history outlasts the page pool's timeout. */

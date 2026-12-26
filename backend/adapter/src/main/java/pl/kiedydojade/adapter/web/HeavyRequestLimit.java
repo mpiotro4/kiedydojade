@@ -20,7 +20,8 @@ import pl.kiedydojade.core.config.KiedyProperties;
  * Caps the endpoints that query the database hard (playback, a chosen moment, a stored trip, the timetable, the
  * trip planner, the parking chart, a bus's day, agreement, the heatmap): at most {@code kiedy.web.heavy-requests} at once, more are answered 503
  * at once instead of queueing for a connection; at most {@code heavy-requests-per-client} from one client address,
- * more are answered 429. Both with Retry-After. The cheap endpoints ({@code /api/live}, the pages) are not counted, nor is diagnostics ({@code /api/diag}): only the
+ * more are answered 429. Both with Retry-After. The heatmap's opening view, ready in memory, is answered before this
+ * filter and not counted (UsualHeatmapFilter). The cheap endpoints ({@code /api/live}, the pages) are not counted, nor is diagnostics ({@code /api/diag}): only the
  * owner gets to it (behind Caddy's password), and a few reloads of the page must not end in 429.
  */
 @Component

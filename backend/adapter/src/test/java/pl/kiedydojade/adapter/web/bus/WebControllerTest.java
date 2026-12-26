@@ -241,7 +241,9 @@ class WebControllerTest {
                 .andExpect(jsonPath("$.frames[1].t").value(Instant.parse("2026-12-06T11:42:00Z").getEpochSecond()))
                 .andExpect(jsonPath("$.frames[0].mode").value("recorded"))
                 .andExpect(jsonPath("$.frames[2].mode").value("schedule"))
-                .andExpect(jsonPath("$.frames[0].buses[0].vehicle").value("1710"));
+                .andExpect(jsonPath("$.frames[0].buses[0][0]").value(0))
+                .andExpect(jsonPath("$.frames[0].buses[0][9]").hasJsonPath())
+                .andExpect(jsonPath("$.trips[0].vehicle").value("1710"));
     }
 
     @Test

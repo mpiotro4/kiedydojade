@@ -3,9 +3,11 @@ package pl.kiedydojade.core.heatmap.service;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.springframework.stereotype.Service;
 import pl.kiedydojade.core.bus.tracking.LiveTracking;
 import pl.kiedydojade.core.config.KiedyProperties;
@@ -14,6 +16,7 @@ import pl.kiedydojade.core.heatmap.port.SegmentHeatStore;
 import pl.kiedydojade.domain.enums.Precision;
 import pl.kiedydojade.domain.heatmap.HeatFilter;
 import pl.kiedydojade.domain.heatmap.SegmentHeat;
+import pl.kiedydojade.domain.time.Times;
 import pl.kiedydojade.domain.timetable.Timetable;
 
 /**
@@ -23,7 +26,11 @@ import pl.kiedydojade.domain.timetable.Timetable;
  */
 @Service
 public class HeatmapService {
-    static final Duration CACHE_FOR = Duration.ofMinutes(10);
+    static final Duration CACHE_FOR = Duration.ofMinutes(15);
+    /** what the page asks for when opened: the last weeks' weekday mornings, 7:00 to 9:00, all lines */
+    public static final int USUAL_DAYS = 28;
+    public static final int USUAL_SLOT_FROM = 14;
+    public static final int USUAL_SLOT_TO = 18;
     private static final int CACHED_FILTERS = 32;
 
     private final LiveTracking tracking;
@@ -61,29 +68,50 @@ public class HeatmapService {
         return drawn;
     }
 
+    /** What the page asks for when opened. */
+    public HeatFilter usual() {
+        LocalDate today = Times.local(clock.instant()).toLocalDate();
+        return new HeatFilter(today.minusDays(USUAL_DAYS - 1), today.plusDays(1), "weekday", USUAL_SLOT_FROM,
+                USUAL_SLOT_TO, null);
+    }
+
+    /**
+     * Reads the opening view ahead of its visitors. Called more often than the answers are kept, so it is always in
+     * memory, and so are the crossings behind it: other hours of the same days are answered from them.
+     */
+    public void warmUp() {
+        HeatFilter usual = usual();
+        keep(usual, store.fresh(usual));
+    }
+
     public HeatmapJson.Heat heat(HeatFilter f) {
+        return ready(f).orElseGet(() -> keep(f, store.heat(f)));
+    }
+
+    /** The answer if it is in memory: the same object until it is read anew. Never reads the database. */
+    public Optional<HeatmapJson.Heat> ready(HeatFilter f) {
         Instant now = clock.instant();
-        List<SegmentHeat> rows;
         synchronized (cache) {
             Cached c = cache.get(f);
-            rows = c != null && now.isBefore(c.until()) ? c.rows() : null;
+            return c != null && now.isBefore(c.until()) ? Optional.of(c.heat()) : Optional.empty();
         }
-        if (rows == null) {
-            rows = store.heat(f);
-            synchronized (cache) {
-                cache.put(f, new Cached(rows, now.plus(CACHE_FOR)));
-            }
-        }
+    }
+
+    private HeatmapJson.Heat keep(HeatFilter f, List<SegmentHeat> rows) {
         var cells = rows.stream().map(r -> new HeatmapJson.Cell(r.fromStop(), r.toStop(), r.count(), round(r.medianS()),
                 round(r.p10S()), round(r.p90S()), r.scheduledS() == null ? null : round(r.scheduledS()),
                 round(r.typicalS()), r.typicalCount())).toList();
-        return new HeatmapJson.Heat(f.from().toString(), f.to().minusDays(1).toString(),
+        var heat = new HeatmapJson.Heat(f.from().toString(), f.to().minusDays(1).toString(),
                 f.dayGroup() == null ? "all" : f.dayGroup(), f.slotFrom(), f.slotTo(), f.line(), minCrossings, cells);
+        synchronized (cache) {
+            cache.put(f, new Cached(heat, clock.instant().plus(CACHE_FOR)));
+        }
+        return heat;
     }
 
     private static double round(double v) {
         return Precision.TENTH.round(v);
     }
 
-    private record Cached(List<SegmentHeat> rows, Instant until) {}
+    private record Cached(HeatmapJson.Heat heat, Instant until) {}
 }

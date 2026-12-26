@@ -42,11 +42,21 @@ public final class WebJson {
     /** mode: "recorded" (stored positions) or "schedule" (the timetable's plan); at: local time shown to the user. */
     public record AtSnapshot(String at, String mode, String note, List<AtBus> buses) {}
 
-    /** One moment of a playback: t = epoch seconds, mode as in AtSnapshot (decided per moment). */
-    public record Frame(long t, String mode, List<AtBus> buses) {}
+    /**
+     * One moment of a playback: t = epoch seconds, mode as in AtSnapshot (decided per moment). A bus is an array, to
+     * keep the answer small (see {@code Presenter.frameRow} for its order).
+     */
+    public record Frame(long t, String mode, List<List<Object>> buses) {}
 
-    /** Consecutive moments {@code stepS} seconds apart, for the page to animate between. */
-    public record Frames(int stepS, String note, List<Frame> frames) {}
+    /** What stays the same about a bus from moment to moment; the fields of {@link AtBus}. */
+    public record FrameTrip(String line, String brigade, String vehicle, String tripId, String direction,
+                            String directionId) {}
+
+    /**
+     * Consecutive moments {@code stepS} seconds apart, for the page to animate between. The buses of the frames point
+     * into {@code trips} and {@code stops} (stop names) by index, so each is sent once, not once per moment.
+     */
+    public record Frames(int stepS, String note, List<FrameTrip> trips, List<String> stops, List<Frame> frames) {}
 
     /** A predicted time for a stop (local display times); null in StopDetail while there is no model. */
     public record ForecastJson(String at, String p10, String p90, String model) {}

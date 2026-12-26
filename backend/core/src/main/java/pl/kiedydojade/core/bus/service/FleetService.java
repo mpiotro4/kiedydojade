@@ -77,14 +77,13 @@ public class FleetService {
                 : history.recordedAt(recorded)).iterator();
         Iterator<List<FleetBus>> scheduledBuses = (scheduled.isEmpty() ? List.<List<FleetBus>>of()
                 : history.scheduledAt(scheduled)).iterator();
-        List<WebJson.Frame> frames = new ArrayList<>();
+        List<Presenter.Moment> frames = new ArrayList<>();
         for (int i = 0; i < count; i++) {
             FleetSource mode = modes.get(i);
             var buses = mode == FleetSource.SCHEDULE ? scheduledBuses.next() : recordedBuses.next();
-            frames.add(new WebJson.Frame(moments.get(i).getEpochSecond(), mode.code(),
-                    buses.stream().map(Presenter::atBus).toList()));
+            frames.add(new Presenter.Moment(moments.get(i).getEpochSecond(), mode.code(), buses));
         }
-        return new WebJson.Frames(step, Message.PLAYBACK.text(lang), frames);
+        return Presenter.frames(step, Message.PLAYBACK.text(lang), frames);
     }
 
     /** The routes of these lines, for the map; {@code lines} null: of all lines. */
