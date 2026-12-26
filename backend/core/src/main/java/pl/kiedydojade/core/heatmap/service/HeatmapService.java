@@ -3,6 +3,7 @@ package pl.kiedydojade.core.heatmap.service;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -14,6 +15,7 @@ import pl.kiedydojade.core.heatmap.port.SegmentHeatStore;
 import pl.kiedydojade.domain.enums.Precision;
 import pl.kiedydojade.domain.heatmap.HeatFilter;
 import pl.kiedydojade.domain.heatmap.SegmentHeat;
+import pl.kiedydojade.domain.time.Times;
 import pl.kiedydojade.domain.timetable.Timetable;
 
 /**
@@ -23,7 +25,11 @@ import pl.kiedydojade.domain.timetable.Timetable;
  */
 @Service
 public class HeatmapService {
-    static final Duration CACHE_FOR = Duration.ofMinutes(10);
+    static final Duration CACHE_FOR = Duration.ofMinutes(15);
+    /** what the page asks for when opened: the last weeks' weekday mornings, 7:00 to 9:00, all lines */
+    public static final int USUAL_DAYS = 28;
+    public static final int USUAL_SLOT_FROM = 14;
+    public static final int USUAL_SLOT_TO = 18;
     private static final int CACHED_FILTERS = 32;
 
     private final LiveTracking tracking;
@@ -59,6 +65,20 @@ public class HeatmapService {
             drawnFrom = tt;
         }
         return drawn;
+    }
+
+    /**
+     * Reads the page's opening view ahead of its visitors. Called more often than the answers are kept, so it is
+     * always in memory, and so are the crossings behind it: other hours of the same days are answered from them.
+     */
+    public void warmUp() {
+        LocalDate today = Times.local(clock.instant()).toLocalDate();
+        var usual = new HeatFilter(today.minusDays(USUAL_DAYS - 1), today.plusDays(1), "weekday", USUAL_SLOT_FROM,
+                USUAL_SLOT_TO, null);
+        List<SegmentHeat> rows = store.fresh(usual);
+        synchronized (cache) {
+            cache.put(usual, new Cached(rows, clock.instant().plus(CACHE_FOR)));
+        }
     }
 
     public HeatmapJson.Heat heat(HeatFilter f) {
