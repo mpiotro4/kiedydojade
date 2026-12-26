@@ -11,7 +11,7 @@ services:
     # sized for the 8 GB, 4 CPU server: together with the app about 5.5 GB, the rest for the system and its file cache
     mem_limit: 3g
     shm_size: 256m   # parallel queries share memory through /dev/shm; Docker's default is 64 MB
-    command: ["postgres", "-c", "shared_buffers=1GB", "-c", "max_connections=20", "-c", "work_mem=16MB", "-c", "maintenance_work_mem=256MB", "-c", "effective_cache_size=3GB"]
+    command: ["postgres", "-c", "shared_buffers=1GB", "-c", "max_connections=30", "-c", "work_mem=16MB", "-c", "maintenance_work_mem=256MB", "-c", "effective_cache_size=3GB"]
     environment:
       POSTGRES_DB: kiedy
       POSTGRES_USER: ${KIEDY_DB_USER:-kiedy}
