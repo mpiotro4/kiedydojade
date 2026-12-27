@@ -146,12 +146,15 @@ class HeatmapControllerTest {
     @Autowired
     HeavyRequestLimit limit;
 
+    @Autowired
+    KiedyProperties props;
+
     @Test
     @DirtiesContext   // leaves the opening view in memory, which other tests expect to be asked for
     void theOpeningViewFromMemoryIsNotCountedAsAHeavyRequest() throws Exception {
         service.warmUp();
         ASKED.clear();
-        whileTheServerIsBusy(4, () -> {
+        whileTheServerIsBusy(props.web().heavyRequests(), () -> {   // every slot taken
             // as the page asks, with every parameter
             mvc.perform(get("/api/segments/heat").param("from", "2026-11-10").param("to", "2026-12-07")
                             .param("days", "weekday").param("slot_from", "14").param("slot_to", "18").param("line", "")
