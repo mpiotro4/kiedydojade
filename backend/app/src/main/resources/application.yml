@@ -94,12 +94,14 @@ kiedy:
     hold-early: true             # a bus ahead of the timetable waits for its scheduled departure
     # The range is at least as wide as the backtest measured (p10 and p90 of actual - forecast, minutes, by how far
     # ahead the forecast is). The backtest prints this block ready to paste; empty = only the segments' own spread.
-    # Measured by the backtest on line 134, 8-14 Dec 2026 (all lines pooled in the report); redo it when the model changes.
+    # From the stored forecasts of all lines, 22-25 Dec 2026 (actual - predicted against stop_passages): the low ends are
+    # their p10. The high ends are at or above their p90; 15-60 min keep the line 134 backtest of 8-14 Dec, as the four
+    # days include the holidays, when buses run early. Redo after some ordinary weeks and when the model changes.
     range-bands:
-      - {lead-min: 5, low-min: -1.41, high-min: 1.00}
-      - {lead-min: 15, low-min: -1.95, high-min: 2.43}
-      - {lead-min: 30, low-min: -1.94, high-min: 4.52}
-      - {lead-min: 60, low-min: -1.88, high-min: 6.88}
+      - {lead-min: 5, low-min: -1.52, high-min: 1.10}
+      - {lead-min: 15, low-min: -2.26, high-min: 2.43}
+      - {lead-min: 30, low-min: -3.06, high-min: 4.52}
+      - {lead-min: 60, low-min: -5.28, high-min: 6.88}
     # The forecasts kept in `forecasts` (to compare with what happened): every interval, the stops ahead of every bus
     # on a trip are forecast, and those about these many minutes away are stored (about one forecast per stop and horizon).
     recording:
