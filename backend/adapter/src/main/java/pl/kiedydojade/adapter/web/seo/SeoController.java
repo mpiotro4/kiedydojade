@@ -15,7 +15,7 @@ import pl.kiedydojade.adapter.web.PublicUrl;
 @RestController
 public class SeoController {
     /** The pages anyone may open, as in deploy/Caddyfile. */
-    private static final List<String> PAGES = List.of("/", "/rozklad", "/heatmapa", "/autobus", "/o-projekcie");
+    private static final List<String> PAGES = List.of("/", "/planer", "/rozklad", "/heatmapa", "/autobus", "/o-projekcie");
 
     private final String url;
 

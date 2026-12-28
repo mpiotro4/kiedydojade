@@ -1,4 +1,4 @@
-# Reverse proxy with automatic HTTPS. Public: the live map ("/"), the timetable, the heatmap, a bus's day, the page
+# Reverse proxy with automatic HTTPS. Public: the live map ("/"), the trip planner, the timetable, the heatmap, a bus's day, the page
 # about the project, what they ask for, robots.txt with the sitemap, and /health (for monitoring). Everything else asks for
 # a password (basic auth), so a new page or endpoint is private until it is added here.
 # A new first path segment also goes on the list under @unknown, or it answers "not found". DOMAIN, AUTH_USER and
@@ -11,12 +11,12 @@
 	# An address the app has no page for gets the "not found" page instead of a password prompt. The path is thrown
 	# away before the app sees it, so this opens nothing up.
 	@unknown {
-		not path_regexp ^/(app|dev|parkingi|diagnostyka|agreement|api|static|rozklad|heatmapa|autobus|o-projekcie|polityka-prywatnosci|health|favicon\.ico|robots\.txt|sitemap\.xml)?([/;]|$)
+		not path_regexp ^/(app|dev|planer|parkingi|diagnostyka|agreement|api|static|rozklad|heatmapa|autobus|o-projekcie|polityka-prywatnosci|health|favicon\.ico|robots\.txt|sitemap\.xml)?([/;]|$)
 	}
 	rewrite @unknown /not-found
 
 	# no ";" anywhere in a public path: the app would drop it and might serve something else
-	@private not path_regexp ^/(api/live|api/map|api/sources|api/retention|api/routes|api/at|api/frames|api/trip|api/vehicle/[^/;]+|api/vehicle/[^/;]+/day|api/vehicles|rozklad|api/schedule|api/schedule/options|heatmapa|api/segments|api/segments/heat|autobus|o-projekcie|polityka-prywatnosci|static/[^;]*|favicon\.ico|robots\.txt|sitemap\.xml|health|not-found)?$
+	@private not path_regexp ^/(api/live|api/map|api/sources|api/retention|api/routes|api/at|api/frames|api/trip|api/vehicle/[^/;]+|api/vehicle/[^/;]+/day|api/vehicles|planer|api/plan|api/plan/stops|api/plan/usual|rozklad|api/schedule|api/schedule/options|heatmapa|api/segments|api/segments/heat|autobus|o-projekcie|polityka-prywatnosci|static/[^;]*|favicon\.ico|robots\.txt|sitemap\.xml|health|not-found)?$
 	# the dev server sets "*" (compose.dev.yml): the password for everything
 	basic_auth {$AUTH_SCOPE:@private} {
 		{$AUTH_USER} {$AUTH_HASH}

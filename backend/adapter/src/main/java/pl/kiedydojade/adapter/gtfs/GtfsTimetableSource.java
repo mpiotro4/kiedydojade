@@ -60,7 +60,7 @@ public final class GtfsTimetableSource implements TimetableSource {
     Timetable loadDay(LocalDate day) {
         long t0 = System.nanoTime();
         log.info("Reading GTFS for lines {} on {}", lines, day);
-        Set<String> services = activeServices(day);
+        Set<String> services = activeServices(dir, day);
 
         record TripRow(String line, String serviceId, String brigade, String directionId, String headsign, String variant,
                        String shapeId) {}
@@ -139,7 +139,8 @@ public final class GtfsTimetableSource implements TimetableSource {
         return day.atTime(12, 0).atZone(Times.LOCAL).toInstant().minus(Duration.ofHours(12));
     }
 
-    private Set<String> activeServices(LocalDate day) {
+    /** The service_ids of the feed in {@code dir} that run on that day. */
+    static Set<String> activeServices(Path dir, LocalDate day) {
         String ymd = YMD.format(day);
         Set<String> active = new HashSet<>();
         Path calendar = dir.resolve(GtfsFile.CALENDAR.fileName());
