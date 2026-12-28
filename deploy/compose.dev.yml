@@ -18,3 +18,4 @@ services:
   caddy:
     environment:
       ROBOTS_TAG: noindex
+      AUTH_SCOPE: "*"   # everything behind AUTH_USER / AUTH_HASH from .env, the public pages too

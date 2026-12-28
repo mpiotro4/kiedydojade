@@ -46,7 +46,9 @@ the memory limits and runs the `:dev` image. It needs the repository already con
 2. If it was production before: `rm -f /etc/cron.d/kiedy-archive` and `cd ~/kiedydojade && docker compose down`.
    The old database stays in its volume and becomes the dev data (`docker compose down -v` deletes it instead).
 3. `cd ~/kiedydojade && git fetch origin && git checkout -f develop && git reset --hard origin/develop`
-4. In `.env`: `DOMAIN=dev.kiedydojedzie.pl`, `COMPOSE_FILE=docker-compose.yml:deploy/compose.dev.yml`, remove
+The whole dev site asks for a password (`AUTH_USER` / `AUTH_HASH` in its `.env`, see "Password" below).
+
+4. In `.env`: `AUTH_USER` and `AUTH_HASH` of its own, `DOMAIN=dev.kiedydojedzie.pl`, `COMPOSE_FILE=docker-compose.yml:deploy/compose.dev.yml`, remove
    `ARCHIVE_PING_URL`, preferably a `ZTM_API_KEY` of its own.
 5. `install -m 755 deploy/deploy.sh /usr/local/bin/kiedy-deploy`
 6. A new key, as in steps 3-4 above, with `command="/usr/local/bin/kiedy-deploy develop",...` in
