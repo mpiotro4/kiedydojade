@@ -11,13 +11,14 @@ import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 import pl.kiedydojade.adapter.cityapi.ApiError;
 import pl.kiedydojade.adapter.cityapi.ApiJson;
+import pl.kiedydojade.domain.bus.Lines;
 import pl.kiedydojade.domain.bus.Poll;
 import pl.kiedydojade.domain.bus.Reading;
 import pl.kiedydojade.domain.bus.RtVehicle;
 import pl.kiedydojade.core.bus.port.PositionSource;
 
 /**
- * The live city data: positions from the ZTM open-data API (POST with the API key, retried), plus the
+ * The live city data: bus and tram positions from the ZTM open-data API (POST with the API key, retried), plus the
  * GTFS-RT trips from mkuran.pl as a best-effort cross-check that must never block the main pipeline.
  */
 public final class LivePositionSource implements PositionSource {
@@ -57,18 +58,35 @@ public final class LivePositionSource implements PositionSource {
         return new Poll(readings, rt, clock.instant());
     }
 
+    /** the API's vehicle types: each is a request of its own */
+    private static final int BUSES = 1;
+    private static final int TRAMS = 2;
+
+    /** Buses and, if any tram line is collected, trams. A failed tram request does not lose the buses of this poll. */
     private java.util.List<Reading> fetchPositions() {
+        var readings = new java.util.ArrayList<>(fetchPositions(BUSES, attempts));
+        if (lines.stream().anyMatch(Lines::isTram)) {
+            try {
+                readings.addAll(fetchPositions(TRAMS, attempts));
+            } catch (ApiError e) {
+                log.warn("No trams in this poll: {}", e.getMessage());
+            }
+        }
+        return readings;
+    }
+
+    private java.util.List<Reading> fetchPositions(int type, int attempts) {
         Exception last = null;
         for (int i = 0; i < attempts; i++) {
             try {
                 String body = http.post().uri(apiUrl).header("Authorization", apiKey)
-                        .contentType(MediaType.APPLICATION_JSON).body("{\"type\":1}").retrieve().body(String.class);
+                        .contentType(MediaType.APPLICATION_JSON).body("{\"type\":" + type + "}").retrieve().body(String.class);
                 var readings = Payloads.parsePositions(ApiJson.MAPPER.readTree(body), lines);
-                log.debug("ZTM API: {} readings of lines {} ({} bytes, attempt {})", readings.size(), lines, body.length(), i + 1);
+                log.debug("ZTM API type {}: {} readings ({} bytes, attempt {})", type, readings.size(), body.length(), i + 1);
                 return readings;
             } catch (Exception e) {
                 last = e;
-                log.warn("ZTM API attempt {}/{} failed: {}", i + 1, attempts, e.toString());
+                log.warn("ZTM API type {} attempt {}/{} failed: {}", type, i + 1, attempts, e.toString());
                 if (i + 1 < attempts) {
                     try {
                         Thread.sleep(backoffMs * (i + 1));

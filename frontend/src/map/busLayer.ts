@@ -1,6 +1,7 @@
 import * as L from 'leaflet';
 import { cssVar, delayVar, delayVarName, textOnDelay } from '../shared/delay';
 import { esc } from '../shared/format';
+import { isTram } from '../shared/lines';
 
 /**
  * One bus on the map, whatever the source (live, a chosen moment, a playback frame).
@@ -33,10 +34,13 @@ const delayLabel = ({ lost, delay_min: d }: MapBus) => lost ? '?' : (d == null ?
 /** the line's badge is under the circle, or over it when the arrow points down */
 const badgeAbove = (b: MapBus) => b.bearing != null && Math.cos(b.bearing * Math.PI / 180) < -.4;
 
-/** the line number on a dark badge at the circle's edge */
+/** the badge behind a line number: red for a tram (ZTM's colour), dark for a bus */
+const badgeColor = (line: string) => isTram(line) ? '#b60000' : '#1a202c';
+
+/** the line number on a badge at the circle's edge */
 function badge(b: MapBus): string {
   const w = b.line.length * 7 + 9, y = badgeAbove(b) ? -4 : 30;
-  return `<rect x="${20 - w / 2}" y="${y}" width="${w}" height="14" rx="4" fill="#1a202c" stroke="#fff" stroke-width="1.5"/>
+  return `<rect x="${20 - w / 2}" y="${y}" width="${w}" height="14" rx="4" fill="${badgeColor(b.line)}" stroke="#fff" stroke-width="1.5"/>
     <text x="20" y="${y + 10.8}" text-anchor="middle" font-size="10.5" font-weight="700" font-family="system-ui, sans-serif" fill="#fff">${esc(b.line)}</text>`;
 }
 
@@ -130,7 +134,7 @@ class LabelledDot extends L.CircleMarker {
     if (!this.line) return;
     ctx.font = '700 9px system-ui, sans-serif';
     const w = Math.min(ctx.measureText(this.line).width + 6, 2 * BADGE_X - 2);
-    ctx.fillStyle = '#1a202c';
+    ctx.fillStyle = badgeColor(this.line);
     ctx.strokeStyle = '#fff';
     ctx.lineWidth = 1;
     ctx.setLineDash([]);

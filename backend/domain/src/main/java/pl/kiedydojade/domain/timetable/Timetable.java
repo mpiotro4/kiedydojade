@@ -23,7 +23,7 @@ public final class Timetable {
         List<Trip> sorted = new ArrayList<>(tripList);
         sorted.sort(Comparator.comparing(Trip::start));
         for (Trip t : sorted) {
-            byBrigade.computeIfAbsent(t.line() + "\0" + t.brigade(), k -> new ArrayList<>()).add(t);
+            byBrigade.computeIfAbsent(t.line() + "\0" + brigadeKey(t.brigade()), k -> new ArrayList<>()).add(t);
         }
     }
 
@@ -37,7 +37,12 @@ public final class Timetable {
 
     /** The brigade's trips ordered by start time. */
     public List<Trip> brigadeTrips(String line, String brigade) {
-        return byBrigade.getOrDefault(line + "\0" + brigade, List.of());
+        return byBrigade.getOrDefault(line + "\0" + brigadeKey(brigade), List.of());
+    }
+
+    /** A brigade without leading zeros: the timetable writes "09" and "012", a position feed may write "9" and "12". */
+    public static String brigadeKey(String brigade) {
+        return brigade.replaceFirst("^0+(?=.)", "");
     }
 
     public Timetable merge(Timetable other) {
