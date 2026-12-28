@@ -37,12 +37,20 @@ import pl.kiedydojade.core.bus.tracking.LiveTracking.TripProgress;
 final class Presenter {
     private Presenter() {}
 
+    /** After a failed poll, the positions count as gone once the last good one is older than this: one miss is not news. */
+    private static final double OFFLINE_AFTER_S = 60;
+
+    static boolean offline(LiveTracking.State state, Instant now) {
+        return state.lastError() != null
+                && (state.lastPoll() == null || Times.seconds(state.lastPoll(), now) > OFFLINE_AFTER_S);
+    }
+
     static WebJson.LiveSnapshot live(LiveTracking.State state, List<String> lines, Instant now, double maxAgeS,
                                      double lostShownS,
                                      java.time.Duration pollInterval, Language lang) {
         var snap = new WebJson.LiveSnapshot(Times.local(now).format(
                 TimeFormat.DATE_TIME.formatter()), lines, new ArrayList<>(),
-                new ArrayList<>(), state.lastPoll() != null ? Times.hms(state.lastPoll()) : null, state.lastError(),
+                new ArrayList<>(), state.lastPoll() != null ? Times.hms(state.lastPoll()) : null, offline(state, now),
                 state.lastPoll() == null ? null : Precision.TENTH.round(pollInterval.toMillis() / 1000.0 - Times.seconds(state.lastPoll(), now)));
         List<VehicleView> views = state.views().values().stream()
                 .sorted(Comparator.comparing((VehicleView v) -> v.reading().line())

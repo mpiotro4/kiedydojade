@@ -4,11 +4,20 @@ import type { Texts } from './pl';
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
+/** why a request failed, for a visitor (see pl.ts) */
+function reason(e: unknown) {
+  const s = String(e instanceof Error ? e.message : e);
+  if (s === 'HTTP 429' || s === 'HTTP 503') return 'the server is busy, try again in a moment';
+  if (s === 'HTTP 404') return 'there is no such data';
+  if (e instanceof TypeError) return 'no connection to the server';
+  return 'something went wrong, try again in a moment';
+}
+
 export const en: Texts = {
   locale: 'en-GB',
 
   common: {
-    loadError: (e: unknown) => `cannot load data: ${e}`,
+    loadError: (e: unknown) => `cannot load data: ${reason(e)}`,
     loading: 'loading…',
     none: 'none',
     line: 'Line',
@@ -113,8 +122,8 @@ export const en: Texts = {
     swap: 'swap the stops',
     swapTip: 'swap: from ↔ to',
     noWayBack: 'the line does not run the other way between these stops',
-    stopsError: (e: string) => `Cannot load the list of stops (${e}).`,
-    ridesError: (e: string) => `Cannot load the connections (${e}).`,
+    stopsError: (e: unknown) => `Cannot load the list of stops (${reason(e)}).`,
+    ridesError: (e: unknown) => `Cannot load the connections (${reason(e)}).`,
     nextBuses: 'Next buses',
     nextBusesFrom: (time: string, day: string) => `Next buses from ${time} (${day})`,
     chooseStops: 'Choose the stops',
@@ -180,7 +189,7 @@ export const en: Texts = {
     unmatched: 'unmatched',
     afterDeparture: (stop: string, scheduled: string | null) => `after leaving: ${stop} (scheduled ${scheduled})`,
     lastPoll: (at: string) => `last poll: ${at}`,
-    serverError: (e: string) => `error: ${e}`,
+    offline: 'No GPS positions from the city. Showing buses by the timetable.',
     modeSchedule: 'timetable · ',
     modeRecorded: 'recorded · ',
     schedNowMeta: (hm: string) => `timetable for now (${hm}): positions computed from the timetable, not from GPS`,
@@ -316,7 +325,7 @@ export const en: Texts = {
     totalFree: (n: number) => `${n} free spaces in total`,
     lastReading: (at: string) => `last reading ${at}`,
     staleCount: (n: number) => `${n} out of date`,
-    chartError: (e: string) => `chart: ${e}`,
+    chartError: (e: unknown) => `chart: ${reason(e)}`,
     sort: 'sort',
     byName: 'name',
     byFree: 'most free',
@@ -369,8 +378,8 @@ export const en: Texts = {
     none: 'No measured crossings in the chosen window.',
     withData: (n: number, all: number) => `${n} of ${all} segments crossed`,
     loading: 'computing…',
-    segmentsError: (e: string) => `segments: ${e}`,
-    heatError: (e: string) => `data: ${e}`,
+    segmentsError: (e: unknown) => `segments: ${reason(e)}`,
+    heatError: (e: unknown) => `data: ${reason(e)}`,
     noSegments: 'The timetable is still loading…',
     crossings: (n: number) => `${n} ${plural(n, 'crossing', 'crossings')}`,
     median: 'median',

@@ -11,8 +11,8 @@ import { BusLayer, type MapBus } from '../../map/busLayer';
 import { createMap } from '../../map/map';
 import * as playback from './playback';
 import {
-  allLines, atTime, detail, error, hovered, lineOn, MAX_ROUTE_LINES, meta, modeLabel, nextPollAt, note, panelTab, playing, routes,
-  schedNow, selection, sheet, shownLines, source, tables, type BusRow, type Selection, type UnmatchedRow,
+  allLines, atTime, detail, error, hovered, lineOn, MAX_ROUTE_LINES, meta, modeLabel, nextPollAt, note, offline, panelTab, playing,
+  routes, schedNow, selection, sheet, shownLines, source, tables, type BusRow, type Selection, type UnmatchedRow,
 } from './state';
 
 // The live page's behaviour: what to fetch for the chosen view, and drawing it on the map. Components call the
@@ -241,9 +241,15 @@ export async function refresh() {
     const s = await getJson<LiveSnapshot>('/api/live');
     if (atTime.value || schedNow.value) return;          // the view was switched meanwhile
     setLines(s.lines);
-    meta.value = t.live.lastPoll(s.last_poll ? clock(s.last_poll) : '–');
-    error.value = s.last_error ? t.live.serverError(s.last_error) : '';
     nextPollAt.value = s.next_poll_in_s == null ? null : Date.now() + s.next_poll_in_s * 1000;
+    if (s.offline !== offline.value) {
+      offline.value = s.offline;
+      if (selection.value) clearSelection();             // a vehicle (real) and a trip (timetable) are chosen differently
+      note.value = '';
+    }
+    if (offline.value) { await loadAt(true); return; }
+    meta.value = t.live.lastPoll(s.last_poll ? clock(s.last_poll) : '–');
+    error.value = '';
     picture = { kind: 'live', snap: s };
     render();
     const sel = selection.value;
@@ -260,13 +266,13 @@ export async function refresh() {
 export async function loadAt(now = false) {
   const seq = ++loadSeq, when = now ? new Date().toISOString() : atTime.value;
   if (!when) return;
-  const stale = () => seq !== loadSeq || playing.value || (now ? !!atTime.value || !schedNow.value : when !== atTime.value);
+  const stale = () => seq !== loadSeq || playing.value || (now ? !!atTime.value || !(schedNow.value || offline.value) : when !== atTime.value);
   try {
     const s = await getJson<AtSnapshot>('/api/at?' + query({ time: when, source: now ? 'schedule' : source.value }));
     if (stale()) return;                                  // a newer request, or the view was switched meanwhile
     modeLabel.value = (s.mode === 'schedule' ? t.live.modeSchedule : t.live.modeRecorded) + s.at;
-    if (now) meta.value = t.live.schedNowMeta(s.at.slice(11, 16));
-    note.value = s.note;
+    if (now) meta.value = offline.value ? '' : t.live.schedNowMeta(s.at.slice(11, 16));   // offline: the note says it
+    note.value = now && offline.value ? t.live.offline : s.note;
     error.value = '';
     picture = { kind: 'at', buses: s.buses };
     render();
@@ -406,6 +412,7 @@ export const toggleLive = () => setTime(atTime.value ? null : warsaw(new Date())
 /** live view: real positions, or where the timetable says the buses are now */
 export function setSchedNow(on: boolean) {
   if (schedNow.value === on) return;
+  offline.value = false;                   // the next live answer says again
   schedNow.value = on;
   if (selection.value) clearSelection();   // a vehicle (real) and a trip (timetable) are chosen differently
   note.value = ''; meta.value = '';

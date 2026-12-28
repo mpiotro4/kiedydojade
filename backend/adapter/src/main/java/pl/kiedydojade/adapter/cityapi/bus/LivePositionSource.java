@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 import pl.kiedydojade.adapter.cityapi.ApiError;
 import pl.kiedydojade.adapter.cityapi.ApiJson;
 import pl.kiedydojade.domain.bus.Lines;
@@ -86,7 +87,7 @@ public final class LivePositionSource implements PositionSource {
                 return readings;
             } catch (Exception e) {
                 last = e;
-                log.warn("ZTM API type {} attempt {}/{} failed: {}", type, i + 1, attempts, e.toString());
+                log.warn("ZTM API type {} attempt {}/{} failed: {}", type, i + 1, attempts, describe(e));
                 if (i + 1 < attempts) {
                     try {
                         Thread.sleep(backoffMs * (i + 1));
@@ -97,7 +98,16 @@ public final class LivePositionSource implements PositionSource {
                 }
             }
         }
-        throw new ApiError("ZTM API failed after " + attempts + " attempts: " + last, last);
+        throw new ApiError("ZTM API failed after " + attempts + " attempts: " + describe(last), last);
+    }
+
+    /** An error in one short line: an HTTP error's own message carries the whole body, which here is a page of HTML. */
+    static String describe(Exception e) {
+        if (e instanceof RestClientResponseException http) {
+            return "HTTP " + http.getStatusCode().value();
+        }
+        String text = String.valueOf(e).replaceAll("\\s+", " ");
+        return text.length() <= 200 ? text : text.substring(0, 200) + "…";
     }
 
     private Map<String, RtVehicle> fetchRt() {

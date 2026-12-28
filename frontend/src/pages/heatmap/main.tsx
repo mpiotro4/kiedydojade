@@ -88,7 +88,7 @@ function App() {
     const load = () => getJson<HeatSegments>('/api/segments').then(s => {
       setShapes(s);
       if (!s.segments.length) timer = window.setTimeout(load, 3000);
-    }).catch(e => setErr(t.heatmap.segmentsError(e.message)));
+    }).catch(e => setErr(t.heatmap.segmentsError(e)));
     load();
     return () => clearTimeout(timer);
   }, []);
@@ -105,7 +105,7 @@ function App() {
       setLoading(true);
       getJson<Heat>('/api/segments/heat?' + query(params))
         .then(h => { if (current) { setErr(''); setHeat(h); } })
-        .catch(e => { if (current) setErr(t.heatmap.heatError(e.message)); })
+        .catch(e => { if (current) setErr(t.heatmap.heatError(e)); })
         .finally(() => { if (current) setLoading(false); });
     }, heat ? SETTLE_MS : 0);
     return () => { current = false; clearTimeout(timer); };
