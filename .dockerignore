@@ -5,6 +5,7 @@
 data
 reference
 analysis
+android
 testdata
 backend/*/target
 *.png

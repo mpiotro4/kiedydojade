@@ -200,6 +200,7 @@ Backend: Java 25, Spring Boot 4, Flyway, JDBC. Frontend: TypeScript, Preact, Vit
 |---|---|
 | `backend/` | aplikacja (Maven), moduły `domain`, `core`, `adapter`, `app` |
 | `frontend/` | strony |
+| `android/` | aplikacja dla kierowców, opis w [android/README.md](android/README.md) |
 | `db/migration/` | migracje Flyway |
 | `deploy/` | Caddyfile, skrypt wdrożenia, test dostępu |
 | `testdata/` | nagrane odpowiedzi API, wycinek GTFS linii 134, wyniki wzorcowe (`expected/`) |
@@ -339,7 +340,7 @@ Testy działają na nagraniach z `testdata/` i nie łączą się z API. Testy ba
 
 | Workflow | Kiedy | Co |
 |---|---|---|
-| `ci.yml` | PR i push na `main` | `mvn verify`, budowa obrazu, start aplikacji, `deploy/check-access.sh`; job `archive` uruchamia `deploy/test-archive.sh` na prawdziwej bazie |
+| `ci.yml` | PR i push na `main` | `mvn verify`, budowa obrazu, start aplikacji, `deploy/check-access.sh`; job `archive` uruchamia `deploy/test-archive.sh` na prawdziwej bazie; job `android` testuje i buduje aplikację dla kierowców |
 | `security.yml` | PR, push na `main`, co poniedziałek | CodeQL i Trivy (obraz, sekrety, konfiguracja); wyniki w zakładce Security |
 | `promote.yml` | ręcznie | merge `main` → `prod` i wdrożenie |
 | `deploy.yml` | push na `prod` | obraz do GHCR i restart na serwerze |
