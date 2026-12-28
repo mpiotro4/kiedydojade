@@ -6,7 +6,7 @@
 # The backend reads KIEDY_DB_URL / KIEDY_DB_USER / KIEDY_DB_PASSWORD (defaults match this file).
 services:
   db:
-    image: postgis/postgis:17-3.6
+    image: postgis/postgis:17-3.7
     restart: unless-stopped
     # sized for the 8 GB, 4 CPU server: together with the app about 5.5 GB, the rest for the system and its file cache
     mem_limit: 3g
