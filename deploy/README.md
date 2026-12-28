@@ -42,12 +42,12 @@ One-time setup of the production server:
 The older, smaller VPS (1.7 GB RAM), with its own database, domain and deploy key. `deploy/compose.dev.yml` lowers
 the memory limits and runs the `:dev` image. It needs the repository already containing that file on `develop`.
 
+The whole dev site asks for a password (`AUTH_USER` / `AUTH_HASH` in its `.env`, see "Password" below).
+
 1. DNS: `A` records for e.g. `dev.kiedydojedzie.pl` and `www.dev.kiedydojedzie.pl` pointing at this server.
 2. If it was production before: `rm -f /etc/cron.d/kiedy-archive` and `cd ~/kiedydojade && docker compose down`.
    The old database stays in its volume and becomes the dev data (`docker compose down -v` deletes it instead).
 3. `cd ~/kiedydojade && git fetch origin && git checkout -f develop && git reset --hard origin/develop`
-The whole dev site asks for a password (`AUTH_USER` / `AUTH_HASH` in its `.env`, see "Password" below).
-
 4. In `.env`: `AUTH_USER` and `AUTH_HASH` of its own, `DOMAIN=dev.kiedydojedzie.pl`, `COMPOSE_FILE=docker-compose.yml:deploy/compose.dev.yml`, remove
    `ARCHIVE_PING_URL`, preferably a `ZTM_API_KEY` of its own.
 5. `install -m 755 deploy/deploy.sh /usr/local/bin/kiedy-deploy`
