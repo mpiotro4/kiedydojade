@@ -44,7 +44,14 @@ export const pl = <>
 
   <h2>Dane w Twojej przeglądarce</h2>
   <p>Strona zapisuje w przeglądarce (localStorage) tylko ustawienia: wybrany język, to czy legenda jest rozwinięta,
-    i szerokość panelu bocznego. Nie służą do śledzenia i możesz je usunąć, czyszcząc dane strony w przeglądarce.</p>
+    szerokość panelu bocznego oraz, jeśli używasz planera podróży, ostatnio wybrane przystanki. Nie służą do śledzenia
+    i możesz je usunąć, czyszcząc dane strony w przeglądarce.</p>
+
+  <h2>Planer podróży i Twoja lokalizacja</h2>
+  <p>Aby znaleźć połączenie, przeglądarka wysyła do serwera wybrane przystanki i godzinę. Nie są zapisywane ani łączone
+    z Twoją osobą (poza logiem błędu, opisanym wyżej). O lokalizację przeglądarka zapyta tylko wtedy, gdy klikniesz szukanie
+    najbliższych przystanków. Pozycja zostaje w przeglądarce: najbliższe przystanki są wyszukiwane na Twoim urządzeniu,
+    a do serwera nie jest wysyłana.</p>
 
   <h2>Kontakt</h2>
   <p>Jeśli do mnie napiszesz, użyję Twojego adresu i treści wiadomości tylko po to, by odpowiedzieć, i usunę je, gdy
@@ -61,7 +68,7 @@ export const pl = <>
     sprzeciw: napisz na adres podany wyżej. Masz też prawo złożyć skargę do Prezesa Urzędu Ochrony Danych Osobowych
     (ul. Stanisława Moniuszki 1A, 00-014 Warszawa, <Ext href="https://uodo.gov.pl">uodo.gov.pl</Ext>).</p>
 
-  <p>Ostatnia zmiana: 25 grudnia 2026 r.</p>
+  <p>Ostatnia zmiana: 28 grudnia 2026 r.</p>
 </>;
 
 export const en = <>
@@ -94,8 +101,15 @@ export const en = <>
     Privacy Framework. The OpenStreetMap Foundation (United Kingdom) processes data under its own privacy policy.</p>
 
   <h2>Data in your browser</h2>
-  <p>The page saves only settings in your browser (localStorage): the chosen language, whether the legend is open, and
-    the width of the side panel. They are not used to track you, and clearing the site’s data removes them.</p>
+  <p>The page saves only settings in your browser (localStorage): the chosen language, whether the legend is open, the
+    width of the side panel and, if you use the trip planner, the stops you chose last. They are not used to track you,
+    and clearing the site’s data removes them.</p>
+
+  <h2>The trip planner and your location</h2>
+  <p>To find a connection, your browser sends the chosen stops and time to the server. They are not stored or linked to you
+    (except for the error log described above). Your browser asks for your location only when you click to look for the
+    nearest stops. Your position stays in the browser: the nearest stops are found on your device, and it is not sent to
+    the server.</p>
 
   <h2>Getting in touch</h2>
   <p>If you write to me, I use your address and your message only to answer you, and delete them once the matter is
@@ -112,5 +126,5 @@ export const en = <>
     write to the address above. You can also lodge a complaint with the President of the Personal Data Protection Office
     (ul. Stanisława Moniuszki 1A, 00-014 Warsaw, <Ext href="https://uodo.gov.pl">uodo.gov.pl</Ext>).</p>
 
-  <p>Last changed: 25 December 2026.</p>
+  <p>Last changed: 28 December 2026.</p>
 </>;

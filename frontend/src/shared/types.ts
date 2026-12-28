@@ -187,32 +187,49 @@ export interface Agreement {
 
 // ---- trip planner (PlanJson) ----
 
-export interface PlanStopName { name: string; reachable: string[] }
+export type PlanMode = 'metro' | 'tram' | 'bus';
 
-export interface PlanStops { line: string; date: string; stops: PlanStopName[] }
+/** a stop to choose: all its poles and the metro station there; town: null in Warsaw; aka: its other names */
+export interface PlanPlace { id: string; name: string; town: string | null; aka: string[]; lat: number; lon: number; modes: PlanMode[]; lines: string[] }
 
-export interface PlanPathStop { name: string; lat: number; lon: number; scheduled: string }
+export interface PlanPlaces { last_day: string; places: PlanPlace[] }
 
-/** source: 'live' when the expected times come from the bus's measured delay, 'schedule' otherwise */
-export interface PlanRide {
-  trip_id: string; line: string; brigade: string; headsign: string; from_stop: string; to_stop: string;
-  departure_scheduled: string; departure_expected: string; departure_at: number; departure_delay_min: number | null;
-  arrival_scheduled: string; arrival_expected: string; arrival_at: number; arrival_delay_min: number | null;
-  duration_min: number; stop_count: number; source: 'live' | 'forecast' | 'schedule'; model: string | null;
-  /** B by each model the page compares: the delay ± half its p10-p90 range, and the same as clock times */
-  estimates: { model: string; delay_min: number; plus_minus_min: number | null; at: string; p10: string | null; p90: string | null }[];
-  last_seen: { stop: string; delay_min: number | null; ago_s: number } | null;
-  bus: { lat: number; lon: number; age_s: number } | null;
-  stops: PlanPathStop[]; path: LatLon[];
+export interface PlanPoint { name: string; code: string | null; lat: number; lon: number }
+
+export interface PlanPathStop { name: string; lat: number; lon: number; scheduled: string; expected: string }
+
+export interface PlanVehicle { lat: number; lon: number; age_s: number; last_stop: string | null; delay_min: number | null }
+
+/** what a ride's times rest on: the vehicle's position, the model alone, the timetable, a missing vehicle, the metro's frequency */
+export type PlanSource = 'live' | 'forecast' | 'schedule' | 'unseen' | 'unmeasured' | 'frequency';
+
+interface PlanLegTimes {
+  from: PlanPoint; to: PlanPoint;
+  departure_at: number; departure_scheduled: string; departure_expected: string; departure_delay_min: number | null;
+  arrival_at: number; arrival_scheduled: string; arrival_expected: string; arrival_delay_min: number | null;
+  duration_min: number; stops: PlanPathStop[]; path: LatLon[];
+}
+export interface PlanWalk extends PlanLegTimes { type: 'walk' }
+export interface PlanRide extends PlanLegTimes {
+  type: 'ride'; mode: PlanMode; line: string; headsign: string; wait_min: number | null; tight: boolean; source: PlanSource;
+  headway_s: number | null; vehicle: PlanVehicle | null; direction_id: string; stop_id: string; arrival_scheduled_at: number;
+}
+export type PlanLeg = PlanWalk | PlanRide;
+
+/** the times are the expected ones; scheduled: the same way by the timetable alone */
+export interface PlanJourney {
+  id: string; departure_at: number; departure: string; arrival_at: number; arrival: string; duration_min: number;
+  scheduled: { departure: string; arrival: string; duration_min: number }; later_min: number;
+  arrival_p10: string | null; arrival_p90: string | null; forecast: boolean; changes: number; walk_min: number; tight: boolean;
+  legs: PlanLeg[];
 }
 
-export interface Plan { at: string; at_epoch: number; live: boolean; line: string; from: string; to: string; rides: PlanRide[] }
+export interface Plan {
+  at: string; at_epoch: number; live: boolean; forecast: boolean; positions: boolean; from: PlanPoint; to: PlanPoint; journeys: PlanJourney[];
+}
 
-/** what the same run did at B on earlier days (median and extremes of the delay) */
-export interface PlanTypical { n: number; median: number; min: number; max: number }
-
-/** the typical delay at B of each listed bus, where earlier days have data */
-export interface PlanTypicals { from: string; to: string; runs: { trip_id: string; typical: PlanTypical }[] }
+/** the delay of the same run at the stop on earlier days */
+export interface PlanUsual { n: number; median: number | null; min: number | null; max: number | null }
 
 // ---- heatmap (HeatmapJson) ----
 

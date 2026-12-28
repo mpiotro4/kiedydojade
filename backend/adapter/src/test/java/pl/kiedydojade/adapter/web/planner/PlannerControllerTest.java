@@ -1,7 +1,9 @@
 package pl.kiedydojade.adapter.web.planner;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -10,7 +12,10 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.IntStream;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -19,35 +24,37 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
+import pl.kiedydojade.core.bus.port.ObservationStore;
+import pl.kiedydojade.core.bus.port.PositionSource;
+import pl.kiedydojade.core.bus.tracking.LiveTracking;
 import pl.kiedydojade.core.config.KiedyProperties;
-import pl.kiedydojade.core.forecast.forecaster.NaiveForecaster;
-import pl.kiedydojade.domain.bus.FleetBus;
-import pl.kiedydojade.domain.forecast.Forecast;
-import pl.kiedydojade.domain.timetable.Ride;
-import pl.kiedydojade.domain.timetable.ScheduleView;
-import pl.kiedydojade.domain.timetable.TripSchedule;
-import pl.kiedydojade.core.bus.port.FleetHistory;
 import pl.kiedydojade.core.forecast.port.Forecaster;
-import pl.kiedydojade.core.planner.port.RideSearch;
+import pl.kiedydojade.core.planner.network.NetworkBuilder;
+import pl.kiedydojade.core.planner.port.NetworkSource;
+import pl.kiedydojade.core.planner.port.RideHistory;
 import pl.kiedydojade.core.planner.service.PlannerService;
-import pl.kiedydojade.core.timetable.port.TimetableView;
+import pl.kiedydojade.domain.bus.AgreementStats;
+import pl.kiedydojade.domain.bus.FilterSettings;
+import pl.kiedydojade.domain.bus.Observation;
+import pl.kiedydojade.domain.bus.Poll;
+import pl.kiedydojade.domain.bus.TrackerSettings;
+import pl.kiedydojade.domain.enums.TransportMode;
+import pl.kiedydojade.domain.forecast.Forecast;
+import pl.kiedydojade.domain.time.Times;
+import pl.kiedydojade.domain.timetable.Timetable;
+import pl.kiedydojade.domain.timetable.TripSchedule;
 
 /**
- * The trip planner on a stubbed timetable, at 09:30 local: three buses from Żerań FSO to Metro Bródno. The 09:20 one
- * already left, the 09:28 one is 4 min late (measured at its first stop), the 09:45 one has not started. The app's
- * forecaster is a stub that, like the segment model, also forecasts trips that have not started.
+ * The trip planner at 09:00 on a made-up network: tram 9 from Annopol to Most at 09:05 and 09:25, 10 min on the way, then
+ * bus 134 from Most to Zoo at 09:18 and 09:38. The forecaster says every tram takes 5 min longer than the timetable, so
+ * the first change, which the timetable promises, does not work.
  */
 @WebMvcTest(PlannerController.class)
 @EnableConfigurationProperties(KiedyProperties.class)
 @Import({PlannerControllerTest.Beans.class, PlannerService.class})
 class PlannerControllerTest {
-    /** 09:00 local on a Sunday (Warsaw is UTC+1 in December). */
-    static final Instant T0900 = Instant.parse("2026-12-06T08:00:00Z");
-    static final Instant NOW = T0900.plusSeconds(30 * 60);
-
-    static Instant at(int min) {
-        return T0900.plusSeconds(min * 60L);
-    }
+    private static final Instant NOW = Instant.parse("2026-12-07T08:00:00Z");
+    private static final LocalDate DAY = LocalDate.of(2026, 12, 7);
 
     @TestConfiguration
     static class Beans {
@@ -57,176 +64,135 @@ class PlannerControllerTest {
         }
 
         @Bean
-        TimetableView view() {
-            return new TimetableView() {
-                @Override
-                public List<ScheduleView.Direction> directions(String line, LocalDate day) {
-                    return List.of(
-                            new ScheduleView.Direction("0", "Olesin", List.of(new ScheduleView.Stop("a1", "Annopol 01"),
-                                    new ScheduleView.Stop("z1", "Żerań FSO 03"), new ScheduleView.Stop("m1", "Metro Bródno 03"))),
-                            new ScheduleView.Direction("1", "Annopol", List.of(new ScheduleView.Stop("m2", "Metro Bródno 04"),
-                                    new ScheduleView.Stop("z2", "Żerań FSO 04"), new ScheduleView.Stop("a2", "Annopol 02"))));
+        NetworkSource network() {
+            return (first, days) -> {
+                var b = new NetworkBuilder(NOW, first, first.plusDays(days - 1L));
+                b.addStop("100101", "Annopol", "01", "Warszawa", 52.30, 21.00);
+                b.addStop("200101", "Most", "01", "Warszawa", 52.25, 21.00);
+                b.addStop("300101", "Zoo", "01", "Marki", 52.20, 21.00);
+                for (int m : new int[] {0, 20}) {
+                    b.addTrip("tram" + m, DAY, "9", TransportMode.TRAM, "0", "Most", "", 0, calls("100101", "200101", 10), at(5 + m));
+                    b.addTrip("bus" + m, DAY, "134", TransportMode.BUS, "0", "Zoo", "", 0, calls("200101", "300101", 12), at(18 + m));
                 }
-
-                @Override
-                public List<ScheduleView.Arrival> arrivals(String line, String dir, String stop, LocalDate day) {
-                    return List.of();
-                }
+                return b.build();
             };
         }
 
-        @Bean
-        RideSearch search() {
-            return (line, from, to, day, after, limit) -> List.of(
-                    new Ride("t20", line, "001", "Olesin", "0", 2, "Żerań FSO 03", at(20), 3, "Metro Bródno 03", at(30)),
-                    new Ride("t28", line, "002", "Olesin", "0", 2, "Żerań FSO 03", at(28), 3, "Metro Bródno 03", at(38)),
-                    new Ride("t45", line, "003", "Olesin", "0", 2, "Żerań FSO 03", at(45), 3, "Metro Bródno 03", at(55)));
+        private static Instant at(int minutes) {
+            return NOW.plusSeconds(minutes * 60L);
+        }
+
+        private static NetworkBuilder.Calls calls(String from, String to, int minutes) {
+            int[] times = {0, minutes * 60};
+            return new NetworkBuilder.Calls(new String[] {from, to}, IntStream.range(0, 2).toArray(), times, times,
+                    new boolean[] {true, true}, new boolean[2]);
         }
 
         @Bean
-        FleetHistory history() {
-            return new FleetHistory() {
+        LiveTracking tracking(Clock clock) {
+            PositionSource none = () -> new Poll(List.of(), Map.of(), NOW);
+            return new LiveTracking(day -> new Timetable(List.of(), Map.of()), none, new ObservationStore() {
                 @Override
-                public List<pl.kiedydojade.domain.bus.VehiclePassage> vehicleDay(String vehicle, java.time.LocalDate day) {
-                    return List.of();
-                }
+                public void save(List<Observation> observations) {}
 
                 @Override
-                public List<DayRun> vehiclesOn(java.time.LocalDate day) {
-                    return List.of();
+                public AgreementStats agreement(Instant since) {
+                    throw new UnsupportedOperationException();
                 }
-
-                @Override
-                public List<FleetBus> recordedAt(Instant at) {
-                    return List.of(new FleetBus("134", "002", "1710", 52.29, 21.0, at.minusSeconds(20), "t28", "Olesin",
-                            "0", "confirmed", 4.0, "Annopol 01", at(23), at(27)));
-                }
-
-                @Override
-                public List<FleetBus> scheduledAt(Instant at) {
-                    return List.of();
-                }
-
-                @Override
-                public Optional<TripSchedule> tripAt(String tripId, Instant at) {
-                    int start = switch (tripId) {
-                        case "t20" -> 15;
-                        case "t28" -> 23;
-                        default -> 40;
-                    };
-                    Instant s1 = at(start), s2 = at(start + 5), s3 = at(start + 15);
-                    var stops = switch (tripId) {
-                        case "t20" -> List.of(stop(1, "Annopol 01", s1, s1), stop(2, "Żerań FSO 03", s2, s2),
-                                stop(3, "Metro Bródno 03", s3, null));
-                        case "t28" -> List.of(stop(1, "Annopol 01", s1, s1.plusSeconds(240)),
-                                stop(2, "Żerań FSO 03", s2, null), stop(3, "Metro Bródno 03", s3, null));
-                        default -> List.of(stop(1, "Annopol 01", s1, null), stop(2, "Żerań FSO 03", s2, null),
-                                stop(3, "Metro Bródno 03", s3, null));
-                    };
-                    return Optional.of(new TripSchedule(tripId, "134", "Olesin", "0", "00x", stops,
-                            List.of(new double[] {52.28, 21.0}, new double[] {52.29, 21.0}, new double[] {52.295, 21.01},
-                                    new double[] {52.30, 21.03})));
-                }
-            };
+            }, clock, List.of(), FilterSettings.defaults(), TrackerSettings.defaults());
         }
 
-        static TripSchedule.Stop stop(int seq, String name, Instant scheduled, Instant actual) {
-            return new TripSchedule.Stop(seq, "s" + seq, name, false, 52.28 + seq * 0.01, 21.0 + seq * 0.01, scheduled, actual,
-                    actual == null ? null : "dwell",
-                    actual == null ? null : java.time.Duration.between(scheduled, actual).getSeconds() / 60.0);
-        }
-
-        /** Keep-delay where it has a forecast, otherwise the timetable + 1 min, ±0.5 min; always has an answer. */
         @Bean
         Forecaster forecaster() {
-            var naive = new NaiveForecaster();
             return new Forecaster() {
                 @Override
                 public String version() {
-                    return "stub-v1";
+                    return "stub";
                 }
 
                 @Override
                 public Optional<Forecast> forecast(TripSchedule trip, int stopSeq, Instant asOf) {
-                    return naive.forecast(trip, stopSeq, asOf).map(f -> new Forecast(f.at(), f.p10(), f.p90(), version()))
-                            .or(() -> trip.stops().stream().filter(s -> s.seq() == stopSeq).findFirst().map(s -> {
-                                Instant at = s.scheduled().plusSeconds(60);
-                                return new Forecast(at, at.minusSeconds(30), at.plusSeconds(30), version());
-                            }));
+                    Instant at = trip.stops().get(stopSeq).scheduled().plusSeconds(trip.line().equals("9") && stopSeq == 1 ? 300 : 0);
+                    return Optional.of(new Forecast(at, at.minusSeconds(60), at.plusSeconds(120), version()));
                 }
             };
+        }
+
+        @Bean
+        RideHistory history() {
+            return (line, direction, stop, scheduled) -> scheduled.stream().filter(t -> Times.hm(t).equals("09:30"))
+                    .limit(3).map(t -> 2.0).toList();
         }
     }
 
     @Autowired
     MockMvc mvc;
+    @Autowired
+    PlannerService planner;
+    @Autowired
+    LiveTracking tracking;
 
-    @Test
-    void stopsListWhereEachStopLeadsWithoutPoleCodes() throws Exception {
-        mvc.perform(get("/api/plan/stops?date=2026-12-06")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.line").value("134"))
-                .andExpect(jsonPath("$.stops.length()").value(3))
-                .andExpect(jsonPath("$.stops[0].name").value("Annopol"))
-                .andExpect(jsonPath("$.stops[0].reachable[0]").value("Metro Bródno"))
-                .andExpect(jsonPath("$.stops[0].reachable[1]").value("Żerań FSO"))
-                .andExpect(jsonPath("$.stops[2].name").value("Żerań FSO"))          // Polish order: Ż after M
-                .andExpect(jsonPath("$.stops[2].reachable.length()").value(2));
+    @BeforeEach
+    void load() {
+        tracking.pollOnce();
+        planner.refreshTimetable();
     }
 
     @Test
-    void planSkipsTheBusThatLeftAndCarriesTheLiveDelay() throws Exception {
-        mvc.perform(get("/api/plan").param("from", "Żerań FSO").param("to", "Metro Bródno")).andExpect(status().isOk())
+    void stopsListThePlacesWithTheirLines() throws Exception {
+        mvc.perform(get("/api/plan/stops")).andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "max-age=3600"))
+                .andExpect(jsonPath("$.places.length()").value(3))
+                .andExpect(jsonPath("$.places[1].id").value("2001"))
+                .andExpect(jsonPath("$.places[1].name").value("Most"))
+                .andExpect(jsonPath("$.places[1].town").doesNotExist())
+                .andExpect(jsonPath("$.places[1].modes[0]").value("tram"))
+                .andExpect(jsonPath("$.places[1].lines[1]").value("134"))
+                .andExpect(jsonPath("$.places[2].town").value("Marki"));
+    }
+
+    @Test
+    void theTimetableAndTheForecastAreSideBySide() throws Exception {
+        mvc.perform(get("/api/plan?from=1001&to=3001")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.live").value(true))
-                .andExpect(jsonPath("$.rides.length()").value(2))
-                .andExpect(jsonPath("$.rides[0].trip_id").value("t28"))
-                .andExpect(jsonPath("$.rides[0].from_stop").value("Żerań FSO"))
-                .andExpect(jsonPath("$.rides[0].departure_scheduled").value("09:28"))
-                .andExpect(jsonPath("$.rides[0].departure_expected").value("09:32"))
-                .andExpect(jsonPath("$.rides[0].arrival_expected").value("09:42"))
-                .andExpect(jsonPath("$.rides[0].arrival_delay_min").value(4.0))
-                .andExpect(jsonPath("$.rides[0].source").value("live"))
-                .andExpect(jsonPath("$.rides[0].estimates.length()").value(2))
-                .andExpect(jsonPath("$.rides[0].estimates[0].model").value("naive-keep-delay-v1"))
-                .andExpect(jsonPath("$.rides[0].estimates[0].delay_min").value(4.0))
-                // 12 min ahead: keep-delay's backtest MAE 1.97 min, times 1.6
-                .andExpect(jsonPath("$.rides[0].estimates[0].plus_minus_min").value(3.2))
-                .andExpect(jsonPath("$.rides[0].estimates[0].at").value("09:42"))
-                .andExpect(jsonPath("$.rides[0].estimates[1].model").value("stub-v1"))
-                .andExpect(jsonPath("$.rides[0].last_seen.stop").value("Annopol"))
-                .andExpect(jsonPath("$.rides[0].bus.age_s").value(20))
-                .andExpect(jsonPath("$.rides[0].stops.length()").value(2))
-                .andExpect(jsonPath("$.rides[0].path[0].length()").value(2))
-                .andExpect(jsonPath("$.rides[1].trip_id").value("t45"))
-                // a forecast, but no tracker data: not live
-                .andExpect(jsonPath("$.rides[1].source").value("forecast"))
-                .andExpect(jsonPath("$.rides[1].arrival_delay_min").value(1.0))
-                .andExpect(jsonPath("$.rides[1].estimates.length()").value(1))
-                .andExpect(jsonPath("$.rides[1].estimates[0].model").value("stub-v1"))
-                .andExpect(jsonPath("$.rides[1].estimates[0].delay_min").value(1.0))
-                .andExpect(jsonPath("$.rides[1].estimates[0].plus_minus_min").value(0.5))
-                .andExpect(jsonPath("$.rides[1].last_seen").doesNotExist())
-                .andExpect(jsonPath("$.rides[1].bus").doesNotExist());
+                .andExpect(jsonPath("$.forecast").value(true))
+                .andExpect(jsonPath("$.journeys.length()").value(1))
+                // the tram is at Most at 09:20 instead of 09:15, so it misses the 09:18 bus and the next one is at 09:38
+                .andExpect(jsonPath("$.journeys[0].departure").value("09:05"))
+                .andExpect(jsonPath("$.journeys[0].arrival").value("09:50"))
+                .andExpect(jsonPath("$.journeys[0].scheduled.departure").value("09:05"))
+                .andExpect(jsonPath("$.journeys[0].scheduled.arrival").value("09:30"))
+                .andExpect(jsonPath("$.journeys[0].scheduled.duration_min").value(25))
+                .andExpect(jsonPath("$.journeys[0].later_min").value(20))
+                .andExpect(jsonPath("$.journeys[0].arrival_p90").value("09:52"))
+                .andExpect(jsonPath("$.journeys[0].changes").value(1))
+                .andExpect(jsonPath("$.journeys[0].legs[0].mode").value("tram"))
+                .andExpect(jsonPath("$.journeys[0].legs[0].source").value("forecast"))
+                .andExpect(jsonPath("$.journeys[0].legs[0].arrival_scheduled").value("09:15"))
+                .andExpect(jsonPath("$.journeys[0].legs[0].arrival_expected").value("09:20"))
+                .andExpect(jsonPath("$.journeys[0].legs[0].arrival_delay_min").value(5.0));
     }
 
     @Test
-    void theSameStopTwiceIsRejected() throws Exception {
-        mvc.perform(get("/api/plan").param("from", "Annopol").param("to", "Annopol"))
-                .andExpect(status().isBadRequest());
+    void badQuestionsAreRefused() throws Exception {
+        mvc.perform(get("/api/plan?from=1001&to=1001")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/plan?from=1001&to=9999")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/plan?from=1001&to=3001&at=2026-12-06T10:00")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/plan?from=1001&to=3001&at=2027-02-06T10:00")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/plan/usual?line=134&direction=0&stop=300101&scheduled=-1")).andExpect(status().isBadRequest());
     }
 
     @Test
-    void thePageIsServedAsTheMainPage() throws Exception {
-        mvc.perform(get("/app")).andExpect(status().isOk())
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("planer podróży</title>")));
+    void usualLooksAtTheSameTimeOnTheDaysBefore() throws Exception {
+        long due = NOW.plusSeconds(30 * 60).getEpochSecond();
+        mvc.perform(get("/api/plan/usual?line=134&direction=0&stop=300101&scheduled=" + due)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.n").value(3)).andExpect(jsonPath("$.median").value(2.0));
     }
 
     @Test
-    void typicalIsEmptyWithoutHistoryAndNeedsTwoStops() throws Exception {
-        mvc.perform(get("/api/plan/typical").param("from", "Żerań FSO").param("to", "Metro Bródno")
-                        .param("trip_id", "t28").param("trip_id", "t45")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.to").value("Metro Bródno"))
-                .andExpect(jsonPath("$.runs.length()").value(0));
-        mvc.perform(get("/api/plan/typical").param("from", "A").param("to", "A").param("trip_id", "x"))
-                .andExpect(status().isBadRequest());
+    void thePageIsPublicAndInTheDevelopersView() throws Exception {
+        for (String path : List.of("/planer", "/app")) {
+            mvc.perform(get(path)).andExpect(status().isOk()).andExpect(content().string(containsString("<title>Kiedy dojedzie")));
+        }
     }
 }
