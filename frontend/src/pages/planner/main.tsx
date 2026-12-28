@@ -45,7 +45,7 @@ function App() {
       setFrom(find(saved('from')));
       setTo(find(saved('to')));
     }).catch(e => {
-      setProblem(isBusy(e) ? t.planner.starting : t.planner.stopsError(e.message));
+      setProblem(isBusy(e) ? t.planner.starting : t.planner.stopsError(e));
       if (isBusy(e)) setTimeout(loadStops, RETRY_MS);
     });
   };
@@ -65,7 +65,7 @@ function App() {
       setChosen(c => (data.journeys.some(j => j.id === c) ? c : data.journeys[0]?.id ?? null));
     }).catch(e => {
       if (n !== seq.current) return;
-      setProblem(isBusy(e) ? t.planner.busy : t.planner.journeysError(e.message));
+      setProblem(isBusy(e) ? t.planner.busy : t.planner.journeysError(e));
       if (isBusy(e)) retry.current = window.setTimeout(load, RETRY_MS);
     }).finally(() => { if (n === seq.current) setLoading(false); });
   };

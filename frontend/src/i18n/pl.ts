@@ -8,12 +8,21 @@ function plural(n: number, one: string, few: string, many: string) {
   return t >= 2 && t <= 4 && (h < 12 || h > 14) ? few : many;
 }
 
+/** why a request failed, for a visitor: getJson throws "HTTP <status>", fetch a TypeError when nothing answered */
+function reason(e: unknown) {
+  const s = String(e instanceof Error ? e.message : e);
+  if (s === 'HTTP 429' || s === 'HTTP 503') return 'serwer jest teraz zajęty, spróbuj za chwilę';
+  if (s === 'HTTP 404') return 'nie ma takich danych';
+  if (e instanceof TypeError) return 'brak połączenia z serwerem';
+  return 'coś poszło nie tak, spróbuj za chwilę';
+}
+
 export const pl = {
   /** for numbers and dates (Intl) */
   locale: 'pl-PL',
 
   common: {
-    loadError: (e: unknown) => `nie można pobrać danych: ${e}`,
+    loadError: (e: unknown) => `nie można pobrać danych: ${reason(e)}`,
     loading: 'ładowanie…',
     none: 'brak',
     line: 'Linia',
@@ -138,8 +147,8 @@ export const pl = {
     modes: { metro: 'metro', tram: 'tramwaj', bus: 'autobus' },
     modeLetters: { metro: 'M', tram: 'T', bus: 'A' },
     startHere: 'Stąd', goHere: 'Dokąd',
-    stopsError: (e: string) => `Nie można pobrać listy przystanków (${e}).`,
-    journeysError: (e: string) => `Nie można wyszukać połączeń (${e}).`,
+    stopsError: (e: unknown) => `Nie można pobrać listy przystanków (${reason(e)}).`,
+    journeysError: (e: unknown) => `Nie można wyszukać połączeń (${reason(e)}).`,
     starting: 'Rozkład dopiero się ładuje. Spróbuję ponownie za chwilę.',
     busy: 'Serwer jest zajęty. Spróbuję ponownie za chwilę.',
     chooseStops: 'Wpisz, skąd i dokąd jedziesz, albo wskaż przystanki na mapie.',
@@ -210,7 +219,8 @@ export const pl = {
     afterDeparture: (stop: string, scheduled: string | null) => `po odjeździe z: ${stop} (rozkład ${scheduled})`,
     // the status strip
     lastPoll: (at: string) => `ostatnie odpytanie: ${at}`,
-    serverError: (e: string) => `błąd: ${e}`,
+    offline: 'API ZTM jest offline.',
+    offlineShowing: 'Autobusy według rozkładu.',
     modeSchedule: 'rozkład · ',
     modeRecorded: 'nagrane · ',
     schedNowMeta: (hm: string) => `rozkład na teraz (${hm}): pozycje wyliczone z rozkładu, nie z GPS`,
@@ -350,7 +360,7 @@ export const pl = {
     totalFree: (n: number) => `razem ${n} wolnych miejsc`,
     lastReading: (at: string) => `ostatni odczyt ${at}`,
     staleCount: (n: number) => `${n} ${plural(n, 'nieaktualny', 'nieaktualne', 'nieaktualnych')}`,
-    chartError: (e: string) => `wykres: ${e}`,
+    chartError: (e: unknown) => `wykres: ${reason(e)}`,
     sort: 'sortuj',
     byName: 'nazwa',
     byFree: 'najwięcej wolnych',
@@ -403,8 +413,8 @@ export const pl = {
     none: 'Brak zmierzonych przejazdów w wybranym oknie.',
     withData: (n: number, all: number) => `${n} z ${all} odcinków z przejazdami`,
     loading: 'liczę…',
-    segmentsError: (e: string) => `odcinki: ${e}`,
-    heatError: (e: string) => `dane: ${e}`,
+    segmentsError: (e: unknown) => `odcinki: ${reason(e)}`,
+    heatError: (e: unknown) => `dane: ${reason(e)}`,
     noSegments: 'Rozkład jeszcze się wczytuje…',
     crossings: (n: number) => `${n} ${plural(n, 'przejazd', 'przejazdy', 'przejazdów')}`,
     median: 'mediana',

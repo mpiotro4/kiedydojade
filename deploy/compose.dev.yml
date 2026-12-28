@@ -1,0 +1,21 @@
+# Dev server only: its .env has COMPOSE_FILE=docker-compose.yml:deploy/compose.dev.yml (deploy/README.md, "Dev server").
+# Runs the image built from `develop`, with memory for a 1.7 GB machine.
+services:
+  db:
+    mem_limit: 400m
+    shm_size: 64m
+    command: ["postgres", "-c", "shared_buffers=96MB", "-c", "max_connections=30", "-c", "work_mem=4MB", "-c", "effective_cache_size=256MB"]
+
+  data-owner:
+    image: ghcr.io/mpiotro4/kiedydojade:dev
+
+  app:
+    image: ghcr.io/mpiotro4/kiedydojade:dev
+    mem_limit: 1000m
+    environment:
+      JAVA_TOOL_OPTIONS: -Xms256m -Xmx700m -XX:MaxMetaspaceSize=160m -XX:+ExitOnOutOfMemoryError
+
+  caddy:
+    environment:
+      ROBOTS_TAG: noindex
+      AUTH_SCOPE: "*"   # everything behind AUTH_USER / AUTH_HASH from .env, the public pages too

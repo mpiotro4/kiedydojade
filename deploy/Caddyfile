@@ -1,19 +1,48 @@
 # Reverse proxy with automatic HTTPS. Public: the live map ("/"), the trip planner, the timetable, the heatmap, a bus's day, the page
 # about the project, what they ask for, robots.txt with the sitemap, and /health (for monitoring). Everything else asks for
-# a password (basic auth), so a new page or endpoint is private until it is added here. DOMAIN, AUTH_USER and
+# a password (basic auth), so a new page or endpoint is private until it is added here.
+# A new first path segment also goes on the list under @unknown, or it answers "not found". DOMAIN, AUTH_USER and
 # AUTH_HASH come from .env; AUTH_HASH is the output of `caddy hash-password`.
 {$DOMAIN} {
 	encode zstd gzip
+	# "noindex" on the dev server (compose.dev.yml), so search engines skip it
+	header X-Robots-Tag {$ROBOTS_TAG:all}
+
+	# An address the app has no page for gets the "not found" page instead of a password prompt. The path is thrown
+	# away before the app sees it, so this opens nothing up.
+	@unknown {
+		not path_regexp ^/(app|dev|planer|parkingi|diagnostyka|agreement|api|static|rozklad|heatmapa|autobus|o-projekcie|polityka-prywatnosci|health|favicon\.ico|robots\.txt|sitemap\.xml)?([/;]|$)
+	}
+	rewrite @unknown /not-found
 
 	# no ";" anywhere in a public path: the app would drop it and might serve something else
-	@private not path_regexp ^/(api/live|api/map|api/sources|api/retention|api/routes|api/at|api/frames|api/trip|api/vehicle/[^/;]+|api/vehicle/[^/;]+/day|api/vehicles|planer|api/plan|api/plan/stops|api/plan/usual|rozklad|api/schedule|api/schedule/options|heatmapa|api/segments|api/segments/heat|autobus|o-projekcie|polityka-prywatnosci|static/[^;]*|favicon\.ico|robots\.txt|sitemap\.xml|health)?$
-	basic_auth @private {
+	@private not path_regexp ^/(api/live|api/map|api/sources|api/retention|api/routes|api/at|api/frames|api/trip|api/vehicle/[^/;]+|api/vehicle/[^/;]+/day|api/vehicles|planer|api/plan|api/plan/stops|api/plan/usual|rozklad|api/schedule|api/schedule/options|heatmapa|api/segments|api/segments/heat|autobus|o-projekcie|polityka-prywatnosci|static/[^;]*|favicon\.ico|robots\.txt|sitemap\.xml|health|not-found)?$
+	# the dev server sets "*" (compose.dev.yml): the password for everything
+	basic_auth {$AUTH_SCOPE:@private} {
 		{$AUTH_USER} {$AUTH_HASH}
 	}
 
 	# X-Forwarded-For is set by Caddy from the connection (it does not trust a client's own header), so the app's
 	# per-client limit sees the real address
 	reverse_proxy app:8134
+
+	# The app does not answer (restarting after a deploy, or down): a maintenance page instead of an empty 502.
+	# Only for errors Caddy makes itself; the app's own 503 on /health passes through as it is.
+	handle_errors 502 503 504 {
+		header Retry-After 15
+		header Cache-Control no-store
+		@data path /api/* /health
+		handle @data {
+			respond 503
+		}
+		handle {
+			root * /etc/caddy
+			rewrite * /maintenance.html
+			file_server {
+				status 503
+			}
+		}
+	}
 }
 
 # www. goes to the bare domain, so there is one address for each page. Its DNS record must point at this server too.

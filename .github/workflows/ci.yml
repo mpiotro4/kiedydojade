@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
 
 permissions:
@@ -75,3 +75,18 @@ jobs:
           docker compose -f docker-compose.yml -f .github/compose.ci.yml up -d --no-build caddy
           for i in $(seq 30); do curl -skf -o /dev/null https://localhost:18443/ && break; sleep 2; done
           deploy/check-access.sh https://localhost:18443 ci ci-password || { docker compose logs caddy | tail -30; exit 1; }
+      - name: Check the maintenance page while the app is down
+        run: |
+          docker compose stop app
+          page=$(curl -sk -w '\n%{http_code}' https://localhost:18443/)
+          grep -q 'Przerwa techniczna' <<<"$page" && [ "$(tail -1 <<<"$page")" = 503 ]
+          [ "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost:18443/api/live)" = 503 ]
+      - name: Check that the dev server asks for the password everywhere
+        run: |
+          docker compose -f docker-compose.yml -f deploy/compose.dev.yml -f .github/compose.ci.yml up -d --no-build --no-deps caddy
+          for i in $(seq 30); do curl -sk -o /dev/null https://localhost:18443/ && break; sleep 2; done
+          for p in / /api/live /health /static/favicon.png; do
+            [ "$(curl -sk -o /dev/null -w '%{http_code}' "https://localhost:18443$p")" = 401 ]
+          done
+          # past the password: the app is stopped, so the maintenance page
+          [ "$(curl -sk -o /dev/null -w '%{http_code}' -u ci:ci-password https://localhost:18443/)" = 503 ]

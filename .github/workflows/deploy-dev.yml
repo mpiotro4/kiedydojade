@@ -1,0 +1,88 @@
+name: Deploy dev
+
+# Every push to `develop` (also "Run workflow") builds the image, pushes it as ghcr.io/mpiotro4/kiedydojade:dev and
+# tells the dev server over SSH to pull it and restart (deploy/README.md, "Dev server").
+# A merged pull request with "Nie wdrażaj na dev" ticked is skipped; its changes go out with the next deploy.
+# Secrets: DEV_HOST, DEV_SSH_KEY, DEV_KNOWN_HOSTS. Without DEV_HOST only the image is built.
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-dev
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      skip: ${{ steps.pr.outputs.skip }}
+    steps:
+      - name: Is "Nie wdrażaj na dev" ticked in the merged pull request?
+        id: pr
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          skip=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" \
+            --jq '[.[] | select(.merge_commit_sha == env.GITHUB_SHA) | .body // "" | test("(^|\\n)\\s*[-*] \\[[xX]\\] Nie wdrażaj na dev")] | any')
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
+          if [ "$skip" = true ]; then echo "::notice::Deploy skipped: ticked in the pull request"; fi
+
+  image:
+    needs: check
+    if: needs.check.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: develop
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: sha
+        run: echo "short=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: backend/Dockerfile
+          # the final stage installs Ubuntu's security fixes: a cached layer would keep the old packages
+          no-cache-filters: run
+          push: true
+          tags: |
+            ghcr.io/mpiotro4/kiedydojade:dev
+            ghcr.io/mpiotro4/kiedydojade:${{ steps.sha.outputs.short }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    needs: image
+    runs-on: ubuntu-latest
+    env:
+      CONFIGURED: ${{ secrets.DEV_HOST != '' }}
+    steps:
+      - name: No dev server yet
+        if: env.CONFIGURED != 'true'
+        run: echo "::notice::DEV_HOST is not set, nothing was deployed (deploy/README.md, Dev server)"
+      - name: Prepare SSH
+        if: env.CONFIGURED == 'true'
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "${{ secrets.DEV_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "${{ secrets.DEV_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+      - name: Deploy
+        if: env.CONFIGURED == 'true'
+        # The key is restricted on the server to /usr/local/bin/kiedy-deploy, so no command is sent.
+        run: ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes root@${{ secrets.DEV_HOST }}

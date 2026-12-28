@@ -15,8 +15,8 @@ import * as ctl from './controller';
 import * as playback from './playback';
 import { DateTimeInput24 } from '../../shared/timeinput';
 import {
-  allLines, atTime, detail, error, hovered, lineOn, MAX_ROUTE_LINES, meta, modeLabel, nextPollAt, note, panelTab, playing, routes, schedNow,
-  selection, sheet, shownLines, source, speed, speedIndex, SPEEDS, tables, type BusRow, type PanelTab, type Sheet, type UnmatchedRow,
+  allLines, atTime, detail, error, hovered, lineOn, MAX_ROUTE_LINES, meta, modeLabel, nextPollAt, note, offline, panelTab, playing, routes,
+  schedNow,  selection, sheet, shownLines, source, speed, speedIndex, SPEEDS, tables, type BusRow, type PanelTab, type Sheet, type UnmatchedRow,
 } from './state';
 
 // ---------------------------------------------------------------- the map and what floats on it
@@ -135,7 +135,7 @@ function TimeBar() {
 
 /** "Na żywo" and, while live, whether to show real positions or the timetable's */
 export function LiveControls() {
-  const live = !atTime.value, sched = schedNow.value;
+  const live = !atTime.value, sched = schedNow.value || offline.value;
   return (
     <span class="status-item live-controls">
       <LiveToggle on={live} dotOn={live && !sched} onToggle={ctl.toggleLive}
@@ -158,6 +158,7 @@ export function Status() {
   return (
     <>
       <LiveControls />
+      {!atTime.value && offline.value && <span class="status-item offline-alert"><b>{t.live.offline}</b> {t.live.offlineShowing}</span>}
       {!atTime.value && meta.value && <StatusItem wide>{meta.value}</StatusItem>}
       {atTime.value && kept && <StatusItem>{t.retention.positions(kept.positions_days)}</StatusItem>}
       <NextPoll />

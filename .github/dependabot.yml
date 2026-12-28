@@ -2,6 +2,7 @@
 version: 2
 updates:
   - package-ecosystem: maven
+    target-branch: develop
     directory: /backend
     schedule:
       interval: weekly
@@ -9,6 +10,7 @@ updates:
       minor-and-patch:
         update-types: [minor, patch]
   - package-ecosystem: npm
+    target-branch: develop
     directory: /frontend
     schedule:
       interval: weekly
@@ -16,10 +18,12 @@ updates:
       minor-and-patch:
         update-types: [minor, patch]
   - package-ecosystem: docker
+    target-branch: develop
     directory: /backend
     schedule:
       interval: weekly
   - package-ecosystem: docker-compose
+    target-branch: develop
     directory: /
     schedule:
       interval: weekly
@@ -28,6 +32,7 @@ updates:
       - dependency-name: postgis/postgis
         update-types: [version-update:semver-major]
   - package-ecosystem: github-actions
+    target-branch: develop
     directory: /
     schedule:
       interval: weekly
