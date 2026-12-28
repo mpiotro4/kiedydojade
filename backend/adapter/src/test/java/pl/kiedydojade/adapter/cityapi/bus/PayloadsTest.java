@@ -75,4 +75,19 @@ class PayloadsTest {
         var rt = Payloads.parseRt(file("rt_positions.json"));
         assertThat(rt.get("1918").tripId()).startsWith("2026-12-06:134:");
     }
+
+    /** Trams and buses share their numbers: a tram's vehicle id gets a T, in the positions and in GTFS-RT alike. */
+    @Test
+    void tramsAndBusesWithTheSameNumberStayApart() {
+        String row = "{\"VehicleNumber\":\"4220\",\"Brigade\":\"3\",\"Time\":\"2026-12-28 10:00:00\",\"Lat\":52.2,\"Lon\":21.0,\"Lines\":";
+        var readings = Payloads.parsePositions(json("[" + row + "\"14\"}," + row + "\"134\"}]"), null);
+        assertThat(readings).extracting(r -> r.vehicle()).containsExactly("T4220", "4220");
+
+        var rt = Payloads.parseRt(json("""
+                {"positions": [
+                  {"side_number": "4220", "trip_id": "2026-12-28:14:PcS:3:1033", "timestamp": "2026-12-28T10:00:00+01:00"},
+                  {"side_number": "4220", "trip_id": "2026-12-28:134:PcS:3:1001", "timestamp": "2026-12-28T10:00:00+01:00"}]}"""));
+        assertThat(rt.get("T4220").tripId()).contains(":14:");
+        assertThat(rt.get("4220").tripId()).contains(":134:");
+    }
 }

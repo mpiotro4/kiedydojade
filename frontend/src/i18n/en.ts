@@ -4,11 +4,20 @@ import type { Texts } from './pl';
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
+/** why a request failed, for a visitor (see pl.ts) */
+function reason(e: unknown) {
+  const s = String(e instanceof Error ? e.message : e);
+  if (s === 'HTTP 429' || s === 'HTTP 503') return 'the server is busy, try again in a moment';
+  if (s === 'HTTP 404') return 'there is no such data';
+  if (e instanceof TypeError) return 'no connection to the server';
+  return 'something went wrong, try again in a moment';
+}
+
 export const en: Texts = {
   locale: 'en-GB',
 
   common: {
-    loadError: (e: unknown) => `cannot load data: ${e}`,
+    loadError: (e: unknown) => `cannot load data: ${reason(e)}`,
     loading: 'loading…',
     none: 'none',
     line: 'Line',
@@ -42,10 +51,10 @@ export const en: Texts = {
 
   seo: {
     map: {
-      title: 'Where is my bus? Live delays of Warsaw ZTM buses | Kiedy dojedzie',
-      description: 'Live map of Warsaw ZTM buses: where the bus is, how late it is and when it will arrive.',
-      heading: 'Kiedy dojedzie: Warsaw ZTM buses, live',
-      text: 'Kiedy dojedzie shows Warsaw city buses on a map, their current delays and the predicted arrival at the coming stops. Delays are computed from the vehicles’ GPS positions and the ZTM timetable.',
+      title: 'Where is my bus or tram? Live delays in Warsaw | Kiedy dojedzie',
+      description: 'Live map of Warsaw ZTM buses and trams: where they are, how late they are and when they will arrive.',
+      heading: 'Kiedy dojedzie: Warsaw ZTM buses and trams, live',
+      text: 'Kiedy dojedzie shows Warsaw city buses and trams on a map, their current delays and the predicted arrival at the coming stops. Delays are computed from the vehicles’ GPS positions and the ZTM timetable.',
     },
     schedule: {
       title: 'Warsaw ZTM bus timetable with delays | Kiedy dojedzie',
@@ -96,7 +105,7 @@ export const en: Texts = {
   sources: {
     button: 'data sources',
     title: 'Data sources',
-    positions: 'Bus positions',
+    positions: 'Bus and tram positions',
     provider: 'Provided by',
     licence: 'Creative Commons Attribution licence',
     positionsTimes: (at: string) => `Each position carries the time of the vehicle's GPS; we fetch them continuously. Last fetch: ${at}.`,
@@ -113,8 +122,8 @@ export const en: Texts = {
     swap: 'swap the stops',
     swapTip: 'swap: from ↔ to',
     noWayBack: 'the line does not run the other way between these stops',
-    stopsError: (e: string) => `Cannot load the list of stops (${e}).`,
-    ridesError: (e: string) => `Cannot load the connections (${e}).`,
+    stopsError: (e: unknown) => `Cannot load the list of stops (${reason(e)}).`,
+    ridesError: (e: unknown) => `Cannot load the connections (${reason(e)}).`,
     nextBuses: 'Next buses',
     nextBusesFrom: (time: string, day: string) => `Next buses from ${time} (${day})`,
     chooseStops: 'Choose the stops',
@@ -180,7 +189,8 @@ export const en: Texts = {
     unmatched: 'unmatched',
     afterDeparture: (stop: string, scheduled: string | null) => `after leaving: ${stop} (scheduled ${scheduled})`,
     lastPoll: (at: string) => `last poll: ${at}`,
-    serverError: (e: string) => `error: ${e}`,
+    offline: 'ZTM API is offline.',
+    offlineShowing: 'Buses by the timetable.',
     modeSchedule: 'timetable · ',
     modeRecorded: 'recorded · ',
     schedNowMeta: (hm: string) => `timetable for now (${hm}): positions computed from the timetable, not from GPS`,
@@ -209,6 +219,9 @@ export const en: Texts = {
     noLineChosen: 'no line chosen',
     routesHidden: (max: number) => `choose up to ${max} lines to see their routes`,
     legendDelays: ['early ≥1', 'on time <1', '1–3', '3–6', '>6 min'],
+    symTram: 'red badge: a tram (dark: a bus)',
+    onlyTrams: 'trams only',
+    onlyBuses: 'buses only',
     symDelay: 'in the circle the delay against the timetable in min, on the badge the line, arrow = direction of travel',
     symTentative: 'direction not confirmed',
     symPlanned: 'position from the timetable (line number)',
@@ -313,7 +326,7 @@ export const en: Texts = {
     totalFree: (n: number) => `${n} free spaces in total`,
     lastReading: (at: string) => `last reading ${at}`,
     staleCount: (n: number) => `${n} out of date`,
-    chartError: (e: string) => `chart: ${e}`,
+    chartError: (e: unknown) => `chart: ${reason(e)}`,
     sort: 'sort',
     byName: 'name',
     byFree: 'most free',
@@ -366,8 +379,8 @@ export const en: Texts = {
     none: 'No measured crossings in the chosen window.',
     withData: (n: number, all: number) => `${n} of ${all} segments crossed`,
     loading: 'computing…',
-    segmentsError: (e: string) => `segments: ${e}`,
-    heatError: (e: string) => `data: ${e}`,
+    segmentsError: (e: unknown) => `segments: ${reason(e)}`,
+    heatError: (e: unknown) => `data: ${reason(e)}`,
     noSegments: 'The timetable is still loading…',
     crossings: (n: number) => `${n} ${plural(n, 'crossing', 'crossings')}`,
     median: 'median',

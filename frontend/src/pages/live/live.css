@@ -8,6 +8,8 @@
                    border-radius: 6px; background: var(--bg); color: var(--soft); cursor: pointer; }
 .linepick button.on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 .linepick button.all { font-weight: 400; white-space: nowrap; }
+.linepick-grid button.tram { border-color: #b60000; box-shadow: inset 0 -3px #b60000; }
+.tram-badge { display: inline-block; padding: 0 4px; border-radius: 4px; background: #b60000; color: #fff; font-size: 11px; font-weight: 700; }
 /* the page's main control: it has to look like something to press */
 .linepick .linepick-toggle { display: inline-flex; align-items: center; gap: var(--s2); padding: 8px 14px; font-size: 15px; white-space: nowrap;
                              border: 0; border-radius: 10px; background: var(--accent); color: #fff; box-shadow: var(--shadow); }
@@ -31,6 +33,9 @@
 .seg button:last-child { border-radius: 0 6px 6px 0; border-left: 0; }
 .seg button.on { background: var(--soft); color: var(--bg); border-color: var(--soft); }
 .status-strip .note { font-weight: 400; color: var(--muted); }
+/* no positions from the city: a filled label, not one more grey item of the strip */
+.status-strip .offline-alert { flex-wrap: wrap; column-gap: .35em; margin: 0 var(--s2); padding: 3px 10px; border-radius: 6px; background: var(--d6); color: var(--bg); }
+.status-strip .offline-alert::before { display: none; }
 
 /* ---- the map and what floats on it ---- */
 .map-wrap { position: relative; min-width: 0; min-height: 0; }

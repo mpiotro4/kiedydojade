@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Coś poszło nie tak · Kiedy dojedzie?</title>
+<link rel="icon" href="/static/favicon.png">
+<!-- all inside the file: it has to show when the app's scripts and styles are what failed -->
+<style>
+body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; text-align: center;
+  padding: 24px; box-sizing: border-box; font: 16px/1.5 system-ui, sans-serif; color: #222; background: #fff; }
+img { height: 64px; }
+.code { font-size: 56px; font-weight: 700; margin: 16px 0 0; color: #888; }
+h1 { font-size: 24px; margin: 16px 0 8px; }
+p { margin: 0 0 24px; }
+a, button { display: inline-block; font: inherit; padding: 8px 18px; margin: 4px; border-radius: 999px; border: 1px solid #1a6fd4;
+  cursor: pointer; text-decoration: none; }
+a { color: #fff; background: #1a6fd4; }
+button { color: #1a6fd4; background: none; }
+@media (prefers-color-scheme: dark) { body { color: #eee; background: #1b1b1b; } button { color: #6ab0ff; border-color: #6ab0ff; } }
+</style>
+</head>
+<body>
+<main>
+<img src="/static/logo.png" alt="Kiedy dojedzie?">
+
+<h1 data-en="Something went wrong">Coś poszło nie tak</h1>
+<p data-en="The error is on our side. Try again in a moment.">To błąd po naszej stronie. Spróbuj ponownie za chwilę.</p>
+<a href="/" data-en="Go to the map">Przejdź do mapy</a>
+<button type="button" onclick="location.reload()" data-en="Try again">Spróbuj ponownie</button>
+</main>
+<script>
+// the same choice of language as src/shared/i18n.ts
+if (localStorage.getItem('kiedy.lang') === 'en') {
+  document.documentElement.lang = 'en';
+  for (const el of document.querySelectorAll('[data-en]')) el.textContent = el.dataset.en;
+  document.title = document.querySelector('h1').textContent + ' · Kiedy dojedzie?';
+}
+</script>
+</body>
+</html>

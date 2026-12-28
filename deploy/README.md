@@ -2,13 +2,32 @@
 
 The DNS `A` records of the domain (`DOMAIN` in `.env`) and of its `www.` point at the server; `www.` redirects to the bare domain.
 
-Push to the `prod` branch -> GitHub Actions (`.github/workflows/deploy.yml`) builds the image and pushes it to
-GHCR (`ghcr.io/mpiotro4/kiedydojade:prod`) -> SSH to the VPS -> `deploy/deploy.sh` pulls the image and restarts.
-The server never builds (a Maven build next to the running app froze the first one, with 1.7 GB RAM).
+Branches: feature branches merge into `develop`, a version is prepared on `release/x.y.z`, `main` holds what was
+released.
 
-To ship main: Actions -> "Promote main to prod" -> Run workflow. It merges main into prod, pushes prod and runs the deploy.
+| When | Workflow | Result |
+|---|---|---|
+| push to `develop` | `deploy-dev.yml` | image `:dev`, dev server |
+| release published | `deploy-prod.yml` | image `:prod`, production, then the release is merged into `main` |
 
-One-time setup:
+Both build the image on GitHub and tell the server over SSH to run `deploy/deploy.sh`, which pulls it and restarts.
+The servers never build (a Maven build next to the running app froze one with 1.7 GB RAM).
+
+To merge into `develop` without a deploy, tick "Nie wdrażaj na dev" in the pull request's description (the line from
+`.github/pull_request_template.md`). The changes still go to dev with the next deploy.
+
+To ship a version:
+
+1. Create `release/x.y.z` from `develop`; fixes for this version go to it.
+2. GitHub -> Releases -> "Draft a new release": new tag `vx.y.z`, target `release/x.y.z`, "Publish release".
+3. Afterwards merge `main` back into `develop` (pull request), so fixes made on the release branch are not lost.
+
+While the app restarts (or is down), Caddy answers 503 with `deploy/maintenance.html`, which reloads itself.
+
+To roll back: Actions -> "Deploy prod" -> "Run workflow" with the older tag. The database is not rolled back.
+The `prod` branch is the server's copy of what runs there; the workflow moves it, nobody commits to it.
+
+One-time setup of the production server:
 
 1. Server: `git fetch origin && git checkout prod` in `~/kiedydojade` (the branch must exist on GitHub).
 2. Server: `install -m 755 deploy/deploy.sh /usr/local/bin/kiedy-deploy`
@@ -20,6 +39,27 @@ One-time setup:
 7. The server must be able to pull the image. Either make the package public (GitHub -> your profile -> Packages ->
    kiedydojade -> Package settings -> Change visibility; appears after the first deploy has pushed it), or log in once
    on the server: `echo <PAT with read:packages> | docker login ghcr.io -u mpiotro4 --password-stdin`.
+
+## Dev server
+
+The older, smaller VPS (1.7 GB RAM), with its own database, domain and deploy key. `deploy/compose.dev.yml` lowers
+the memory limits and runs the `:dev` image. It needs the repository already containing that file on `develop`.
+
+The whole dev site asks for a password (`AUTH_USER` / `AUTH_HASH` in its `.env`, see "Password" below).
+
+1. DNS: `A` records for e.g. `dev.kiedydojedzie.pl` and `www.dev.kiedydojedzie.pl` pointing at this server.
+2. If it was production before: `rm -f /etc/cron.d/kiedy-archive` and `cd ~/kiedydojade && docker compose down`.
+   The old database stays in its volume and becomes the dev data (`docker compose down -v` deletes it instead).
+3. `cd ~/kiedydojade && git fetch origin && git checkout -f develop && git reset --hard origin/develop`
+4. In `.env`: `AUTH_USER` and `AUTH_HASH` of its own, `DOMAIN=dev.kiedydojedzie.pl`, `COMPOSE_FILE=docker-compose.yml:deploy/compose.dev.yml`, remove
+   `ARCHIVE_PING_URL`, preferably a `ZTM_API_KEY` of its own.
+5. `install -m 755 deploy/deploy.sh /usr/local/bin/kiedy-deploy`
+6. A new key, as in steps 3-4 above, with `command="/usr/local/bin/kiedy-deploy develop",...` in
+   `~/.ssh/authorized_keys`; delete the old `github-deploy` line there.
+7. GitHub repo secrets: `DEV_HOST`, `DEV_SSH_KEY`, `DEV_KNOWN_HOSTS`.
+8. Actions -> "Deploy dev" runs on the next push to `develop` (or "Run workflow", once the file is on `main`).
+
+The dev database grows like production's: set up the archive (below) if the disk gets full.
 
 ## Password
 

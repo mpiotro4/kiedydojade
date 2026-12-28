@@ -8,12 +8,21 @@ function plural(n: number, one: string, few: string, many: string) {
   return t >= 2 && t <= 4 && (h < 12 || h > 14) ? few : many;
 }
 
+/** why a request failed, for a visitor: getJson throws "HTTP <status>", fetch a TypeError when nothing answered */
+function reason(e: unknown) {
+  const s = String(e instanceof Error ? e.message : e);
+  if (s === 'HTTP 429' || s === 'HTTP 503') return 'serwer jest teraz zajęty, spróbuj za chwilę';
+  if (s === 'HTTP 404') return 'nie ma takich danych';
+  if (e instanceof TypeError) return 'brak połączenia z serwerem';
+  return 'coś poszło nie tak, spróbuj za chwilę';
+}
+
 export const pl = {
   /** for numbers and dates (Intl) */
   locale: 'pl-PL',
 
   common: {
-    loadError: (e: unknown) => `nie można pobrać danych: ${e}`,
+    loadError: (e: unknown) => `nie można pobrać danych: ${reason(e)}`,
     loading: 'ładowanie…',
     none: 'brak',
     line: 'Linia',
@@ -58,10 +67,10 @@ export const pl = {
   // and the heading and text in the HTML before the script runs (vite.config.ts writes those in Polish).
   seo: {
     map: {
-      title: 'Gdzie jest autobus? Opóźnienia ZTM Warszawa na żywo | Kiedy dojedzie',
-      description: 'Mapa autobusów ZTM Warszawa na żywo: gdzie jest autobus, ile się spóźnia i kiedy dojedzie.',
-      heading: 'Kiedy dojedzie: autobusy ZTM Warszawa na żywo',
-      text: 'Kiedy dojedzie pokazuje na mapie autobusy komunikacji miejskiej w Warszawie, ich aktualne opóźnienia i prognozę przyjazdu na kolejne przystanki. Opóźnienia są liczone z pozycji GPS pojazdów i rozkładu jazdy ZTM.',
+      title: 'Gdzie jest autobus i tramwaj? Opóźnienia ZTM Warszawa na żywo | Kiedy dojedzie',
+      description: 'Mapa autobusów i tramwajów ZTM Warszawa na żywo: gdzie są, ile się spóźniają i kiedy dojadą.',
+      heading: 'Kiedy dojedzie: autobusy i tramwaje ZTM Warszawa na żywo',
+      text: 'Kiedy dojedzie pokazuje na mapie autobusy i tramwaje komunikacji miejskiej w Warszawie, ich aktualne opóźnienia i prognozę przyjazdu na kolejne przystanki. Opóźnienia są liczone z pozycji GPS pojazdów i rozkładu jazdy ZTM.',
     },
     schedule: {
       title: 'Rozkład jazdy autobusów ZTM Warszawa z opóźnieniami | Kiedy dojedzie',
@@ -103,7 +112,7 @@ export const pl = {
   sources: {
     button: 'źródła danych',
     title: 'Źródła danych',
-    positions: 'Pozycje autobusów',
+    positions: 'Pozycje autobusów i tramwajów',
     provider: 'Dostawca',
     licence: 'Licencja Creative Commons Attribution',
     positionsTimes: (at: string) => `Czas każdej pozycji nadaje GPS pojazdu; pobieramy je na bieżąco. Ostatnie pobranie: ${at}.`,
@@ -120,8 +129,8 @@ export const pl = {
     swap: 'zamień przystanki',
     swapTip: 'zamień: skąd ↔ dokąd',
     noWayBack: 'linia nie jedzie w drugą stronę między tymi przystankami',
-    stopsError: (e: string) => `Nie można pobrać listy przystanków (${e}).`,
-    ridesError: (e: string) => `Nie można pobrać połączeń (${e}).`,
+    stopsError: (e: unknown) => `Nie można pobrać listy przystanków (${reason(e)}).`,
+    ridesError: (e: unknown) => `Nie można pobrać połączeń (${reason(e)}).`,
     nextBuses: 'Najbliższe autobusy',
     nextBusesFrom: (time: string, day: string) => `Najbliższe autobusy od ${time} (${day})`,
     chooseStops: 'Wybierz przystanki',
@@ -189,7 +198,8 @@ export const pl = {
     afterDeparture: (stop: string, scheduled: string | null) => `po odjeździe z: ${stop} (rozkład ${scheduled})`,
     // the status strip
     lastPoll: (at: string) => `ostatnie odpytanie: ${at}`,
-    serverError: (e: string) => `błąd: ${e}`,
+    offline: 'API ZTM jest offline.',
+    offlineShowing: 'Autobusy według rozkładu.',
     modeSchedule: 'rozkład · ',
     modeRecorded: 'nagrane · ',
     schedNowMeta: (hm: string) => `rozkład na teraz (${hm}): pozycje wyliczone z rozkładu, nie z GPS`,
@@ -220,6 +230,9 @@ export const pl = {
     noLineChosen: 'nie wybrano żadnej linii',
     routesHidden: (max: number) => `trasy widać przy wyborze do ${max} linii`,
     legendDelays: ['przed czasem ≥1', 'na czas <1', '1–3', '3–6', '>6 min'],
+    symTram: 'czerwona plakietka: tramwaj (ciemna: autobus)',
+    onlyTrams: 'tylko tramwaje',
+    onlyBuses: 'tylko autobusy',
     symDelay: 'w kółku opóźnienie względem rozkładu w min, na plakietce numer linii, strzałka = kierunek jazdy',
     symTentative: 'kierunek niepotwierdzony',
     symPlanned: 'pozycja z rozkładu (numer linii)',
@@ -326,7 +339,7 @@ export const pl = {
     totalFree: (n: number) => `razem ${n} wolnych miejsc`,
     lastReading: (at: string) => `ostatni odczyt ${at}`,
     staleCount: (n: number) => `${n} ${plural(n, 'nieaktualny', 'nieaktualne', 'nieaktualnych')}`,
-    chartError: (e: string) => `wykres: ${e}`,
+    chartError: (e: unknown) => `wykres: ${reason(e)}`,
     sort: 'sortuj',
     byName: 'nazwa',
     byFree: 'najwięcej wolnych',
@@ -379,8 +392,8 @@ export const pl = {
     none: 'Brak zmierzonych przejazdów w wybranym oknie.',
     withData: (n: number, all: number) => `${n} z ${all} odcinków z przejazdami`,
     loading: 'liczę…',
-    segmentsError: (e: string) => `odcinki: ${e}`,
-    heatError: (e: string) => `dane: ${e}`,
+    segmentsError: (e: unknown) => `odcinki: ${reason(e)}`,
+    heatError: (e: unknown) => `dane: ${reason(e)}`,
     noSegments: 'Rozkład jeszcze się wczytuje…',
     crossings: (n: number) => `${n} ${plural(n, 'przejazd', 'przejazdy', 'przejazdów')}`,
     median: 'mediana',

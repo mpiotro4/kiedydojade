@@ -1,6 +1,6 @@
 # Kiedy dojedzie?
 
-Aplikacja o punktualności autobusów ZTM Warszawa. Co 15 sekund pobiera pozycje GPS autobusów z API miasta, sama dopasowuje każdy pojazd do kursu z rozkładu, liczy opóźnienia, zapisuje historię i na jej podstawie prognozuje godziny przyjazdu. Dodatkowo zbiera dane o wolnych miejscach na miejskich parkingach.
+Aplikacja o punktualności autobusów i tramwajów ZTM Warszawa. Co 15 sekund pobiera ich pozycje GPS z API miasta, sama dopasowuje każdy pojazd do kursu z rozkładu, liczy opóźnienia, zapisuje historię i na jej podstawie prognozuje godziny przyjazdu. Dodatkowo zbiera dane o wolnych miejscach na miejskich parkingach.
 
 Ten dokument opisuje, co aplikacja robi i jak ją utrzymywać. Plan i historia decyzji projektowych są w [PLAN.md](PLAN.md) (miejscami opisuje starszy stan; przy rozbieżności obowiązuje kod).
 
@@ -24,7 +24,9 @@ Ten dokument opisuje, co aplikacja robi i jak ją utrzymywać. Plan i historia d
 | `/diagnostyka` | Diagnostyka | hasło | `diagnostics.html`, `src/pages/diagnostics` |
 | `/agreement` | Zgodność z GTFS-RT | hasło | `agreement.html`, `src/pages/agreement` |
 
-O tym, co jest publiczne, decyduje [deploy/Caddyfile](deploy/Caddyfile). Lokalnie (bez Caddy) wszystko jest otwarte.
+O tym, co jest publiczne, decyduje [deploy/Caddyfile](deploy/Caddyfile). Lokalnie (bez Caddy) wszystko jest otwarte. Stronę o nowym początku adresu dopisz tam też do listy pod `@unknown`, inaczej odpowie „nie ma takiej strony”.
+
+Strony błędów (404, pozostałe 4xx, 5xx) to samodzielne pliki w `frontend/public/error/`. Spring Boot sam je wybiera dla przeglądarki, a API dalej odpowiada JSON-em.
 
 Wspólne dla stron:
 
@@ -36,8 +38,9 @@ Wspólne dla stron:
 
 ### Mapa na żywo (`/` i `/dev`)
 
-- Autobusy wszystkich zbieranych linii. W kółku opóźnienie w minutach, na plakietce numer linii, strzałka pokazuje kierunek jazdy. Osobne oznaczenia mają: kierunek jeszcze niepotwierdzony, pozycja z rozkładu, brak sygnału i autobus niedopasowany do kursu.
+- Autobusy i tramwaje wszystkich zbieranych linii (tramwaj ma czerwoną plakietkę, a numer pojazdu z literą T, bo numery taborowe tramwajów i autobusów się powtarzają). W kółku opóźnienie w minutach, na plakietce numer linii, strzałka pokazuje kierunek jazdy. Osobne oznaczenia mają: kierunek jeszcze niepotwierdzony, pozycja z rozkładu, brak sygnału i autobus niedopasowany do kursu.
 - **Wybór linii** z wyszukiwarką i przyciskami „wszystkie” / „żadna”. Filtruje mapę i tabele. Po otwarciu strony widać zawsze wszystkie linie; trasy rysują się przy wyborze do 10 linii.
+- **Gdy miasto nie udostępnia pozycji** (odpytania się nie udają i ostatnie udane jest starsze niż minuta), mapa na żywo sama pokazuje autobusy według rozkładu, z czerwonym komunikatem „API ZTM jest offline” w górnym pasku, i wraca do GPS, gdy dane wrócą. Treść błędu widać tylko w diagnostyce.
 - **Panel boczny** (na telefonie arkusz wysuwany od dołu): Pojazdy, Niedopasowane (z powodem) i Szczegóły kursu.
 - **Szczegóły kursu** po kliknięciu autobusu lub wiersza: trasa i przystanki na mapie, godziny z rozkładu i zmierzone, opóźnienia, prognoza na dalsze przystanki, wykres opóźnienia i link do całego dnia pojazdu. Przy minionych przystankach widać prognozę sprzed ok. 15 min z oceną ✓ lub ✗.
 - **Przełącznik „Na żywo”.** Włączony pokazuje dane bieżące, z wyborem „rzeczywiste” albo „wg rozkładu” (gdzie autobusy powinny być teraz). Wyłączony otwiera wybór daty i godziny (czas Warszawy) z przyciskami ±5 min.
@@ -132,7 +135,7 @@ Endpointy zwracają JSON z nazwami pól w `snake_case`. Czas bez przesunięcia t
 
 | Źródło | Do czego | Klucz |
 |---|---|---|
-| API Warszawy (`dane.um.warszawa.pl`), pozycje autobusów | pozycje GPS | `ZTM_API_KEY` |
+| API Warszawy (`dane.um.warszawa.pl`), pozycje autobusów (`type` 1) i tramwajów (`type` 2) | pozycje GPS | `ZTM_API_KEY` |
 | API Warszawy, wolne miejsca na parkingach | parkingi | ten sam |
 | [GTFS Warszawy](https://mkuran.pl/gtfs/warsaw.zip) (mkuran.pl) | rozkład i kształty tras | bez klucza |
 | GTFS-RT z mkuran.pl | tylko porównanie z naszym dopasowaniem | bez klucza |
@@ -286,7 +289,7 @@ Całość w [backend/app/src/main/resources/application.yml](backend/app/src/mai
 
 | Klucz | Znaczenie |
 |---|---|
-| `lines` | zbierane linie (teraz praktycznie wszystkie autobusowe). Pierwsza jest domyślna na rozkładzie i jedyna w planerze |
+| `lines` | zbierane linie (teraz praktycznie wszystkie autobusowe i tramwajowe; numer poniżej 100 to tramwaj). Pierwsza jest domyślna na rozkładzie i jedyna w planerze |
 | `collection-hours` | godziny zbierania; pusta lista to cała doba |
 | `poll-interval` | co ile odpytywać API |
 | `timetable-days-ahead` | ile dni rozkładu zapisywać w przód (7) |
@@ -338,10 +341,10 @@ Testy działają na nagraniach z `testdata/` i nie łączą się z API. Testy ba
 
 | Workflow | Kiedy | Co |
 |---|---|---|
-| `ci.yml` | PR i push na `main` | `mvn verify`, budowa obrazu, start aplikacji, `deploy/check-access.sh`; job `archive` uruchamia `deploy/test-archive.sh` na prawdziwej bazie |
+| `ci.yml` | PR i push na `main` i `develop` | `mvn verify`, budowa obrazu, start aplikacji, `deploy/check-access.sh`; job `archive` uruchamia `deploy/test-archive.sh` na prawdziwej bazie |
 | `security.yml` | PR, push na `main`, co poniedziałek | CodeQL i Trivy (obraz, sekrety, konfiguracja); wyniki w zakładce Security |
-| `promote.yml` | ręcznie | merge `main` → `prod` i wdrożenie |
-| `deploy.yml` | push na `prod` | obraz do GHCR i restart na serwerze |
+| `deploy-dev.yml` | push na `develop` | obraz `:dev` i restart na serwerze deweloperskim |
+| `deploy-prod.yml` | publikacja release'u | obraz `:prod`, restart na produkcji, merge release'u do `main` |
 
 Dependabot co tydzień otwiera PR-y z aktualizacjami (Maven, npm, Docker, Compose, Actions). Nowej głównej wersji PostgreSQL nie proponuje, bo wymaga ręcznej migracji danych.
 
@@ -349,7 +352,9 @@ Dependabot co tydzień otwiera PR-y z aktualizacjami (Maven, npm, Docker, Compos
 
 Pełna instrukcja serwera: [deploy/README.md](deploy/README.md).
 
-**Wydanie:** GitHub → Actions → „Promote main to prod” → Run workflow. Obraz buduje GitHub, serwer tylko go pobiera (1,7 GB RAM nie wystarcza na budowę). `deploy/deploy.sh` robi na serwerze `git reset --hard origin/prod`, więc ręczne zmiany w plikach śledzonych przez git przepadają. Po zmianie samego `deploy.sh` zainstaluj go na serwerze ponownie.
+**Gałęzie:** funkcje → `develop` (automatycznie na dev) → `release/x.y.z` → opublikowany release (na prod) → `main`.
+
+**Wydanie:** GitHub → Releases → nowy tag `vx.y.z` z gałęzi `release/x.y.z` → Publish release. Obraz buduje GitHub, serwer tylko go pobiera. `deploy/deploy.sh` robi na serwerze `git reset --hard` na swoją gałąź (`prod` albo `develop`), więc ręczne zmiany w plikach śledzonych przez git przepadają. Po zmianie samego `deploy.sh` zainstaluj go na serwerze ponownie.
 
 **Nowa publiczna ścieżka** wymaga dopisania do wyrażenia w `deploy/Caddyfile` i do `deploy/check-access.sh`. Domyślnie wszystko jest za hasłem.
 
@@ -402,7 +407,7 @@ Poza Dockerem te same argumenty przyjmuje `java -jar backend/app/target/kiedy-*.
 
 ## Typowe zmiany w kodzie
 
-**Nowa linia:** dopisz numer do `kiedy.lines`. Więcej linii to więcej danych w bazie i pamięci; liczba zapytań do API się nie zmienia.
+**Nowa linia:** dopisz numer do `kiedy.lines`. Więcej linii to więcej danych w bazie i pamięci; liczba zapytań do API się nie zmienia (są dwa na odpytanie: autobusy i tramwaje).
 
 **Nowy endpoint:** logika w `core.<funkcja>.service`, port w `core.<funkcja>.port`, implementacja w `adapter`, cienki kontroler w `adapter.web`, obiekty w `Wiring`. Ciężkie zapytanie dopisz do `HeavyRequestLimit.HEAVY`, publiczne do `Caddyfile` i `check-access.sh`.
 

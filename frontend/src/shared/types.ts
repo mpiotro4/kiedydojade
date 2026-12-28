@@ -26,7 +26,7 @@ export interface UnmatchedVehicle {
 
 export interface LiveSnapshot {
   now: string | null; lines: string[]; vehicles: MatchedVehicle[]; unmatched: UnmatchedVehicle[];
-  last_poll: string | null; last_error: string | null; next_poll_in_s: number | null;
+  last_poll: string | null; offline: boolean; next_poll_in_s: number | null;
 }
 
 /** status: matched/tentative (recorded), scheduled (timetable), unmatched */

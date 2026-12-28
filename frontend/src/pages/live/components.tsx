@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
+import { isTram } from '../../shared/lines';
 import { delayVar, textOnDelay } from '../../shared/delay';
 import { forecastHit, ForecastTime, HitMark, minutes, minutesLate, range } from '../../shared/forecast';
 import { useRetention } from '../../shared/retention';
@@ -14,8 +15,8 @@ import * as ctl from './controller';
 import * as playback from './playback';
 import { DateTimeInput24 } from '../../shared/timeinput';
 import {
-  allLines, atTime, detail, error, hovered, lineOn, MAX_ROUTE_LINES, meta, modeLabel, nextPollAt, note, panelTab, playing, routes, schedNow,
-  selection, sheet, shownLines, source, speed, speedIndex, SPEEDS, tables, type BusRow, type PanelTab, type Sheet, type UnmatchedRow,
+  allLines, atTime, detail, error, hovered, lineOn, MAX_ROUTE_LINES, meta, modeLabel, nextPollAt, note, offline, panelTab, playing, routes,
+  schedNow,  selection, sheet, shownLines, source, speed, speedIndex, SPEEDS, tables, type BusRow, type PanelTab, type Sheet, type UnmatchedRow,
 } from './state';
 
 // ---------------------------------------------------------------- the map and what floats on it
@@ -56,6 +57,7 @@ function MapLegend() {
       </div>
       <div class="legend-section legend-symbols">
         <div><Sym kind="delay" /> {t.live.symDelay}</div>
+        <div><span class="tram-badge">17</span> {t.live.symTram}</div>
         <div><Sym kind="tentative" /> {t.live.symTentative}</div>
         <div><Sym kind="planned" /> {t.live.symPlanned}</div>
         <div><Sym kind="lost" /> {t.live.symLost}</div>
@@ -133,7 +135,7 @@ function TimeBar() {
 
 /** "Na żywo" and, while live, whether to show real positions or the timetable's */
 export function LiveControls() {
-  const live = !atTime.value, sched = schedNow.value;
+  const live = !atTime.value, sched = schedNow.value || offline.value;
   return (
     <span class="status-item live-controls">
       <LiveToggle on={live} dotOn={live && !sched} onToggle={ctl.toggleLive}
@@ -156,6 +158,7 @@ export function Status() {
   return (
     <>
       <LiveControls />
+      {!atTime.value && offline.value && <span class="status-item offline-alert"><b>{t.live.offline}</b> {t.live.offlineShowing}</span>}
       {!atTime.value && meta.value && <StatusItem wide>{meta.value}</StatusItem>}
       {atTime.value && kept && <StatusItem>{t.retention.positions(kept.positions_days)}</StatusItem>}
       <NextPoll />
@@ -202,7 +205,8 @@ export function LinePicker() {
     ctl.showLines(next.size ? next : new Set(lines));
   };
   const needle = q.trim().toLowerCase();
-  const visible = needle ? lines.filter(l => l.toLowerCase().startsWith(needle)) : lines;
+  const trams = lines.filter(isTram), others = lines.filter(l => !isTram(l));
+  const visible = [...trams, ...others].filter(l => l.toLowerCase().startsWith(needle));
   const count = lines.filter(l => shown.has(l)).length;
   const label = count === lines.length ? t.live.allLinesCount(count) : t.live.linesCount(count, lines.length);
   return (
@@ -221,8 +225,14 @@ export function LinePicker() {
             <button class="all" onClick={() => ctl.showLines(new Set([...shown, ...visible]))}>{needle ? t.live.addFound : t.live.allLines}</button>
             <button class="all" onClick={() => ctl.showLines(new Set(needle ? [...shown].filter(l => !visible.includes(l)) : []))}>{needle ? t.live.removeFound : t.live.noLines}</button>
           </div>
+          {!needle && trams.length > 0 && (
+            <div class="linepick-bar">
+              <button class="all" onClick={() => ctl.showLines(new Set(trams))}>{t.live.onlyTrams}</button>
+              <button class="all" onClick={() => ctl.showLines(new Set(others))}>{t.live.onlyBuses}</button>
+            </div>
+          )}
           <div class="linepick-grid">
-            {visible.map(l => <button key={l} class={shown.has(l) ? 'on' : ''} aria-pressed={shown.has(l)} onClick={() => toggle(l)}>{l}</button>)}
+            {visible.map(l => <button key={l} class={[shown.has(l) && 'on', isTram(l) && 'tram'].filter(Boolean).join(' ')} aria-pressed={shown.has(l)} onClick={() => toggle(l)}>{l}</button>)}
             {!visible.length && <span class="muted">{t.live.noSuchLine}</span>}
           </div>
         </div>
