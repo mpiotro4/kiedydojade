@@ -192,7 +192,7 @@ class PlannerControllerTest {
     @Test
     void thePageIsPublicAndInTheDevelopersView() throws Exception {
         for (String path : List.of("/planer", "/app")) {
-            mvc.perform(get(path)).andExpect(status().isOk()).andExpect(content().string(containsString("<title>Kiedy dojedzie")));
+            mvc.perform(get(path)).andExpect(status().isOk()).andExpect(content().string(containsString("<title>Planer podróży")));
         }
     }
 }
