@@ -338,10 +338,10 @@ Testy działają na nagraniach z `testdata/` i nie łączą się z API. Testy ba
 
 | Workflow | Kiedy | Co |
 |---|---|---|
-| `ci.yml` | PR i push na `main` | `mvn verify`, budowa obrazu, start aplikacji, `deploy/check-access.sh`; job `archive` uruchamia `deploy/test-archive.sh` na prawdziwej bazie |
+| `ci.yml` | PR i push na `main` i `develop` | `mvn verify`, budowa obrazu, start aplikacji, `deploy/check-access.sh`; job `archive` uruchamia `deploy/test-archive.sh` na prawdziwej bazie |
 | `security.yml` | PR, push na `main`, co poniedziałek | CodeQL i Trivy (obraz, sekrety, konfiguracja); wyniki w zakładce Security |
-| `promote.yml` | ręcznie | merge `main` → `prod` i wdrożenie |
-| `deploy.yml` | push na `prod` | obraz do GHCR i restart na serwerze |
+| `deploy-dev.yml` | push na `develop` | obraz `:dev` i restart na serwerze deweloperskim |
+| `deploy-prod.yml` | publikacja release'u | obraz `:prod`, restart na produkcji, merge release'u do `main` |
 
 Dependabot co tydzień otwiera PR-y z aktualizacjami (Maven, npm, Docker, Compose, Actions). Nowej głównej wersji PostgreSQL nie proponuje, bo wymaga ręcznej migracji danych.
 
@@ -349,7 +349,9 @@ Dependabot co tydzień otwiera PR-y z aktualizacjami (Maven, npm, Docker, Compos
 
 Pełna instrukcja serwera: [deploy/README.md](deploy/README.md).
 
-**Wydanie:** GitHub → Actions → „Promote main to prod” → Run workflow. Obraz buduje GitHub, serwer tylko go pobiera (1,7 GB RAM nie wystarcza na budowę). `deploy/deploy.sh` robi na serwerze `git reset --hard origin/prod`, więc ręczne zmiany w plikach śledzonych przez git przepadają. Po zmianie samego `deploy.sh` zainstaluj go na serwerze ponownie.
+**Gałęzie:** funkcje → `develop` (automatycznie na dev) → `release/x.y.z` → opublikowany release (na prod) → `main`.
+
+**Wydanie:** GitHub → Releases → nowy tag `vx.y.z` z gałęzi `release/x.y.z` → Publish release. Obraz buduje GitHub, serwer tylko go pobiera. `deploy/deploy.sh` robi na serwerze `git reset --hard` na swoją gałąź (`prod` albo `develop`), więc ręczne zmiany w plikach śledzonych przez git przepadają. Po zmianie samego `deploy.sh` zainstaluj go na serwerze ponownie.
 
 **Nowa publiczna ścieżka** wymaga dopisania do wyrażenia w `deploy/Caddyfile` i do `deploy/check-access.sh`. Domyślnie wszystko jest za hasłem.
 
