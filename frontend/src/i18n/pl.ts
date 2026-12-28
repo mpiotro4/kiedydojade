@@ -58,10 +58,10 @@ export const pl = {
   // and the heading and text in the HTML before the script runs (vite.config.ts writes those in Polish).
   seo: {
     map: {
-      title: 'Gdzie jest autobus? Opóźnienia ZTM Warszawa na żywo | Kiedy dojedzie',
-      description: 'Mapa autobusów ZTM Warszawa na żywo: gdzie jest autobus, ile się spóźnia i kiedy dojedzie.',
-      heading: 'Kiedy dojedzie: autobusy ZTM Warszawa na żywo',
-      text: 'Kiedy dojedzie pokazuje na mapie autobusy komunikacji miejskiej w Warszawie, ich aktualne opóźnienia i prognozę przyjazdu na kolejne przystanki. Opóźnienia są liczone z pozycji GPS pojazdów i rozkładu jazdy ZTM.',
+      title: 'Gdzie jest autobus i tramwaj? Opóźnienia ZTM Warszawa na żywo | Kiedy dojedzie',
+      description: 'Mapa autobusów i tramwajów ZTM Warszawa na żywo: gdzie są, ile się spóźniają i kiedy dojadą.',
+      heading: 'Kiedy dojedzie: autobusy i tramwaje ZTM Warszawa na żywo',
+      text: 'Kiedy dojedzie pokazuje na mapie autobusy i tramwaje komunikacji miejskiej w Warszawie, ich aktualne opóźnienia i prognozę przyjazdu na kolejne przystanki. Opóźnienia są liczone z pozycji GPS pojazdów i rozkładu jazdy ZTM.',
     },
     schedule: {
       title: 'Rozkład jazdy autobusów ZTM Warszawa z opóźnieniami | Kiedy dojedzie',
@@ -103,7 +103,7 @@ export const pl = {
   sources: {
     button: 'źródła danych',
     title: 'Źródła danych',
-    positions: 'Pozycje autobusów',
+    positions: 'Pozycje autobusów i tramwajów',
     provider: 'Dostawca',
     licence: 'Licencja Creative Commons Attribution',
     positionsTimes: (at: string) => `Czas każdej pozycji nadaje GPS pojazdu; pobieramy je na bieżąco. Ostatnie pobranie: ${at}.`,
@@ -220,6 +220,9 @@ export const pl = {
     noLineChosen: 'nie wybrano żadnej linii',
     routesHidden: (max: number) => `trasy widać przy wyborze do ${max} linii`,
     legendDelays: ['przed czasem ≥1', 'na czas <1', '1–3', '3–6', '>6 min'],
+    symTram: 'czerwona plakietka: tramwaj (ciemna: autobus)',
+    onlyTrams: 'tylko tramwaje',
+    onlyBuses: 'tylko autobusy',
     symDelay: 'w kółku opóźnienie względem rozkładu w min, na plakietce numer linii, strzałka = kierunek jazdy',
     symTentative: 'kierunek niepotwierdzony',
     symPlanned: 'pozycja z rozkładu (numer linii)',

@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Set;
 import pl.kiedydojade.adapter.cityapi.ApiError;
 import pl.kiedydojade.domain.enums.TimeFormat;
+import pl.kiedydojade.domain.bus.Lines;
 import tools.jackson.databind.JsonNode;
 import pl.kiedydojade.domain.bus.Reading;
 import pl.kiedydojade.domain.bus.RtVehicle;
@@ -53,7 +54,7 @@ final class Payloads {
                 if (lines != null && !lines.isEmpty() && !lines.contains(line)) {
                     continue;
                 }
-                out.add(new Reading(text(r, "VehicleNumber"), line, text(r, "Brigade"), parseApiTime(text(r, "Time")),
+                out.add(new Reading(vehicleId(line, text(r, "VehicleNumber")), line, text(r, "Brigade"), parseApiTime(text(r, "Time")),
                         number(r, "Lat"), number(r, "Lon")));
             } catch (RuntimeException e) {
                 // malformed record: skipped
@@ -69,10 +70,24 @@ final class Payloads {
             String side = p.path("side_number").asString("");
             String tripId = p.path("trip_id").asString("");
             if (!side.isEmpty() && !tripId.isEmpty()) {
-                out.put(side, new RtVehicle(tripId, OffsetDateTime.parse(p.get("timestamp").asString()).toInstant()));
+                out.put(vehicleId(tripLine(tripId), side), new RtVehicle(tripId, OffsetDateTime.parse(p.get("timestamp").asString()).toInstant()));
             }
         }
         return out;
+    }
+
+    /**
+     * Trams and buses are numbered separately and the same number is in use by both, so a tram's number gets a T:
+     * the vehicle id has to be unique (trackers, the positions table, /api/vehicle).
+     */
+    static String vehicleId(String line, String number) {
+        return Lines.isTram(line) ? "T" + number : number;
+    }
+
+    /** The line in an mkuran.pl trip id, e.g. {@code 2026-12-28:9:PcS:26:1008}; empty if it is not shaped like that. */
+    private static String tripLine(String tripId) {
+        String[] parts = tripId.split(":");
+        return parts.length > 1 ? parts[1] : "";
     }
 
     private static String text(JsonNode r, String field) {

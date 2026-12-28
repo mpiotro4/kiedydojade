@@ -42,10 +42,10 @@ export const en: Texts = {
 
   seo: {
     map: {
-      title: 'Where is my bus? Live delays of Warsaw ZTM buses | Kiedy dojedzie',
-      description: 'Live map of Warsaw ZTM buses: where the bus is, how late it is and when it will arrive.',
-      heading: 'Kiedy dojedzie: Warsaw ZTM buses, live',
-      text: 'Kiedy dojedzie shows Warsaw city buses on a map, their current delays and the predicted arrival at the coming stops. Delays are computed from the vehicles’ GPS positions and the ZTM timetable.',
+      title: 'Where is my bus or tram? Live delays in Warsaw | Kiedy dojedzie',
+      description: 'Live map of Warsaw ZTM buses and trams: where they are, how late they are and when they will arrive.',
+      heading: 'Kiedy dojedzie: Warsaw ZTM buses and trams, live',
+      text: 'Kiedy dojedzie shows Warsaw city buses and trams on a map, their current delays and the predicted arrival at the coming stops. Delays are computed from the vehicles’ GPS positions and the ZTM timetable.',
     },
     schedule: {
       title: 'Warsaw ZTM bus timetable with delays | Kiedy dojedzie',
@@ -96,7 +96,7 @@ export const en: Texts = {
   sources: {
     button: 'data sources',
     title: 'Data sources',
-    positions: 'Bus positions',
+    positions: 'Bus and tram positions',
     provider: 'Provided by',
     licence: 'Creative Commons Attribution licence',
     positionsTimes: (at: string) => `Each position carries the time of the vehicle's GPS; we fetch them continuously. Last fetch: ${at}.`,
@@ -209,6 +209,9 @@ export const en: Texts = {
     noLineChosen: 'no line chosen',
     routesHidden: (max: number) => `choose up to ${max} lines to see their routes`,
     legendDelays: ['early ≥1', 'on time <1', '1–3', '3–6', '>6 min'],
+    symTram: 'red badge: a tram (dark: a bus)',
+    onlyTrams: 'trams only',
+    onlyBuses: 'buses only',
     symDelay: 'in the circle the delay against the timetable in min, on the badge the line, arrow = direction of travel',
     symTentative: 'direction not confirmed',
     symPlanned: 'position from the timetable (line number)',

@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import org.springframework.stereotype.Service;
 import pl.kiedydojade.core.config.KiedyProperties;
+import pl.kiedydojade.domain.timetable.Timetable;
 import pl.kiedydojade.domain.enums.Language;
 import pl.kiedydojade.domain.enums.MatchStatus;
 import pl.kiedydojade.domain.enums.Precision;
@@ -61,7 +62,7 @@ public class DiagService {
         List<DiagJson.Vehicle> vehicles = new ArrayList<>();
         Map<String, VehicleView> latestByBrigade = new HashMap<>();   // newest sighting per line+brigade
         for (VehicleView v : state.views().values()) {
-            latestByBrigade.merge(v.reading().line() + "/" + v.reading().brigade(), v,
+            latestByBrigade.merge(v.reading().line() + "/" + Timetable.brigadeKey(v.reading().brigade()), v,
                     (a, b) -> a.seenAt().isAfter(b.seenAt()) ? a : b);
             vehicles.add(vehicle(v, lastPoll, now, lang));
         }
@@ -140,7 +141,7 @@ public class DiagService {
             if (t.start().isAfter(now) || t.end().isBefore(now)) {
                 continue;
             }
-            String key = t.line() + "/" + t.brigade();
+            String key = t.line() + "/" + Timetable.brigadeKey(t.brigade());
             VehicleView seen = latest.get(key);
             boolean reporting = seen != null && lastPoll != null && !seen.seenAt().isBefore(lastPoll);
             if (reporting || byBrigade.containsKey(key)) {
