@@ -33,6 +33,9 @@
 .seg button:last-child { border-radius: 0 6px 6px 0; border-left: 0; }
 .seg button.on { background: var(--soft); color: var(--bg); border-color: var(--soft); }
 .status-strip .note { font-weight: 400; color: var(--muted); }
+/* no positions from the city: a filled label, not one more grey item of the strip */
+.status-strip .offline-alert { flex-wrap: wrap; column-gap: .35em; margin: 0 var(--s2); padding: 3px 10px; border-radius: 6px; background: var(--d6); color: var(--bg); }
+.status-strip .offline-alert::before { display: none; }
 
 /* ---- the map and what floats on it ---- */
 .map-wrap { position: relative; min-width: 0; min-height: 0; }
