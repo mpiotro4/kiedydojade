@@ -18,8 +18,8 @@
     <string name="demo_note">Przejazd próbny, tempo ×%1$d</string>
     <string name="line_brigade">%1$s / %2$s</string>
     <string name="trip_of">Kurs %1$d z %2$d: %3$s</string>
-    <string name="previous_trip">Poprzedni kurs</string>
-    <string name="next_trip">Następny kurs</string>
+    <string name="previous_trip">‹ Kurs</string>
+    <string name="next_trip">Kurs ›</string>
     <string name="change_brigade">Zmień</string>
     <string name="next_stop">Następny przystanek</string>
     <string name="first_stop">Pierwszy przystanek</string>

@@ -93,6 +93,7 @@ fun RouteMap(state: DriveState, modifier: Modifier = Modifier) {
         s.getSourceAs<GeoJsonSource>(BUS)?.setGeoJson(Point.fromLngLat(fix.lon, fix.lat))
         if (following) {
             val camera = CameraPosition.Builder().target(LatLng(fix.lat, fix.lon)).zoom(FOLLOW_ZOOM)
+                .padding(doubleArrayOf(0.0, view.height * 0.35, 0.0, 0.0))     // the bus low, more of the road ahead
             state.trip.alongM?.takeIf { !state.trip.offRoute }?.let { camera.bearing(state.route.bearingAt(it + LOOK_AHEAD_M)) }
             map?.animateCamera(CameraUpdateFactory.newCameraPosition(camera.build()), 900)
         }

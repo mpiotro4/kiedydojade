@@ -12,11 +12,11 @@ import pl.kiedydojade.driver.WARSAW
 
 /** The site's colours (frontend/src/shared/theme.css). */
 private val light = lightColorScheme(
-    primary = Color(0xFF2B6CB0), background = Color.White, surface = Color.White, onBackground = Color(0xFF1A202C),
+    primary = Color(0xFF2B6CB0), secondaryContainer = Color(0xFFBEE3F8), background = Color.White, surface = Color.White, onBackground = Color(0xFF1A202C),
     onSurface = Color(0xFF1A202C), onSurfaceVariant = Color(0xFF4A5568), outlineVariant = Color(0xFFE2E8F0),
 )
 private val dark = darkColorScheme(
-    primary = Color(0xFF63B3ED), background = Color(0xFF12161C), surface = Color(0xFF12161C), onBackground = Color(0xFFE2E8F0),
+    primary = Color(0xFF63B3ED), secondaryContainer = Color(0xFF2A4365), background = Color(0xFF12161C), surface = Color(0xFF12161C), onBackground = Color(0xFFE2E8F0),
     onSurface = Color(0xFFE2E8F0), onSurfaceVariant = Color(0xFFA0AEC0), outlineVariant = Color(0xFF2D3748),
 )
 

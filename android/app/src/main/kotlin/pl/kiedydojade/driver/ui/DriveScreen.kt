@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.util.Locale
@@ -125,21 +127,23 @@ private fun Buttons(state: DriveState, model: DriverViewModel, showStops: Boolea
     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(model::markAtStop, Modifier.weight(1f).heightIn(min = 56.dp),
-                enabled = standing && state.trip.phase == Phase.DRIVING) { Text(stringResource(R.string.i_am_at_stop)) }
+                enabled = standing && state.trip.phase == Phase.DRIVING) { Text(stringResource(R.string.i_am_at_stop), textAlign = TextAlign.Center) }
             Button(model::markDeparture, Modifier.weight(1f).heightIn(min = 56.dp),
                 enabled = standing && state.trip.phase == Phase.AT_STOP) { Text(stringResource(R.string.departing)) }
         }
         if (!standing) Text(stringResource(R.string.buttons_standing), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton({ model.showTrip(state.tripIndex - 1) }, Modifier.weight(1f), enabled = state.tripIndex > 0) {
-                Text(stringResource(R.string.previous_trip), maxLines = 1)
+            val padding = PaddingValues(horizontal = 8.dp)
+            OutlinedButton({ model.showTrip(state.tripIndex - 1) }, Modifier.weight(1f), enabled = state.tripIndex > 0,
+                contentPadding = padding) { Text(stringResource(R.string.previous_trip), maxLines = 1) }
+            OutlinedButton(toggle, Modifier.weight(1f), contentPadding = padding) {
+                Text(stringResource(if (showStops) R.string.show_map else R.string.show_stops), maxLines = 1)
             }
             OutlinedButton({ model.showTrip(state.tripIndex + 1) }, Modifier.weight(1f),
-                enabled = state.tripIndex < state.day.trips.lastIndex) { Text(stringResource(R.string.next_trip), maxLines = 1) }
-        }
-        OutlinedButton(toggle, Modifier.fillMaxWidth()) {
-            Text(stringResource(if (showStops) R.string.show_map else R.string.show_stops))
+                enabled = state.tripIndex < state.day.trips.lastIndex, contentPadding = padding) {
+                Text(stringResource(R.string.next_trip), maxLines = 1)
+            }
         }
     }
 }
