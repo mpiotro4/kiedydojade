@@ -13,6 +13,9 @@ released.
 Both build the image on GitHub and tell the server over SSH to run `deploy/deploy.sh`, which pulls it and restarts.
 The servers never build (a Maven build next to the running app froze one with 1.7 GB RAM).
 
+To merge into `develop` without a deploy, tick "Nie wdrażaj na dev" in the pull request's description (the line from
+`.github/pull_request_template.md`). The changes still go to dev with the next deploy.
+
 To ship a version:
 
 1. Create `release/x.y.z` from `develop`; fixes for this version go to it.
