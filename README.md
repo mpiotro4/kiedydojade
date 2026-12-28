@@ -116,6 +116,7 @@ Endpointy zwracają JSON z nazwami pól w `snake_case`. Czas bez przesunięcia t
 | `GET /api/vehicles?date=` | pojazdy z danego dnia | publiczny |
 | `GET /api/trip?trip_id=&time=` | zapisany kurs w wybranej chwili | publiczny |
 | `GET /api/schedule/options`, `GET /api/schedule?line=&direction=&stop=&at=` | tablica przystankowa | publiczny |
+| `GET /api/driver/brigades?line=&date=`, `GET /api/driver/day?line=&brigade=&date=` | dla aplikacji kierowcy: brygady linii; cały dzień brygady (kursy, przystanki, kształty; czasy w sekundach epoki) | publiczny |
 | `GET /api/segments`, `GET /api/segments/heat?from=&to=&days=&slot_from=&slot_to=&line=` | mapa cieplna (`days`: `weekday`, `saturday`, `sunday`, `all`; sloty to półgodziny 0–48) | publiczny |
 | `GET /health` | `200 ok`, gdy napływają nowe odczyty, inaczej `503` | publiczny |
 | `GET /api/dev/trip`, `GET /api/dev/schedule` | jak wyżej, z prognozą dla dowolnego dnia | hasło |
