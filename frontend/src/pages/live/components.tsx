@@ -158,6 +158,7 @@ export function Status() {
   return (
     <>
       <LiveControls />
+      {!atTime.value && offline.value && <span class="status-item offline-alert"><b>{t.live.offline}</b> {t.live.offlineShowing}</span>}
       {!atTime.value && meta.value && <StatusItem wide>{meta.value}</StatusItem>}
       {atTime.value && kept && <StatusItem>{t.retention.positions(kept.positions_days)}</StatusItem>}
       <NextPoll />

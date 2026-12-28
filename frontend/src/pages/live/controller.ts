@@ -236,18 +236,17 @@ export const clearBuses = () => buses.clear();
 
 export async function refresh() {
   if (atTime.value) { if (!playing.value) await loadAt(); return; }
-  if (schedNow.value) { await loadAt(true); return; }
   try {
     const s = await getJson<LiveSnapshot>('/api/live');
-    if (atTime.value || schedNow.value) return;          // the view was switched meanwhile
+    if (atTime.value) return;                             // the view was switched meanwhile
     setLines(s.lines);
     nextPollAt.value = s.next_poll_in_s == null ? null : Date.now() + s.next_poll_in_s * 1000;
     if (s.offline !== offline.value) {
       offline.value = s.offline;
-      if (selection.value) clearSelection();             // a vehicle (real) and a trip (timetable) are chosen differently
-      note.value = '';
+      // a vehicle (real) and a trip (timetable) are chosen differently; by timetable the trip stays
+      if (selection.value && !schedNow.value) clearSelection();
     }
-    if (offline.value) { await loadAt(true); return; }
+    if (schedNow.value || offline.value) { await loadAt(true); return; }
     meta.value = t.live.lastPoll(s.last_poll ? clock(s.last_poll) : '–');
     error.value = '';
     picture = { kind: 'live', snap: s };
@@ -271,8 +270,8 @@ export async function loadAt(now = false) {
     const s = await getJson<AtSnapshot>('/api/at?' + query({ time: when, source: now ? 'schedule' : source.value }));
     if (stale()) return;                                  // a newer request, or the view was switched meanwhile
     modeLabel.value = (s.mode === 'schedule' ? t.live.modeSchedule : t.live.modeRecorded) + s.at;
-    if (now) meta.value = offline.value ? '' : t.live.schedNowMeta(s.at.slice(11, 16));   // offline: the note says it
-    note.value = now && offline.value ? t.live.offline : s.note;
+    if (now) meta.value = offline.value ? '' : t.live.schedNowMeta(s.at.slice(11, 16));   // offline: the alert says it
+    note.value = s.note;
     error.value = '';
     picture = { kind: 'at', buses: s.buses };
     render();
@@ -412,7 +411,6 @@ export const toggleLive = () => setTime(atTime.value ? null : warsaw(new Date())
 /** live view: real positions, or where the timetable says the buses are now */
 export function setSchedNow(on: boolean) {
   if (schedNow.value === on) return;
-  offline.value = false;                   // the next live answer says again
   schedNow.value = on;
   if (selection.value) clearSelection();   // a vehicle (real) and a trip (timetable) are chosen differently
   note.value = ''; meta.value = '';

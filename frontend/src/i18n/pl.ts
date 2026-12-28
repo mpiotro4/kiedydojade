@@ -198,7 +198,8 @@ export const pl = {
     afterDeparture: (stop: string, scheduled: string | null) => `po odjeździe z: ${stop} (rozkład ${scheduled})`,
     // the status strip
     lastPoll: (at: string) => `ostatnie odpytanie: ${at}`,
-    offline: 'Brak pozycji GPS z miasta. Pokazuję autobusy według rozkładu.',
+    offline: 'API ZTM jest offline.',
+    offlineShowing: 'Autobusy według rozkładu.',
     modeSchedule: 'rozkład · ',
     modeRecorded: 'nagrane · ',
     schedNowMeta: (hm: string) => `rozkład na teraz (${hm}): pozycje wyliczone z rozkładu, nie z GPS`,
