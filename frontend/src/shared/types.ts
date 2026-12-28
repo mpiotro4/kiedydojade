@@ -196,7 +196,7 @@ export interface PlanPlaces { last_day: string; places: PlanPlace[] }
 
 export interface PlanPoint { name: string; code: string | null; lat: number; lon: number }
 
-export interface PlanPathStop { name: string; lat: number; lon: number; scheduled: string; expected: string }
+export interface PlanPathStop { name: string; code: string | null; lat: number; lon: number; scheduled: string; expected: string }
 
 export interface PlanVehicle { lat: number; lon: number; age_s: number; last_stop: string | null; delay_min: number | null }
 

@@ -506,7 +506,7 @@ public class PlannerService {
         for (int i = r.board(); i <= r.alight(); i++) {
             if (pattern.boards()[i]) {
                 Stop s = network.stops().get(pattern.stops()[i]);
-                stops.add(new PlanJson.PathStop(s.name(), degrees(s.lat()), degrees(s.lon()),
+                stops.add(new PlanJson.PathStop(s.name(), s.code(), degrees(s.lat()), degrees(s.lon()),
                         hm(network, i == r.alight() ? trip.arrival(i) : trip.departure(i)),
                         hm(network, i == r.alight() ? arrival : times.departure(r.pattern(), r.trip(), i))));
             }

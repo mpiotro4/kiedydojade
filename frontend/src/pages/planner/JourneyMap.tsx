@@ -5,7 +5,7 @@ import { cssVar, delayVarName } from '../../shared/delay';
 import { ago, esc, fmtDelay } from '../../shared/format';
 import { t } from '../../shared/i18n';
 import type { PlanJourney, PlanPlace } from '../../shared/types';
-import { isRide } from './journeys';
+import { isRide, pole } from './journeys';
 import { lineColor } from './modes';
 
 const STOPS_FROM_ZOOM = 14;      // closer than this every stop can be clicked
@@ -89,7 +89,9 @@ export function JourneyMap({ journey, from, to, places, onFrom, onTo }: {
       leg.stops.forEach((s, i) => {
         const end = i === 0 || i === leg.stops.length - 1;
         L.circleMarker([s.lat, s.lon], { radius: end ? 6 : 3.5, color: end ? fg : color, weight: end ? 2.5 : 1.5, fillColor: bg, fillOpacity: 1 })
-          .bindTooltip(`${esc(s.name)} <span class="muted">${esc(s.expected)}</span>`, { className: 'stop-tip' }).addTo(g);
+          // where to get on stays labelled: which of the poles of the junction it is
+          .bindTooltip(`${i === 0 ? `<b>${esc(leg.line)}</b> ` : ''}${esc(pole(s))} <span class="muted">${esc(s.expected)}</span>`,
+            { className: 'stop-tip', permanent: i === 0 && !small, direction: 'auto', offset: [0, 0] }).addTo(g);
       });
     }
     for (const leg of journey?.legs ?? []) {
@@ -111,7 +113,8 @@ export function JourneyMap({ journey, from, to, places, onFrom, onTo }: {
     const key = [from?.id, to?.id, journey?.id].join('|');
     if (key !== fitted.current && bounds.isValid()) {
       fitted.current = key;
-      m.fitBounds(bounds, { padding: small ? [30, 30] : [60, 60], maxZoom: journey ? 16 : 15 });
+      // not animated: Leaflet drops a second fit made while the first still moves
+      m.fitBounds(bounds, { animate: false, padding: small ? [30, 30] : [60, 60], maxZoom: journey ? 16 : 15 });
     }
   }, [journey, from, to]);
 

@@ -22,8 +22,8 @@ public final class PlanJson {
     /** {@code code}: the pole's number, or the metro platform's. */
     public record Point(String name, String code, double lat, double lon) {}
 
-    /** A stop on the way. */
-    public record PathStop(String name, double lat, double lon, String scheduled, String expected) {}
+    /** A stop on the way; {@code code} as in {@link Point}. */
+    public record PathStop(String name, String code, double lat, double lon, String scheduled, String expected) {}
 
     /** Where the leg's vehicle is now and how late it was at the last stop it was measured at. */
     public record Vehicle(double lat, double lon, long ageS, String lastStop, Double delayMin) {}
