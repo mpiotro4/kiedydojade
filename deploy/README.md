@@ -19,6 +19,8 @@ To ship a version:
 2. GitHub -> Releases -> "Draft a new release": new tag `vx.y.z`, target `release/x.y.z`, "Publish release".
 3. Afterwards merge `main` back into `develop` (pull request), so fixes made on the release branch are not lost.
 
+While the app restarts (or is down), Caddy answers 503 with `deploy/maintenance.html`, which reloads itself.
+
 To roll back: Actions -> "Deploy prod" -> "Run workflow" with the older tag. The database is not rolled back.
 The `prod` branch is the server's copy of what runs there; the workflow moves it, nobody commits to it.
 

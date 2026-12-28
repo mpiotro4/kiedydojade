@@ -16,6 +16,24 @@
 	# X-Forwarded-For is set by Caddy from the connection (it does not trust a client's own header), so the app's
 	# per-client limit sees the real address
 	reverse_proxy app:8134
+
+	# The app does not answer (restarting after a deploy, or down): a maintenance page instead of an empty 502.
+	# Only for errors Caddy makes itself; the app's own 503 on /health passes through as it is.
+	handle_errors 502 503 504 {
+		header Retry-After 15
+		header Cache-Control no-store
+		@data path /api/* /health
+		handle @data {
+			respond 503
+		}
+		handle {
+			root * /etc/caddy
+			rewrite * /maintenance.html
+			file_server {
+				status 503
+			}
+		}
+	}
 }
 
 # www. goes to the bare domain, so there is one address for each page. Its DNS record must point at this server too.
