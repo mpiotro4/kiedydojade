@@ -71,7 +71,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898341+github-actions[bot]@users.noreply.github.com"
           git read-tree "refs/tags/$TAG^{tree}"
-          git rm -r -q --cached --ignore-unmatch .github
+          git rm -r -q -f --cached --ignore-unmatch .github
           git read-tree --prefix=.github/ HEAD:.github
           commit=$(git commit-tree "$(git write-tree)" -p HEAD -p "refs/tags/$TAG^{commit}" -m "Release $TAG")
           git push origin "$commit:refs/heads/prod"
