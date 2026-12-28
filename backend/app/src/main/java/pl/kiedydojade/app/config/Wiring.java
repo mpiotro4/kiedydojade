@@ -16,6 +16,7 @@ import pl.kiedydojade.adapter.db.bus.JdbcFleetHistory;
 import pl.kiedydojade.adapter.db.bus.JdbcObservationStore;
 import pl.kiedydojade.adapter.db.diagnostics.JdbcStoreStats;
 import pl.kiedydojade.adapter.logging.MemoryLogBook;
+import pl.kiedydojade.adapter.db.timetable.JdbcDriverTimetable;
 import pl.kiedydojade.adapter.db.timetable.JdbcRideSearch;
 import pl.kiedydojade.adapter.db.timetable.JdbcTimetableView;
 import pl.kiedydojade.adapter.db.timetable.JdbcTimetableArchive;
@@ -37,6 +38,7 @@ import pl.kiedydojade.core.diagnostics.port.LogBook;
 import pl.kiedydojade.core.diagnostics.port.StoreStats;
 import pl.kiedydojade.core.bus.port.ObservationStore;
 import pl.kiedydojade.core.bus.port.PositionSource;
+import pl.kiedydojade.core.driver.port.DriverTimetable;
 import pl.kiedydojade.core.planner.port.RideSearch;
 import pl.kiedydojade.core.timetable.port.TimetableArchive;
 import pl.kiedydojade.core.timetable.port.TimetableSource;
@@ -162,6 +164,11 @@ class Wiring {
     @Bean
     TimetableView timetableView(WebDatabase web) {
         return new JdbcTimetableView(web.jdbc());
+    }
+
+    @Bean
+    DriverTimetable driverTimetable(WebDatabase web) {
+        return new JdbcDriverTimetable(web.jdbc());
     }
 
     /** Keeps the last 1500 log lines in memory for the diagnostics page. */
