@@ -28,9 +28,9 @@ public final class WebJson {
 
     /** nextPollInS: seconds until the server's next poll of the city API (negative: overdue); null before the first one. */
     public record LiveSnapshot(String now, List<String> lines, List<MatchedVehicle> vehicles,
-                               List<UnmatchedVehicle> unmatched, String lastPoll, String lastError, Double nextPollInS) {
+                               List<UnmatchedVehicle> unmatched, String lastPoll, boolean offline, Double nextPollInS) {
         public static LiveSnapshot empty(List<String> lines) {
-            return new LiveSnapshot(null, lines, new ArrayList<>(), new ArrayList<>(), null, null, null);
+            return new LiveSnapshot(null, lines, new ArrayList<>(), new ArrayList<>(), null, false, null);
         }
     }
 

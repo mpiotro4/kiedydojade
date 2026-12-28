@@ -38,7 +38,7 @@ function App() {
   const loadChart = () => {
     if (!sel) return;
     getJson<ParkingChart>('/api/parking/chart?' + query({ lot: sel, weekday, date }))
-      .then(setChart).catch(e => setErr(t.parking.chartError(e.message)));
+      .then(setChart).catch(e => setErr(t.parking.chartError(e)));
   };
 
   useMount(loadLots);

@@ -24,7 +24,9 @@ Ten dokument opisuje, co aplikacja robi i jak ją utrzymywać. Plan i historia d
 | `/diagnostyka` | Diagnostyka | hasło | `diagnostics.html`, `src/pages/diagnostics` |
 | `/agreement` | Zgodność z GTFS-RT | hasło | `agreement.html`, `src/pages/agreement` |
 
-O tym, co jest publiczne, decyduje [deploy/Caddyfile](deploy/Caddyfile). Lokalnie (bez Caddy) wszystko jest otwarte.
+O tym, co jest publiczne, decyduje [deploy/Caddyfile](deploy/Caddyfile). Lokalnie (bez Caddy) wszystko jest otwarte. Stronę o nowym początku adresu dopisz tam też do listy pod `@unknown`, inaczej odpowie „nie ma takiej strony”.
+
+Strony błędów (404, pozostałe 4xx, 5xx) to samodzielne pliki w `frontend/public/error/`. Spring Boot sam je wybiera dla przeglądarki, a API dalej odpowiada JSON-em.
 
 Wspólne dla stron:
 
@@ -38,6 +40,7 @@ Wspólne dla stron:
 
 - Autobusy i tramwaje wszystkich zbieranych linii (tramwaj ma czerwoną plakietkę, a numer pojazdu z literą T, bo numery taborowe tramwajów i autobusów się powtarzają). W kółku opóźnienie w minutach, na plakietce numer linii, strzałka pokazuje kierunek jazdy. Osobne oznaczenia mają: kierunek jeszcze niepotwierdzony, pozycja z rozkładu, brak sygnału i autobus niedopasowany do kursu.
 - **Wybór linii** z wyszukiwarką i przyciskami „wszystkie” / „żadna”. Filtruje mapę i tabele. Po otwarciu strony widać zawsze wszystkie linie; trasy rysują się przy wyborze do 10 linii.
+- **Gdy miasto nie udostępnia pozycji** (odpytania się nie udają i ostatnie udane jest starsze niż minuta), mapa na żywo sama pokazuje autobusy według rozkładu, z krótkim komunikatem, i wraca do GPS, gdy dane wrócą. Treść błędu widać tylko w diagnostyce.
 - **Panel boczny** (na telefonie arkusz wysuwany od dołu): Pojazdy, Niedopasowane (z powodem) i Szczegóły kursu.
 - **Szczegóły kursu** po kliknięciu autobusu lub wiersza: trasa i przystanki na mapie, godziny z rozkładu i zmierzone, opóźnienia, prognoza na dalsze przystanki, wykres opóźnienia i link do całego dnia pojazdu. Przy minionych przystankach widać prognozę sprzed ok. 15 min z oceną ✓ lub ✗.
 - **Przełącznik „Na żywo”.** Włączony pokazuje dane bieżące, z wyborem „rzeczywiste” albo „wg rozkładu” (gdzie autobusy powinny być teraz). Wyłączony otwiera wybór daty i godziny (czas Warszawy) z przyciskami ±5 min.

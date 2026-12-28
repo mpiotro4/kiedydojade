@@ -36,7 +36,7 @@ function App() {
       const reach = s.stops.find(x => x.name === f)?.reachable ?? [];
       setFrom(f);
       setTo(reach.includes(to) ? to : reach[0] ?? '');
-    }).catch(e => setErr(t.planner.stopsError(e.message)));
+    }).catch(e => setErr(t.planner.stopsError(e)));
   }, []);
 
   const load = () => {
@@ -49,7 +49,7 @@ function App() {
       setPlan(p);
       setNowS(Date.now() / 1000);
       setChosen(c => (p.rides.some(r => r.trip_id === c) ? c : p.rides[0]?.trip_id ?? null));
-    }).catch(e => { if (n === seq.current) setErr(t.planner.ridesError(e.message)); })
+    }).catch(e => { if (n === seq.current) setErr(t.planner.ridesError(e)); })
       .finally(() => { if (n === seq.current) setLoading(false); });
   };
 

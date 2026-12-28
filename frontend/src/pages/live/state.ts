@@ -12,6 +12,8 @@ import type { Route, TripDetail } from '../../shared/types';
  */
 export const atTime = signal<string | null>(null);
 export const schedNow = signal(false);
+/** live, but the server has no fresh positions from the city: the timetable's are shown, whatever schedNow says */
+export const offline = signal(false);
 export const playing = signal(false);
 /** for a chosen moment: '' = recorded for the past and timetable for the future, 'schedule' = timetable only */
 export const source = signal<'' | 'schedule'>('');
