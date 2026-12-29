@@ -21,6 +21,9 @@ const SOON_S = 3600;
 const hash = () => new URLSearchParams(location.hash.slice(1));
 const saved = (k: 'from' | 'to') => hash().get(k) ?? localStorage.getItem('plan.' + k);
 
+/** 'YYYY-MM-DD' as DD.MM */
+const dayMonth = (d: string) => `${d.slice(8, 10)}.${d.slice(5, 7)}`;
+
 /** the server says it is busy or not ready yet (429, 503): worth asking again */
 const isBusy = (e: Error) => /HTTP (429|503)/.test(e.message);
 
@@ -54,7 +57,10 @@ function App() {
   };
   useEffect(loadStops, []);
 
-  const key = from && to && from.id !== to.id ? query({ from: from.id, to: to.id, at: live ? null : when, ...optionsQuery(options) }) : '';
+  // the timetable goes from today a week ahead; a link may ask for another day
+  const today = warsaw(new Date()).slice(0, 10), day = when.slice(0, 10);
+  const noTimetable = !live && !!stops && (day < today || day > stops.last_day);
+  const key = from && to && from.id !== to.id && !noTimetable ? query({ from: from.id, to: to.id, at: live ? null : when, ...optionsQuery(options) }) : '';
   const load = () => {
     clearTimeout(retry.current);
     const n = ++seq.current;
@@ -112,7 +118,7 @@ function App() {
                 <button class={live ? '' : 'on'} aria-pressed={!live}
                         onClick={() => { if (live) setWhen(warsaw(new Date())); setLive(false); }}>{t.planner.otherTime}</button>
               </div>
-              {!live && <DateTimeInput24 value={when} onChange={setWhen} />}
+              {!live && <DateTimeInput24 value={when} onChange={setWhen} min={today} max={stops?.last_day} />}
             </div>
             <OptionsForm value={options} onChange={setOptions} />
           </div>
@@ -120,6 +126,7 @@ function App() {
           <div class="plan-results" aria-live="polite">
             {key ? <h2 class="plan-head">{live || !data ? t.planner.results : t.planner.resultsFrom(data.at.slice(11), `${data.at.slice(8, 10)}.${data.at.slice(5, 7)}`)}
               {loading && <span class="spin" aria-label={t.planner.refreshing} />}</h2>
+              : noTimetable ? <p class="plan-empty">{t.planner.otherDays(dayMonth(today), dayMonth(stops.last_day))}</p>
               : stops && <p class="plan-empty">{t.planner.chooseStops}</p>}
             {problem && <div class="plan-err" role="alert">{problem}</div>}
             {data && !data.forecast && <div class="plan-info">{t.planner.timetableOnly}</div>}
