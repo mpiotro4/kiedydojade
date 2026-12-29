@@ -137,6 +137,7 @@ th { font-weight: 600; color: var(--soft); font-size: 12px; }
 .pick-pop.up { top: auto; bottom: calc(100% + 4px); }
 .pick .pick-pop button { font: inherit; font-size: 14px; color: var(--fg); background: none; border: 0; border-radius: 6px; cursor: pointer; }
 .pick .pick-pop button:hover { background: var(--hover); }
+.pick .pick-pop button:disabled { opacity: .35; cursor: default; background: none; }
 .pick .pick-pop button.on { background: var(--fg); color: var(--bg); }
 .pick-cols { display: flex; gap: 6px; }
 .pick-col { display: flex; flex-direction: column; max-height: 200px; overflow-y: auto; min-width: 48px; font-variant-numeric: tabular-nums; }

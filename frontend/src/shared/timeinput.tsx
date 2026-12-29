@@ -10,6 +10,16 @@ import { pad } from './format';
 const HOURS = Array.from({ length: 24 }, (_, i) => pad(i));
 const MINUTES = Array.from({ length: 60 }, (_, i) => pad(i));
 
+/** where a popup would be cut off on the right: at the window's edge or at that of a scrolled panel it is in */
+function rightEdge(el: HTMLElement) {
+  let edge = window.innerWidth;
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    const css = getComputedStyle(p);
+    if (css.display !== 'contents' && css.overflowX !== 'visible') edge = Math.min(edge, p.getBoundingClientRect().left + p.clientLeft + p.clientWidth);
+  }
+  return edge;
+}
+
 /** a button that opens a small popup next to it; the popup flips above the button when the room below is short */
 function Popup({ label, title, disabled, children, className }: {
   label: string; title?: string; disabled?: boolean; className?: string; children: (close: () => void) => ComponentChildren;
@@ -24,8 +34,12 @@ function Popup({ label, title, disabled, children, className }: {
     if (!open || !root.current || !pop.current) return;
     const b = root.current.getBoundingClientRect(), h = pop.current.offsetHeight, w = pop.current.offsetWidth;
     setUp(window.innerHeight - b.bottom < h + 8 && b.top > window.innerHeight - b.bottom);
-    setShift(Math.min(0, window.innerWidth - 8 - (b.left + w)));   // keep it inside the window on the right
-    pop.current.querySelector<HTMLElement>('[aria-selected=true], .on')?.scrollIntoView({ block: 'center' });
+    setShift(Math.min(0, rightEdge(root.current) - 8 - (b.left + w)));
+    // only the lists scroll to the chosen value, not the page
+    pop.current.querySelectorAll<HTMLElement>('.pick-col').forEach(col => {
+      const on = col.querySelector<HTMLElement>('.on');
+      if (on) col.scrollTop += on.getBoundingClientRect().top - col.getBoundingClientRect().top - (col.clientHeight - on.offsetHeight) / 2;
+    });
   }, [open]);
 
   useEffect(() => {
@@ -73,10 +87,11 @@ const WEEKDAYS = Array.from({ length: 7 }, (_, i) => new Date(Date.UTC(2024, 0, 
 const MONTHS = (y: number, m: number) => new Date(Date.UTC(y, m, 1)).toLocaleDateString(document.documentElement.lang || 'pl', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const iso = (y: number, m: number, d: number) => new Date(Date.UTC(y, m, d)).toISOString().slice(0, 10);
 
-interface DateProps { value: string; onChange: (yyyymmdd: string) => void; title?: string; disabled?: boolean }
+/** min, max: the first and the last 'YYYY-MM-DD' that can be chosen */
+interface DateProps { value: string; onChange: (yyyymmdd: string) => void; title?: string; disabled?: boolean; min?: string; max?: string }
 
 /** value and result are 'YYYY-MM-DD'; shown as DD.MM.YYYY */
-export function DateInput24({ value, onChange, title, disabled }: DateProps) {
+export function DateInput24({ value, onChange, title, disabled, min, max }: DateProps) {
   const [y0, m0] = (value || iso(new Date().getFullYear(), new Date().getMonth(), 1)).split('-').map(Number);
   const [view, setView] = useState<[number, number]>([y0, m0 - 1]);
   const [vy, vm] = view;
@@ -90,9 +105,9 @@ export function DateInput24({ value, onChange, title, disabled }: DateProps) {
       {close => (
         <div class="pick-cal">
           <div class="pick-cal-head">
-            <button type="button" aria-label="‹" onClick={() => go(-1)}>‹</button>
+            <button type="button" aria-label="‹" disabled={!!min && iso(vy, vm, 1) <= min} onClick={() => go(-1)}>‹</button>
             <b>{MONTHS(vy, vm)}</b>
-            <button type="button" aria-label="›" onClick={() => go(1)}>›</button>
+            <button type="button" aria-label="›" disabled={!!max && iso(vy, vm, days) >= max} onClick={() => go(1)}>›</button>
           </div>
           <div class="pick-grid">
             {WEEKDAYS.map((d, i) => <i key={i}>{d}</i>)}
@@ -100,6 +115,7 @@ export function DateInput24({ value, onChange, title, disabled }: DateProps) {
             {Array.from({ length: days }, (_, i) => {
               const day = iso(vy, vm, i + 1);
               return <button type="button" key={day} class={(day === value ? 'on ' : '') + (day === today ? 'today' : '')}
+                             disabled={(!!min && day < min) || (!!max && day > max)}
                              onClick={() => { onChange(day); close(); }}>{i + 1}</button>;
             })}
           </div>
@@ -109,14 +125,14 @@ export function DateInput24({ value, onChange, title, disabled }: DateProps) {
   );
 }
 
-interface DateTimeProps { value: string; onChange: (local: string) => void; title?: string }
+interface DateTimeProps { value: string; onChange: (local: string) => void; title?: string; min?: string; max?: string }
 
 /** value and result are 'YYYY-MM-DDTHH:MM' (what datetime-local used); empty value shows a blank date and 12:00 */
-export function DateTimeInput24({ value, onChange, title }: DateTimeProps) {
+export function DateTimeInput24({ value, onChange, title, min, max }: DateTimeProps) {
   const date = value.slice(0, 10), time = value.slice(11, 16) || '12:00';
   return (
     <span class="datetime24" title={title}>
-      <DateInput24 value={date} onChange={d => onChange(`${d}T${time}`)} />
+      <DateInput24 value={date} min={min} max={max} onChange={d => onChange(`${d}T${time}`)} />
       <TimeInput24 value={time} onChange={tm => date && onChange(`${date}T${tm}`)} />
     </span>
   );

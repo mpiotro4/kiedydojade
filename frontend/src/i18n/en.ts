@@ -157,6 +157,7 @@ export const en: Texts = {
     marginTip: 'this much time is left at every change, besides the walk',
     marginAtLeast: (n: number) => `${n} min`,
     noPositions: 'Vehicle positions are not coming in right now, so the times may miss delays.',
+    otherDays: (first: string, last: string) => `The planner has the timetable from today (${first}) to ${last}. Choose a day in that range.`,
     timetableOnly: 'For this time we only give the timetable: we know the traffic for today, from now on.',
     earliest: 'arrives first',
     leavingNow: 'now',

@@ -164,6 +164,7 @@ export const pl = {
     marginTip: 'tyle czasu zostaje przy każdej przesiadce, oprócz dojścia',
     marginAtLeast: (n: number) => `${n} min`,
     noPositions: 'Pozycje pojazdów teraz nie napływają, więc godziny mogą nie uwzględniać opóźnień.',
+    otherDays: (first: string, last: string) => `Planer zna rozkład od dziś (${first}) do ${last}. Wybierz dzień z tego zakresu.`,
     timetableOnly: 'Dla tego terminu podajemy tylko rozkład: sytuację na drogach znamy na dziś, od teraz.',
     earliest: 'najwcześniej u celu',
     leavingNow: 'teraz',
