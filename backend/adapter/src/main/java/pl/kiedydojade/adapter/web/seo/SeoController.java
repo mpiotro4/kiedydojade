@@ -14,8 +14,8 @@ import pl.kiedydojade.adapter.web.PublicUrl;
 /** What crawlers ask for first: {@code /robots.txt} and the list of the public pages. */
 @RestController
 public class SeoController {
-    /** The pages anyone may open, as in deploy/Caddyfile. */
-    private static final List<String> PAGES = List.of("/", "/rozklad", "/heatmapa", "/autobus", "/o-projekcie");
+    /** The pages for search results: those open in deploy/Caddyfile, without /autobus (noindex, see vite.config.ts). */
+    private static final List<String> PAGES = List.of("/", "/rozklad", "/heatmapa", "/o-projekcie");
 
     private final String url;
 
