@@ -4,7 +4,18 @@
 main.page-main.bus-page { max-width: none; }
 .bus-page .controls.zoom { margin-bottom: var(--s2); }
 .bus-page .controls.zoom button:disabled { opacity: .5; cursor: default; }
-.bus-page .bus-lines { font-size: 13px; padding-bottom: 6px; }
+.bus-page .linefield { min-width: 150px; }
+.bus-page .linefield-pop { width: min(360px, calc(100vw - 24px)); }
+/* phones: the field can be at the right edge, so the grid hangs from the row of controls instead */
+@media (max-width: 640px) {
+  .bus-page .controls { position: relative; }
+  .bus-page .linefield { position: static; }
+  .bus-page .linefield-pop { top: auto; margin-top: 4px; width: 100%; }
+}
+.bus-empty { max-width: 420px; margin: var(--s5) auto; padding: var(--s5); text-align: center; border: 1px solid var(--line); border-radius: var(--radius); }
+.bus-empty b { font-size: var(--fs-lg); }
+.bus-empty p { color: var(--soft); }
+.bus-empty button { font: inherit; font-weight: 600; padding: 8px 16px; border: 0; border-radius: 6px; background: var(--accent); color: #fff; cursor: pointer; }
 .bus-page .stats { margin-bottom: var(--s3); }
 .line-badge { display: inline-block; padding: 0 7px; border-radius: 5px; background: var(--fg); color: var(--bg); font-weight: 700; }
 

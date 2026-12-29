@@ -9,12 +9,18 @@ import { DataTable, type Col } from '../../shared/table';
 import type { DayRun, DayTrip, DayVehicles, VehicleDay } from '../../shared/types';
 import { DayChart, dayExtent } from './DayChart';
 import './bus.css';
+import { LineSelect } from '../../shared/lineselect';
 
 // One bus through its whole day: ?vehicle=1710&date=2026-12-06 (date: a service day, by default today). The page
 // picks the bus by its line first (then its brigade and hours); the vehicle number is only in the URL and the label.
 // The live page's trip panel links here for the bus it shows.
 
 const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw' }).format(new Date());
+
+const dayBefore = (day: string) => {
+  const [y, m, d] = day.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10);
+};
 
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 
@@ -68,9 +74,10 @@ function App() {
     history.replaceState(null, '', '?' + query({ vehicle, date: date === today() ? '' : date }));
     loadDay();
   }, [vehicle, date]);
-  useEffect(() => {
+  const loadVehicles = () => {
     getJson<DayVehicles>('/api/vehicles?' + query({ date })).then(setVehicles).catch(() => setVehicles(null));
-  }, [date]);
+  };
+  useEffect(loadVehicles, [date]);
   // a vehicle from the link says its line; choosing a line takes the first bus on it
   const runs = vehicles?.vehicles ?? [];
   const lines = [...new Set(runs.map(r => r.line))];
@@ -84,8 +91,11 @@ function App() {
     setLine(l);
     setVehicle(runs.find(r => r.line === l)?.vehicle ?? '');
   };
+  const pickDate = (d: string) => { setDate(d); setLine(''); setVehicle(''); };
+  // the list of the chosen day, not the one still shown while the new day loads
+  const noRuns = vehicles?.date === date && !runs.length;
   const runKey = (r: DayRun) => `${r.brigade}/${r.vehicle}`;
-  useInterval(() => { if (date === today()) loadDay(); }, 60000, true);   // a past day does not change
+  useInterval(() => { if (date === today()) { loadDay(); loadVehicles(); } }, 60000, true);   // a past day does not change
 
   const shown = day && day.vehicle === vehicle && day.date === date ? day : null;
   const rows = shown?.trips.map(tripRow) ?? [];
@@ -119,24 +129,24 @@ function App() {
         <div class="controls">
           <label>{t.bus.date}
             <input type="date" value={date} max={today()}
-                   onChange={e => { setDate(e.currentTarget.value || today()); setLine(''); setVehicle(''); }} />
+                   onChange={e => pickDate(e.currentTarget.value || today())} />
           </label>
-          <label>{t.common.line}
-            <select value={line} onChange={e => pickLine(e.currentTarget.value)}>
-              <option value="">{t.bus.chooseLine}</option>
-              {lines.map(l => <option key={l} value={l}>{l}</option>)}
-            </select>
-          </label>
+          <LineSelect label={t.common.line} value={line} lines={lines} placeholder={t.bus.chooseLine} onPick={pickLine} />
           <label>{t.bus.bus}
             <select value={chosen ? runKey(chosen) : ''}
                     disabled={!ofLine.length} onChange={e => setVehicle(e.currentTarget.value.split('/')[1] ?? '')}>
               {ofLine.map(r => <option key={runKey(r)} value={runKey(r)}>{t.bus.runLabel(r.brigade, r.from, r.to, r.vehicle)}</option>)}
             </select>
           </label>
-          {vehicles && !runs.length && <span class="muted bus-lines">{t.bus.noRuns}</span>}
         </div>
 
-        {!vehicle ? <p class="muted">{t.bus.pick}</p>
+        {noRuns && !vehicle ? (
+          <div class="bus-empty" role="status">
+            <b>{t.bus.noRuns(date === today() ? '' : date)}</b>
+            <p>{t.bus.otherDate}</p>
+            <button type="button" onClick={() => pickDate(dayBefore(date))}>{t.bus.previousDay}</button>
+          </div>
+        ) : !vehicle ? <p class="muted">{t.bus.pick}</p>
           : !shown ? (!err && <p class="muted">{t.common.loading}</p>)
           : !shown.trips.length ? <p class="muted">{t.bus.noTrips}</p>
           : (
