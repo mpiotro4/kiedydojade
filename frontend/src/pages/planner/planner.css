@@ -47,6 +47,17 @@
 .plan-when input { font: inherit; font-size: 14px; padding: 5px 8px; border: 1px solid var(--line); border-radius: var(--radius);
                    background: var(--bg); color: var(--fg); }
 
+.plan-options { display: flex; gap: var(--s2) var(--s3); flex-wrap: wrap; align-items: center; margin-top: var(--s2); font-size: var(--fs-sm); color: var(--soft); }
+.plan-options label { display: inline-flex; gap: 6px; align-items: center; }
+.plan-options select { font: inherit; padding: 5px 6px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); color: var(--fg); }
+.mode-toggles { display: inline-flex; gap: 6px; flex-wrap: wrap; flex-basis: 100%; }
+.mode-toggles button { display: inline-flex; gap: 6px; align-items: center; font: inherit; padding: 5px 10px 5px 6px; border: 1px solid var(--line);
+                       border-radius: var(--radius); background: var(--bg); color: var(--soft); cursor: pointer; text-decoration: line-through; }
+.mode-toggles button.on { color: var(--fg); border-color: var(--link); text-decoration: none; }
+.mode-toggles button:disabled { cursor: default; }
+.mode-toggles button:not(.on) .mode { opacity: 0.35; }
+.plan-empty .link { font: inherit; padding: 0; border: 0; background: none; color: var(--link); text-decoration: underline; cursor: pointer; }
+
 .plan-results { display: grid; gap: var(--s2); }
 .plan-head { display: flex; align-items: center; gap: var(--s2); font-weight: 600; font-size: 15px; min-height: 22px; margin: 0; }
 .spin { width: 12px; height: 12px; border: 2px solid var(--line); border-top-color: var(--link); border-radius: 50%; animation: spin .8s linear infinite; }

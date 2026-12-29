@@ -8,6 +8,7 @@ import { DateTimeInput24 } from '../../shared/timeinput';
 import type { Plan, PlanPlace, PlanPlaces } from '../../shared/types';
 import { JourneyMap } from './JourneyMap';
 import { JourneyCard } from './journeys';
+import { EVERY_WAY, OptionsForm, optionsQuery, readOptions, saveOptions } from './options';
 import { indexPlaces, remember } from './places';
 import { StopPicker } from './StopPicker';
 import './planner.css';
@@ -29,6 +30,7 @@ function App() {
   const [to, setTo] = useState<PlanPlace | null>(null);
   const [live, setLive] = useState(() => !hash().get('at'));
   const [when, setWhen] = useState(() => hash().get('at') ?? warsaw(new Date()));     // the chosen moment when not live
+  const [options, setOptions] = useState(() => readOptions(hash()));
   const [plan, setPlan] = useState<{ key: string; data: Plan } | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
   const [nowS, setNowS] = useState(() => Date.now() / 1000);
@@ -52,7 +54,7 @@ function App() {
   };
   useEffect(loadStops, []);
 
-  const key = from && to && from.id !== to.id ? query({ from: from.id, to: to.id, at: live ? null : when }) : '';
+  const key = from && to && from.id !== to.id ? query({ from: from.id, to: to.id, at: live ? null : when, ...optionsQuery(options) }) : '';
   const load = () => {
     clearTimeout(retry.current);
     const n = ++seq.current;
@@ -72,9 +74,10 @@ function App() {
   };
   useEffect(() => {
     if (!stops) return;
-    history.replaceState(null, '', '#' + query({ from: from?.id, to: to?.id, at: live ? null : when }));
+    history.replaceState(null, '', '#' + query({ from: from?.id, to: to?.id, at: live ? null : when, ...optionsQuery(options) }));
     load();
   }, [stops, key]);
+  useEffect(() => saveOptions(options), [options]);
   useInterval(() => { if (live) load(); }, REFRESH_S * 1000, true);
 
   const pick = (which: 'from' | 'to') => (p: PlanPlace) => {
@@ -111,6 +114,7 @@ function App() {
               </div>
               {!live && <DateTimeInput24 value={when} onChange={setWhen} />}
             </div>
+            <OptionsForm value={options} onChange={setOptions} />
           </div>
 
           <div class="plan-results" aria-live="polite">
@@ -120,7 +124,8 @@ function App() {
             {problem && <div class="plan-err" role="alert">{problem}</div>}
             {data && !data.forecast && <div class="plan-info">{t.planner.timetableOnly}</div>}
             {data && data.forecast && soon && !data.positions && <div class="plan-info">{t.planner.noPositions}</div>}
-            {data && !data.journeys.length && <div class="plan-empty">{t.planner.none}</div>}
+            {data && !data.journeys.length && <div class="plan-empty">{t.planner.none}
+              {query(optionsQuery(options)) && <> <button type="button" class="link" onClick={() => setOptions(EVERY_WAY)}>{t.planner.resetOptions}</button></>}</div>}
             {data?.journeys.map(j => (
               <JourneyCard key={j.id} j={j} on={j.id === chosen} first={j.id === first} clock={live ? nowS : null} onPick={() => setChosen(j.id)} />
             ))}

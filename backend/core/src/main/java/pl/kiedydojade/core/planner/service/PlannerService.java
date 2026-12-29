@@ -25,6 +25,7 @@ import pl.kiedydojade.core.planner.network.TransitNetwork.Trip;
 import pl.kiedydojade.core.planner.network.TransitNetwork.Walk;
 import pl.kiedydojade.core.planner.port.NetworkSource;
 import pl.kiedydojade.core.planner.port.RideHistory;
+import pl.kiedydojade.core.planner.routing.Choice;
 import pl.kiedydojade.core.planner.routing.Itinerary;
 import pl.kiedydojade.core.planner.routing.LiveTimes;
 import pl.kiedydojade.core.planner.routing.Raptor;
@@ -93,7 +94,7 @@ public class PlannerService {
 
     private record Loaded(TransitNetwork network, PlanJson.Places places, Instant at) {}
 
-    private record Question(String from, String to, Instant at, Instant asOf) {}
+    private record Question(String from, String to, Instant at, Choice choice, Instant asOf) {}
 
     /** What is known of a vehicle on a trip. {@code lost}: it has stopped sending positions. */
     private record Seen(double lat, double lon, Instant time, String lastStop, Double delayMin, boolean lost) {}
@@ -165,24 +166,24 @@ public class PlannerService {
     // ---------------------------------------------------------------- connections
 
     /** The next connections between two places (their ids), setting off at {@code at} or later; null: now. */
-    public PlanJson.Plan plan(String fromId, String toId, Instant at) {
+    public PlanJson.Plan plan(String fromId, String toId, Instant at, Choice choice) {
         TransitNetwork network = loaded.network();
         Live now = live(network);
-        var question = new Question(fromId, toId, at, now.times().asOf());
+        var question = new Question(fromId, toId, at, choice, now.times().asOf());
         synchronized (answers) {
             PlanJson.Plan known = answers.get(question);
             if (known != null) {
                 return known;
             }
         }
-        PlanJson.Plan plan = plan(network, now, network.place(fromId), network.place(toId), at);
+        PlanJson.Plan plan = plan(network, now, network.place(fromId), network.place(toId), at, choice);
         synchronized (answers) {
             answers.put(question, plan);
         }
         return plan;
     }
 
-    private PlanJson.Plan plan(TransitNetwork network, Live now, Place from, Place to, Instant at) {
+    private PlanJson.Plan plan(TransitNetwork network, Live now, Place from, Place to, Instant at, Choice choice) {
         Instant asOf = now.times().asOf();
         Instant moment = at == null ? asOf : at;
         boolean forecast = !moment.isBefore(asOf.minus(NOW_TOLERANCE)) && nearFuture(moment, asOf);
@@ -190,8 +191,8 @@ public class PlannerService {
 
         List<PlanJson.Journey> journeys = new ArrayList<>();
         walkOnly(network, from, to, moment).ifPresent(journeys::add);
-        for (Itinerary it : search(traffic, from, to, network.seconds(moment), forecast)) {
-            journeys.add(journey(traffic, it, forecast));
+        for (Itinerary it : search(traffic, from, to, network.seconds(moment), forecast, choice)) {
+            journeys.add(journey(traffic, it, forecast, choice));
         }
         return new PlanJson.Plan(Times.local(moment).format(TimeFormat.DATE_TIME_INPUT.formatter()), moment.getEpochSecond(),
                 at == null, forecast, now.positions(), point(from), point(to), journeys);
@@ -202,10 +203,10 @@ public class PlannerService {
                 || moment.isBefore(asOf.plus(FORECAST_AHEAD));
     }
 
-    private List<Itinerary> search(Live traffic, Place from, Place to, int start, boolean forecast) {
+    private List<Itinerary> search(Live traffic, Place from, Place to, int start, boolean forecast, Choice choice) {
         TransitNetwork network = traffic.network();
         LiveTimes times = traffic.times();
-        Raptor raptor = new Raptor(network, times);
+        Raptor raptor = new Raptor(network, times, choice);
         List<Itinerary> kept = new ArrayList<>();
         int at = start;
         for (int n = 0; n < SEARCHES && kept.size() <= SHOWN; n++) {
@@ -221,7 +222,7 @@ public class PlannerService {
                 break;
             }
             for (Itinerary it : found) {
-                if (feasible(network, times, it) && kept.stream().noneMatch(k -> beats(times, k, it))) {
+                if (feasible(times, it, choice) && kept.stream().noneMatch(k -> beats(times, k, it))) {
                     kept.removeIf(k -> beats(times, it, k));
                     kept.add(it);
                 }
@@ -239,7 +240,7 @@ public class PlannerService {
     }
 
     /** Whether every change still works by the expected times (the last forecasts may have come after the search). */
-    private static boolean feasible(TransitNetwork network, LiveTimes times, Itinerary it) {
+    private static boolean feasible(LiveTimes times, Itinerary it, Choice choice) {
         int ready = Integer.MIN_VALUE;
         for (Itinerary.Part part : it.parts()) {
             if (part instanceof Itinerary.Walk w) {
@@ -248,7 +249,7 @@ public class PlannerService {
                 if (times.departure(r.pattern(), r.trip(), r.board()) < ready) {
                     return false;
                 }
-                ready = times.arrival(r.pattern(), r.trip(), r.alight()) + Raptor.CHANGE_S;
+                ready = times.arrival(r.pattern(), r.trip(), r.alight()) + choice.changeS();
             }
         }
         return true;
@@ -406,7 +407,7 @@ public class PlannerService {
                 null, null, false, 0, min, false, List.of(leg)));
     }
 
-    private PlanJson.Journey journey(Live traffic, Itinerary it, boolean forecast) {
+    private PlanJson.Journey journey(Live traffic, Itinerary it, boolean forecast, Choice choice) {
         TransitNetwork network = traffic.network();
         LiveTimes times = traffic.times();
         int start = it.start(times);
@@ -437,7 +438,7 @@ public class PlannerService {
         Itinerary.Ride last = it.rides().getLast();
         LiveTimes.Expected e = times.get(last.pattern(), last.trip());
         int after = end - times.arrival(last.pattern(), last.trip(), last.alight());
-        PlanJson.Scheduled scheduled = byTimetable(network, it);
+        PlanJson.Scheduled scheduled = byTimetable(network, it, choice);
         int duration = minutes(end - start);
         return new PlanJson.Journey(id.toString().strip(), epoch(network, start), hm(network, start), epoch(network, end),
                 hm(network, end), duration, scheduled, duration - scheduled.durationMin(),
@@ -450,7 +451,7 @@ public class PlannerService {
      * The same way as the timetable promises it: the first ride at its scheduled time, then at each change the next trip
      * of the same line that can be made.
      */
-    private static PlanJson.Scheduled byTimetable(TransitNetwork network, Itinerary it) {
+    private static PlanJson.Scheduled byTimetable(TransitNetwork network, Itinerary it, Choice choice) {
         int start = -1;
         int before = 0;
         int at = 0;
@@ -464,7 +465,7 @@ public class PlannerService {
                 if (start < 0) {
                     start = trip.departure(r.board()) - before;
                 } else {
-                    int ready = at + Raptor.CHANGE_S;
+                    int ready = at + choice.changeS();
                     int t = r.trip();
                     while (t > 0 && trips[t - 1].departure(r.board()) >= ready) {
                         t--;

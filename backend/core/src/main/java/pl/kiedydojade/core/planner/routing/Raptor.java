@@ -18,16 +18,14 @@ import pl.kiedydojade.core.planner.network.TransitNetwork.Walk;
  * <p>Holds working memory for one search at a time: one instance per request.
  */
 public final class Raptor {
-    /** Rides in one connection at most, so three changes. */
-    public static final int MAX_RIDES = 4;
-    /** Kept in hand at every change, on top of the walk. */
-    public static final int CHANGE_S = 60;
+    private static final int MAX_RIDES = Choice.MOST_CHANGES + 1;
     /** Nobody waits longer than this at a stop. */
     private static final int MAX_WAIT_S = 6 * 3600;
     private static final int NEVER = Integer.MAX_VALUE;
 
     private final TransitNetwork net;
     private final LiveTimes live;
+    private final Choice choice;
     private final int[][] ready = new int[MAX_RIDES + 1][];       // [rides][stop]: earliest one can board there
     private final int[][] cameFrom = new int[MAX_RIDES + 1][];    // ... having got off (or started) at this stop
     private final int[][] ridePattern = new int[MAX_RIDES + 1][]; // [rides][stop]: the last ride to the stop
@@ -40,9 +38,10 @@ public final class Raptor {
     private final int[] targetStop;
     private final int[] firstCall;                                // per pattern: where to start scanning; -1: not at all
 
-    public Raptor(TransitNetwork net, LiveTimes live) {
+    public Raptor(TransitNetwork net, LiveTimes live, Choice choice) {
         this.net = net;
         this.live = live;
+        this.choice = choice;
         int n = net.stops().size();
         for (int k = 0; k <= MAX_RIDES; k++) {
             ready[k] = new int[n];
@@ -91,7 +90,7 @@ public final class Raptor {
 
         List<Itinerary> found = new ArrayList<>();
         int best = NEVER;
-        for (int k = 1; k <= MAX_RIDES && !marked.isEmpty(); k++) {
+        for (int k = 1; k <= choice.maxChanges() + 1 && !marked.isEmpty(); k++) {
             Arrays.fill(firstCall, -1);
             for (int s : marked) {
                 for (Call c : net.callsAt(s)) {
@@ -106,6 +105,9 @@ public final class Raptor {
                     continue;
                 }
                 Pattern pattern = net.patterns().get(p);
+                if (!choice.modes().contains(pattern.mode())) {
+                    continue;
+                }
                 int trip = -1;
                 int board = -1;
                 for (int i = firstCall[p]; i < pattern.stops().length; i++) {
@@ -143,7 +145,7 @@ public final class Raptor {
             }
             marked = new ArrayList<>();
             for (int s : reached) {
-                int off = arrived[s] + CHANGE_S;
+                int off = arrived[s] + choice.changeS();
                 reach(k, s, s, off, marked);
                 for (Walk w : net.walksFrom(s)) {
                     reach(k, w.to(), s, off + w.seconds(), marked);

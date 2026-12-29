@@ -16,6 +16,7 @@ import pl.kiedydojade.core.bus.port.ObservationStore;
 import pl.kiedydojade.core.bus.tracking.LiveTracking;
 import pl.kiedydojade.core.config.KiedyProperties;
 import pl.kiedydojade.core.forecast.forecaster.NaiveForecaster;
+import pl.kiedydojade.core.planner.routing.Choice;
 import pl.kiedydojade.domain.bus.AgreementStats;
 import pl.kiedydojade.domain.bus.FilterSettings;
 import pl.kiedydojade.domain.bus.Observation;
@@ -74,7 +75,7 @@ class PlannerServiceTest {
                         name(p.trip().stops().getLast().name()))).toList();
         assertThat(names).isNotEmpty();
         var rides = names.stream().filter(n -> !n.get(0).equals(n.get(1)))
-                .flatMap(n -> planner.plan(id(n.get(0)), id(n.get(1)), null).journeys().stream())
+                .flatMap(n -> planner.plan(id(n.get(0)), id(n.get(1)), null, Choice.ANY).journeys().stream())
                 .flatMap(j -> j.legs().stream()).filter(l -> "live".equals(l.source())).toList();
 
         assertThat(rides).isNotEmpty().allSatisfy(l -> {
@@ -92,7 +93,7 @@ class PlannerServiceTest {
 
     @Test
     void connectionsAreInOrderAndLeaveFromNowOn() {
-        var plan = planner.plan(id("Metro Marymont"), id("Olesin"), null);
+        var plan = planner.plan(id("Metro Marymont"), id("Olesin"), null, Choice.ANY);
 
         assertThat(plan.live()).isTrue();
         assertThat(plan.forecast()).isTrue();
@@ -103,7 +104,7 @@ class PlannerServiceTest {
 
     @Test
     void anotherDayIsByTheTimetableAlone() {
-        var plan = planner.plan(id("Metro Marymont"), id("Olesin"), Instant.parse("2026-12-07T09:00:00Z"));
+        var plan = planner.plan(id("Metro Marymont"), id("Olesin"), Instant.parse("2026-12-07T09:00:00Z"), Choice.ANY);
 
         assertThat(plan.forecast()).isFalse();
         assertThat(plan.journeys()).isNotEmpty().allSatisfy(j -> {
