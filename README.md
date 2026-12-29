@@ -66,7 +66,7 @@ Gdzie autobusy tracą czas. Każdy odcinek między dwoma kolejnymi przystankami,
 
 ### Dzień brygady (`/autobus`)
 
-Opóźnienie jednego pojazdu przez cały dzień: wybór dnia, linii i autobusu, wykres ze wszystkimi kursami (przeciągnięciem można przybliżyć), statystyki, trafność prognoz i tabela kursów. Adres `?vehicle=1710&date=2026-12-06` prowadzi prosto do pojazdu. Dzisiejszy dzień odświeża się co 60 s.
+Opóźnienie jednego pojazdu przez cały dzień: wybór dnia, linii i autobusu, wykres ze wszystkimi kursami (przeciągnięciem można przybliżyć), statystyki, trafność prognoz i tabela kursów. Adres `?vehicle=1710&date=2026-12-06` prowadzi prosto do pojazdu. Dzisiejszy dzień odświeża się co 60 s. Linię wybiera się z siatki numerów z wyszukiwarką (tramwaje i autobusy osobno), tak samo jak w rozkładzie i na mapie cieplnej. Gdy wybranego dnia nie ma zapisanych kursów, strona mówi to wprost i proponuje poprzedni dzień.
 
 ### Planer podróży (`/planer`)
 

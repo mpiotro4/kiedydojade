@@ -9,6 +9,7 @@ import type { Heat, HeatCell, HeatSegment, HeatSegments } from '../../shared/typ
 import { createMap } from '../../map/map';
 import { HEAT_BANDS, SegmentLayer, type DrawnSegment } from '../../map/segmentLayer';
 import './heatmap.css';
+import { LineSelect } from '../../shared/lineselect';
 
 // Where buses lose time (PLAN.md, "Nowe funkcje" 3): every road segment coloured by its median crossing time in the
 // chosen days and hours against a reference. The filter is kept in the address, so a view can be shared.
@@ -183,12 +184,8 @@ function App() {
             <label>{t.heatmap.to}
               <input type="date" value={filter.to} min={filter.from} onChange={e => e.currentTarget.value && set({ to: e.currentTarget.value })} />
             </label>
-            <label>{t.heatmap.line}
-              <select value={filter.line} onChange={e => set({ line: e.currentTarget.value })}>
-                <option value="">{t.heatmap.allLines}</option>
-                {(shapes?.lines ?? []).map(l => <option key={l} value={l}>{l}</option>)}
-              </select>
-            </label>
+            <LineSelect label={t.heatmap.line} value={filter.line} lines={shapes?.lines ?? []} allLabel={t.heatmap.allLines}
+              onPick={line => set({ line })} />
             <label>{t.heatmap.reference}
               <select value={ref} onChange={e => set({ ref: e.currentTarget.value as Ref })}>
                 <option value="typical" disabled={wholeDay}>{t.heatmap.typical}</option>
