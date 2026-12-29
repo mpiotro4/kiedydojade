@@ -19,7 +19,7 @@ services:
       ARCHIVE_KEEP_DAYS_POSITIONS: 1
       ARCHIVE_KEEP_DAYS_FORECASTS: 1
 
-  # The database cleans itself: no archive, old rows are just deleted, after every start and then every 6 hours.
+  # The database cleans itself: no archive, old rows are just deleted, after every start and then once a day.
   cleanup:
     image: postgis/postgis:17-3.6
     restart: unless-stopped
@@ -38,7 +38,7 @@ services:
     entrypoint:
       - bash
       - -c
-      - while true; do if psql -v ON_ERROR_STOP=1 -v keep=7 -v keep_heavy=1 -f /deploy/cleanup-dev.sql; then sleep 6h; else sleep 5m; fi; done
+      - while true; do if psql -v ON_ERROR_STOP=1 -v keep=7 -v keep_heavy=1 -f /deploy/cleanup-dev.sql; then sleep 24h; else sleep 5m; fi; done
 
   caddy:
     environment:
