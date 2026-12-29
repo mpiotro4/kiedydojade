@@ -73,16 +73,16 @@ Opóźnienie jednego pojazdu przez cały dzień: wybór dnia, linii i autobusu, 
 Połączenia metrem, tramwajem i autobusem między dwoma przystankami, z najwyżej 3 przesiadkami i dojściami pieszo.
 
 - **Wybór przystanku:** wyszukiwarka działa bez polskich znaków, ze skrótami i drobnymi literówkami, a pokazuje rodzaje pojazdów i linie. Przystanek można też wskazać na mapie, wybrać z ostatnich albo poszukać najbliższych (położenie zostaje w przeglądarce).
-- **Dwa czasy:** przy każdym połączeniu czas rozkładowy i przewidywany, różnica między nimi i zakres godziny przyjazdu. Szczegóły pokazują każdy odcinek, przystanki po drodze, ostatnią pozycję pojazdu i typowe opóźnienie z poprzednich dni.
+- **Dwa czasy:** przy każdym połączeniu czas rozkładowy i przewidywany, różnica między nimi i zakres godziny przyjazdu. Szczegóły pokazują każdy odcinek, numer słupka przy każdym przystanku, przystanki po drodze, ostatnią pozycję pojazdu i typowe opóźnienie z poprzednich dni.
 - **Adres:** wybór zapisuje się po `#`, więc widok można wysłać linkiem.
 
 Jak to działa (`core.planner`):
 
 1. `GtfsNetworkSource` czyta z GTFS cały rozkład od wczoraj do 7 dni w przód do pamięci (ok. 50 MB). Słupki o wspólnych pierwszych czterech cyfrach numeru to jedno miejsce; przejść można między słupkami jednego miejsca i między miejscami do 300 m.
-2. `LiveTimes` nakłada na rozkład prognozę (`Forecaster`) z pozycji pojazdów. Dotyczy to kursów najbliższych 3 godzin.
+2. `LiveTimes` nakłada na rozkład prognozę (`Forecaster`) z pozycji pojazdów. Dotyczy to dzisiejszych kursów, a w nocy także najbliższych 3 godzin następnego dnia.
 3. `Raptor` szuka po czasach przewidywanych, więc spóźniony autobus, który jeszcze nie przyjechał, jest do złapania, a zerwana przesiadka odpada.
 
-Ograniczenia: metro nie podaje pozycji, a w GTFS ma tylko częstotliwość kursowania, więc jego godziny są przybliżone. Pociągów (SKM, KM, WKD) nie ma. Dla innego dnia i dalszych godzin jest sam rozkład.
+Ograniczenia: metro nie podaje pozycji, a w GTFS ma tylko częstotliwość kursowania, więc jego godziny są przybliżone. Pociągów (SKM, KM, WKD) nie ma. Dla innego dnia jest sam rozkład.
 
 ### Parkingi (`/parkingi`)
 

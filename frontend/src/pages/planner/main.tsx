@@ -14,6 +14,7 @@ import './planner.css';
 
 const REFRESH_S = 20;
 const RETRY_MS = 4000;
+const SOON_S = 3600;
 
 // The choice is in the address after "#", so a connection can be bookmarked or sent; that part is never sent to a server.
 const hash = () => new URLSearchParams(location.hash.slice(1));
@@ -89,7 +90,7 @@ function App() {
   const data = plan && plan.key === key ? plan.data : null;
   const journey = data?.journeys.find(j => j.id === chosen) ?? null;
   const first = data && data.journeys.length > 1 ? data.journeys.reduce((a, b) => (b.arrival_at < a.arrival_at ? b : a)).id : null;
-  const clock = live ? nowS : data?.at_epoch ?? nowS;
+  const soon = data && data.at_epoch < nowS + SOON_S;      // positions of now say nothing about the evening
 
   return (
     <div class="plan-page">
@@ -118,10 +119,10 @@ function App() {
               : stops && <p class="plan-empty">{t.planner.chooseStops}</p>}
             {problem && <div class="plan-err" role="alert">{problem}</div>}
             {data && !data.forecast && <div class="plan-info">{t.planner.timetableOnly}</div>}
-            {data && data.forecast && !data.positions && <div class="plan-info">{t.planner.noPositions}</div>}
+            {data && data.forecast && soon && !data.positions && <div class="plan-info">{t.planner.noPositions}</div>}
             {data && !data.journeys.length && <div class="plan-empty">{t.planner.none}</div>}
             {data?.journeys.map(j => (
-              <JourneyCard key={j.id} j={j} on={j.id === chosen} first={j.id === first} clock={clock} onPick={() => setChosen(j.id)} />
+              <JourneyCard key={j.id} j={j} on={j.id === chosen} first={j.id === first} clock={live ? nowS : null} onPick={() => setChosen(j.id)} />
             ))}
           </div>
           <p class="plan-note">{live && t.planner.noteLive(REFRESH_S) + ' '}{t.planner.note}</p>

@@ -74,6 +74,8 @@
 .walk-chip { display: inline-flex; align-items: center; color: var(--soft); font-size: 13px; }
 .walk-icon { vertical-align: -2px; }
 .journey-sum { margin-left: auto; font-size: var(--fs-sm); color: var(--soft); }
+.journey-from { font-size: var(--fs-sm); color: var(--soft); }
+.journey-from b { color: var(--fg); }
 .journey-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 2px var(--s3); font-size: var(--fs-sm); color: var(--soft); }
 .journey-compare .muted { white-space: nowrap; }
 .journey-compare b { color: var(--fg); }

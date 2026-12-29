@@ -166,6 +166,8 @@ class PlannerControllerTest {
                 .andExpect(jsonPath("$.journeys[0].later_min").value(20))
                 .andExpect(jsonPath("$.journeys[0].arrival_p90").value("09:52"))
                 .andExpect(jsonPath("$.journeys[0].changes").value(1))
+                .andExpect(jsonPath("$.journeys[0].legs[0].from.code").value("01"))
+                .andExpect(jsonPath("$.journeys[0].legs[0].stops[1].code").value("01"))
                 .andExpect(jsonPath("$.journeys[0].legs[0].mode").value("tram"))
                 .andExpect(jsonPath("$.journeys[0].legs[0].source").value("forecast"))
                 .andExpect(jsonPath("$.journeys[0].legs[0].arrival_scheduled").value("09:15"))
