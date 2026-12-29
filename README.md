@@ -18,7 +18,7 @@ Ten dokument opisuje, co aplikacja robi i jak ją utrzymywać. Plan i historia d
 | `/autobus` | Dzień brygady | publiczna | `bus.html`, `src/pages/bus` |
 | `/o-projekcie` | O projekcie | publiczna | `about.html`, `src/pages/about` |
 | `/polityka-prywatnosci` | Polityka prywatności | publiczna | `privacy.html`, `src/pages/privacy` |
-| `/app` | Planer podróży | hasło | `planner.html`, `src/pages/planner` |
+| `/planer` | Planer podróży (`/app` to ta sama strona, za hasłem) | publiczna | `planner.html`, `src/pages/planner` |
 | `/dev` | Mapa na żywo, widok deweloperski | hasło | `index.html`, `src/pages/live` |
 | `/parkingi` | Miejsca parkingowe | hasło | `parking.html`, `src/pages/parking` |
 | `/diagnostyka` | Diagnostyka | hasło | `diagnostics.html`, `src/pages/diagnostics` |
@@ -68,11 +68,22 @@ Gdzie autobusy tracą czas. Każdy odcinek między dwoma kolejnymi przystankami,
 
 Opóźnienie jednego pojazdu przez cały dzień: wybór dnia, linii i autobusu, wykres ze wszystkimi kursami (przeciągnięciem można przybliżyć), statystyki, trafność prognoz i tabela kursów. Adres `?vehicle=1710&date=2026-12-06` prowadzi prosto do pojazdu. Dzisiejszy dzień odświeża się co 60 s.
 
-### Planer podróży (`/app`)
+### Planer podróży (`/planer`)
 
-Wybór przystanku „Skąd” i „Dokąd” (nazwy bez numeru słupka) oraz chwili. Pokazuje do 5 najbliższych autobusów bez przesiadki: przewidywany odjazd i przyjazd, liczbę przystanków, trasę i pozycję autobusu na mapie. Przy każdym kursie dwa szacunki opóźnienia u celu (utrzymanie obecnego opóźnienia i model czasów przejazdu), każdy z zakresem ±, a pod listą wykres porównujący kursy z tym, jak jeździły w poprzednich 7 dniach.
+Połączenia metrem, tramwajem i autobusem między dwoma przystankami, z najwyżej 3 przesiadkami i dojściami pieszo.
 
-**Ograniczenie:** działa tylko dla pierwszej linii z `kiedy.lines` (teraz 134).
+- **Wybór przystanku:** wyszukiwarka działa bez polskich znaków, ze skrótami i drobnymi literówkami, a pokazuje rodzaje pojazdów i linie. Przystanek można też wskazać na mapie, wybrać z ostatnich albo poszukać najbliższych (położenie zostaje w przeglądarce).
+- **Opcje:** czym jechać (metro, tramwaj, autobus), ile najwyżej przesiadek i ile zapasu na przesiadkę. Ostatnie opcje pamięta przeglądarka.
+- **Dwa czasy:** przy każdym połączeniu czas rozkładowy i przewidywany, różnica między nimi i zakres godziny przyjazdu. Szczegóły pokazują każdy odcinek, numer słupka przy każdym przystanku, przystanki po drodze, ostatnią pozycję pojazdu i typowe opóźnienie z poprzednich dni.
+- **Adres:** wybór zapisuje się po `#`, więc widok można wysłać linkiem.
+
+Jak to działa (`core.planner`):
+
+1. `GtfsNetworkSource` czyta z GTFS cały rozkład od wczoraj do 7 dni w przód do pamięci (ok. 50 MB). Słupki o wspólnych pierwszych czterech cyfrach numeru to jedno miejsce; przejść można między słupkami jednego miejsca i między miejscami do 300 m.
+2. `LiveTimes` nakłada na rozkład prognozę (`Forecaster`) z pozycji pojazdów. Dotyczy to dzisiejszych kursów, a w nocy także najbliższych 3 godzin następnego dnia.
+3. `Raptor` szuka po czasach przewidywanych, więc spóźniony autobus, który jeszcze nie przyjechał, jest do złapania, a zerwana przesiadka odpada.
+
+Ograniczenia: metro nie podaje pozycji, a w GTFS ma tylko częstotliwość kursowania, więc jego godziny są przybliżone. Pociągów (SKM, KM, WKD) nie ma. Dla innego dnia jest sam rozkład.
 
 ### Parkingi (`/parkingi`)
 
@@ -102,6 +113,7 @@ Publiczne strony mają w samym HTML (bez JavaScriptu) tytuł, opis, adres kanoni
 | `GtfsRefreshJob` (naprawa) | co 30 min | gdy załadowany rozkład nie ma kursów na dziś, pobiera GTFS ponownie |
 | `ForecastRecordingJob` | co 5 min | zapisuje prognozy na ok. 5, 15, 30 i 60 min w przód, żeby można je było porównać z rzeczywistością |
 | `ForecastWarmupJob` | po starcie i przed północą | ładuje do pamięci typowe czasy odcinków (sprawdza co minutę) |
+| `PlannerTimetableJob` | po starcie i po każdym nowym rozkładzie | ładuje do pamięci rozkład metra, tramwajów i autobusów dla planera (sprawdza co 20 s, trwa ok. 7 s) |
 | `SegmentCrossingsJob` | co 10 min | przygotowuje dane mapy cieplnej (`segment_crossings`) |
 
 ## API
@@ -120,14 +132,16 @@ Endpointy zwracają JSON z nazwami pól w `snake_case`. Czas bez przesunięcia t
 | `GET /api/trip?trip_id=&time=` | zapisany kurs w wybranej chwili | publiczny |
 | `GET /api/schedule/options`, `GET /api/schedule?line=&direction=&stop=&at=` | tablica przystankowa | publiczny |
 | `GET /api/segments`, `GET /api/segments/heat?from=&to=&days=&slot_from=&slot_to=&line=` | mapa cieplna (`days`: `weekday`, `saturday`, `sunday`, `all`; sloty to półgodziny 0–48) | publiczny |
+| `GET /api/plan/stops` | przystanki do wyboru w planerze, z liniami i położeniem | publiczny |
+| `GET /api/plan?from=&to=&at=&modes=&changes=&margin=` | połączenia między przystankami (`from`, `to`: `id` z listy powyżej; bez `at` od teraz; `modes`: np. `metro,tram`, `changes`: najwyżej tyle przesiadek 0–3, `margin`: minuty zapasu przy przesiadce 1–30): godziny rozkładowe i przewidywane | publiczny |
+| `GET /api/plan/usual?line=&direction=&stop=&scheduled=` | opóźnienia tego kursu na tym przystanku w poprzednich dniach (`scheduled`: sekundy epoki) | publiczny |
 | `GET /health` | `200 ok`, gdy napływają nowe odczyty, inaczej `503` | publiczny |
 | `GET /api/dev/trip`, `GET /api/dev/schedule` | jak wyżej, z prognozą dla dowolnego dnia | hasło |
-| `GET /api/plan/stops`, `GET /api/plan?from=&to=&at=`, `GET /api/plan/typical` | planer | hasło |
 | `GET /api/parking`, `GET /api/parking/chart?lot=&weekday=&date=` | parkingi | hasło |
 | `GET /api/diag`, `GET /api/diag/logs?level=&limit=` | diagnostyka | hasło |
 | `GET /api/agreement?since=` | porównanie z GTFS-RT | hasło |
 
-**Ochrona przed przeciążeniem** (`kiedy.web`): ciężkie zapytania są obsługiwane najwyżej po 4 naraz (dalsze dostają `503`) i po 2 z jednego adresu (`429`), oba z `Retry-After`. Strony czytają bazę przez osobną pulę połączeń z limitem 10 s na zapytanie, więc nie blokują zbierania danych. Domyślny widok mapy cieplnej, gotowy w pamięci, nie liczy się do limitu (`UsualHeatmapFilter`). Lista ciężkich ścieżek jest w `HeavyRequestLimit`; diagnostyka (`/api/diag`) nie jest limitowana, bo jest za hasłem.
+**Ochrona przed przeciążeniem** (`kiedy.web`): ciężkie zapytania są obsługiwane najwyżej po 4 naraz (dalsze dostają `503`) i po 2 z jednego adresu (`429`), oba z `Retry-After`. Strony czytają bazę przez osobną pulę połączeń z limitem 10 s na zapytanie, więc nie blokują zbierania danych. Domyślny widok mapy cieplnej, gotowy w pamięci, nie liczy się do limitu (`UsualHeatmapFilter`). Lista ciężkich ścieżek jest w `HeavyRequestLimit`; lista przystanków planera (`/api/plan/stops`) jest gotowa w pamięci, więc też się nie liczy, a diagnostyka (`/api/diag`) nie jest limitowana, bo jest za hasłem.
 
 ## Jak to liczymy
 
@@ -178,7 +192,7 @@ Port `Forecaster` (kurs, przystanek, chwila „as of” → godzina z zakresem p
 | Model | Opis |
 |---|---|
 | `SegmentForecaster` (`segments-v1`) | używany w aplikacji, wybierany w `Wiring.forecaster()` |
-| `NaiveForecaster` (`naive-keep-delay-v1`) | opóźnienie z ostatniego przystanku zostaje do końca; porównanie w planerze i backteście |
+| `NaiveForecaster` (`naive-keep-delay-v1`) | opóźnienie z ostatniego przystanku zostaje do końca; porównanie w backteście |
 | `TimetableForecaster` | sam rozkład; punkt odniesienia w backteście |
 
 Model odcinków od ostatniego miniętego przystanku dodaje medianę czasu przejazdu każdego odcinka (wszystkie linie, ostatnie 28 dni, ten sam typ dnia i półgodzina; przy mniej niż 5 przejazdach szerszy przedział, na końcu rozkład). Najbliższe odcinki dostają poprawkę z przejazdów z ostatnich 30 min. Autobus przed czasem czeka do rozkładowego odjazdu. Zakres p10–p90 jest nie węższy niż błąd zmierzony w backteście (`kiedy.forecast.range-bands`). Model widzi tylko dane sprzed chwili „as of”.
@@ -289,7 +303,7 @@ Całość w [backend/app/src/main/resources/application.yml](backend/app/src/mai
 
 | Klucz | Znaczenie |
 |---|---|
-| `lines` | zbierane linie (teraz praktycznie wszystkie autobusowe i tramwajowe; numer poniżej 100 to tramwaj). Pierwsza jest domyślna na rozkładzie i jedyna w planerze |
+| `lines` | zbierane linie (teraz praktycznie wszystkie autobusowe i tramwajowe; numer poniżej 100 to tramwaj). Pierwsza jest domyślna na rozkładzie |
 | `collection-hours` | godziny zbierania; pusta lista to cała doba |
 | `poll-interval` | co ile odpytywać API |
 | `timetable-days-ahead` | ile dni rozkładu zapisywać w przód (7) |

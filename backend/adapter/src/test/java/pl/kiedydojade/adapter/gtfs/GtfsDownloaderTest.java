@@ -92,6 +92,19 @@ class GtfsDownloaderTest {
     }
 
     @Test
+    void knowsAFeedUnpackedWithoutTheMetrosFrequencies() throws IOException {
+        existingFeed("old");
+        assertThat(downloader.lacksFrequencies()).isTrue();
+        var feed = feed("new");
+        feed.put("frequencies.txt", "trip_id\n");
+        body = zip(feed);
+
+        downloader.refresh();
+
+        assertThat(downloader.lacksFrequencies()).isFalse();
+    }
+
+    @Test
     void worksWhenThereIsNoFeedYet() throws IOException {
         body = zip(feed("first"));
 

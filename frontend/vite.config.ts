@@ -7,6 +7,7 @@ import { pl } from './src/i18n/pl';
 // (WebController, ScheduleController, ...). The dev server does the same, and passes /api to the backend.
 const pages: Record<string, string> = {
   '/': 'map.html',
+  '/planer': 'planner.html',
   '/app': 'planner.html',
   '/dev': 'index.html',
   '/rozklad': 'schedule.html',
@@ -59,6 +60,7 @@ const counterHtml = `<script data-goatcounter="https://mpiotro4.goatcounter.com/
 // in search instead of the live map.
 const publicPages: Record<string, { id: keyof typeof pl.seo; path: string; noindex?: boolean }> = {
   'map.html': { id: 'map', path: '/' },
+  'planner.html': { id: 'planner', path: '/planer' },
   'schedule.html': { id: 'schedule', path: '/rozklad' },
   'heatmap.html': { id: 'heatmap', path: '/heatmapa' },
   'bus.html': { id: 'bus', path: '/autobus', noindex: true },

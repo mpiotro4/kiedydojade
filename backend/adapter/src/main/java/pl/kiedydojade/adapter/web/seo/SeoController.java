@@ -15,7 +15,7 @@ import pl.kiedydojade.adapter.web.PublicUrl;
 @RestController
 public class SeoController {
     /** The pages for search results: those open in deploy/Caddyfile, without /autobus (noindex, see vite.config.ts). */
-    private static final List<String> PAGES = List.of("/", "/rozklad", "/heatmapa", "/o-projekcie");
+    private static final List<String> PAGES = List.of("/", "/planer", "/rozklad", "/heatmapa", "/o-projekcie");
 
     private final String url;
 
