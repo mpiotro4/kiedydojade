@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import pl.kiedydojade.core.planner.network.NetworkBuilder;
@@ -59,7 +60,11 @@ class RaptorTest {
     }
 
     private List<Itinerary> search(String from, String to, int minute) {
-        return new Raptor(net, live).search(net.place(from).stops(), net.place(to).stops(), minute * 60);
+        return search(from, to, minute, Choice.ANY);
+    }
+
+    private List<Itinerary> search(String from, String to, int minute, Choice choice) {
+        return new Raptor(net, live, choice).search(net.place(from).stops(), net.place(to).stops(), minute * 60);
     }
 
     private String lines(Itinerary it) {
@@ -88,6 +93,25 @@ class RaptorTest {
         assertThat(found).extracting(i -> i.end(live) / 60).containsExactly(66, 26);
         assertThat(found.getLast().parts().get(1)).isInstanceOfSatisfying(Itinerary.Walk.class, w ->
                 assertThat(w.seconds()).isBetween(40, 60));                     // across the street
+    }
+
+    @Test
+    void onlyTheChosenVehiclesAreUsed() {
+        assertThat(search("1001", "4001", 0, new Choice(Set.of(TransportMode.BUS), 3, 60))).extracting(this::lines)
+                .containsExactly("3");
+        assertThat(search("1001", "4001", 0, new Choice(Set.of(TransportMode.METRO), 3, 60))).isEmpty();
+    }
+
+    @Test
+    void noMoreChangesThanAskedFor() {
+        assertThat(search("1001", "4001", 0, new Choice(Choice.ANY.modes(), 0, 60))).extracting(this::lines)
+                .containsExactly("3");
+    }
+
+    @Test
+    void moreTimeForTheChangeMeansTheNextTram() {
+        // at Brzeska at 15, the trams leave at 18 and 38
+        assertThat(search("1001", "4001", 0, new Choice(Choice.ANY.modes(), 3, 300)).getLast().end(live) / 60).isEqualTo(46);
     }
 
     @Test

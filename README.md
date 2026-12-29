@@ -73,6 +73,7 @@ Opóźnienie jednego pojazdu przez cały dzień: wybór dnia, linii i autobusu, 
 Połączenia metrem, tramwajem i autobusem między dwoma przystankami, z najwyżej 3 przesiadkami i dojściami pieszo.
 
 - **Wybór przystanku:** wyszukiwarka działa bez polskich znaków, ze skrótami i drobnymi literówkami, a pokazuje rodzaje pojazdów i linie. Przystanek można też wskazać na mapie, wybrać z ostatnich albo poszukać najbliższych (położenie zostaje w przeglądarce).
+- **Opcje:** czym jechać (metro, tramwaj, autobus), ile najwyżej przesiadek i ile zapasu na przesiadkę. Ostatnie opcje pamięta przeglądarka.
 - **Dwa czasy:** przy każdym połączeniu czas rozkładowy i przewidywany, różnica między nimi i zakres godziny przyjazdu. Szczegóły pokazują każdy odcinek, numer słupka przy każdym przystanku, przystanki po drodze, ostatnią pozycję pojazdu i typowe opóźnienie z poprzednich dni.
 - **Adres:** wybór zapisuje się po `#`, więc widok można wysłać linkiem.
 
@@ -132,7 +133,7 @@ Endpointy zwracają JSON z nazwami pól w `snake_case`. Czas bez przesunięcia t
 | `GET /api/schedule/options`, `GET /api/schedule?line=&direction=&stop=&at=` | tablica przystankowa | publiczny |
 | `GET /api/segments`, `GET /api/segments/heat?from=&to=&days=&slot_from=&slot_to=&line=` | mapa cieplna (`days`: `weekday`, `saturday`, `sunday`, `all`; sloty to półgodziny 0–48) | publiczny |
 | `GET /api/plan/stops` | przystanki do wyboru w planerze, z liniami i położeniem | publiczny |
-| `GET /api/plan?from=&to=&at=` | połączenia między przystankami (`from`, `to`: `id` z listy powyżej; bez `at` od teraz): godziny rozkładowe i przewidywane | publiczny |
+| `GET /api/plan?from=&to=&at=&modes=&changes=&margin=` | połączenia między przystankami (`from`, `to`: `id` z listy powyżej; bez `at` od teraz; `modes`: np. `metro,tram`, `changes`: najwyżej tyle przesiadek 0–3, `margin`: minuty zapasu przy przesiadce 1–30): godziny rozkładowe i przewidywane | publiczny |
 | `GET /api/plan/usual?line=&direction=&stop=&scheduled=` | opóźnienia tego kursu na tym przystanku w poprzednich dniach (`scheduled`: sekundy epoki) | publiczny |
 | `GET /health` | `200 ok`, gdy napływają nowe odczyty, inaczej `503` | publiczny |
 | `GET /api/dev/trip`, `GET /api/dev/schedule` | jak wyżej, z prognozą dla dowolnego dnia | hasło |

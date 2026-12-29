@@ -176,6 +176,17 @@ class PlannerControllerTest {
     }
 
     @Test
+    void theOptionsNarrowTheConnections() throws Exception {
+        mvc.perform(get("/api/plan?from=1001&to=3001&modes=tram,bus&changes=1")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.journeys.length()").value(1));
+        mvc.perform(get("/api/plan?from=1001&to=3001&modes=bus")).andExpect(jsonPath("$.journeys.length()").value(0));
+        mvc.perform(get("/api/plan?from=1001&to=3001&changes=0")).andExpect(jsonPath("$.journeys.length()").value(0));
+        for (String bad : List.of("modes=rower", "changes=4", "changes=-1", "margin=0", "margin=31", "margin=-71582787")) {
+            mvc.perform(get("/api/plan?from=1001&to=3001&" + bad)).andExpect(status().isBadRequest());
+        }
+    }
+
+    @Test
     void badQuestionsAreRefused() throws Exception {
         mvc.perform(get("/api/plan?from=1001&to=1001")).andExpect(status().isBadRequest());
         mvc.perform(get("/api/plan?from=1001&to=9999")).andExpect(status().isNotFound());
