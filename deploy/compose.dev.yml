@@ -15,7 +15,7 @@ services:
     environment:
       JAVA_TOOL_OPTIONS: -Xms256m -Xmx700m -XX:MaxMetaspaceSize=160m -XX:+ExitOnOutOfMemoryError
       # what the pages say about how far back they go: the same days as "cleanup" keeps
-      ARCHIVE_KEEP_DAYS: 7
+      ARCHIVE_KEEP_DAYS: 30
       ARCHIVE_KEEP_DAYS_POSITIONS: 1
       ARCHIVE_KEEP_DAYS_FORECASTS: 1
 
@@ -38,7 +38,7 @@ services:
     entrypoint:
       - bash
       - -c
-      - while true; do if psql -v ON_ERROR_STOP=1 -v keep=7 -v keep_heavy=1 -f /deploy/cleanup-dev.sql; then sleep 24h; else sleep 5m; fi; done
+      - while true; do if psql -v ON_ERROR_STOP=1 -v keep=30 -v keep_heavy=1 -f /deploy/cleanup-dev.sql; then sleep 24h; else sleep 5m; fi; done
 
   caddy:
     environment:
