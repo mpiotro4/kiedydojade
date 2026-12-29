@@ -73,8 +73,8 @@ class PlannerController {
         try {
             Set<TransportMode> by = Params.blank(modes) ? Choice.ANY.modes() : Arrays.stream(modes.split(","))
                     .map(m -> TransportMode.valueOf(m.toUpperCase(Locale.ROOT))).collect(Collectors.toSet());
-            if (margin > MOST_MARGIN_MIN) {
-                throw new IllegalArgumentException("too long a margin");
+            if (margin < 1 || margin > MOST_MARGIN_MIN) {
+                throw new IllegalArgumentException("margin out of range");
             }
             return new Choice(by, changes, margin * 60);
         } catch (IllegalArgumentException e) {
