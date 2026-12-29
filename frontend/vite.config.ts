@@ -7,6 +7,7 @@ import { pl } from './src/i18n/pl';
 // (WebController, ScheduleController, ...). The dev server does the same, and passes /api to the backend.
 const pages: Record<string, string> = {
   '/': 'map.html',
+  '/planer': 'planner.html',
   '/app': 'planner.html',
   '/dev': 'index.html',
   '/rozklad': 'schedule.html',
@@ -55,11 +56,14 @@ const counterHtml = `<script data-goatcounter="https://mpiotro4.goatcounter.com/
 // description and a heading with a few sentences and links are in the HTML itself, in Polish. The text is removed
 // as soon as a browser that runs scripts reaches it: the page's own content takes its place.
 // __ORIGIN__ is the site's address, filled in by the server (Pages.java), as the build does not know the domain.
-const publicPages: Record<string, { id: keyof typeof pl.seo; path: string }> = {
+// noindex: open to anyone, but not a search result. A bus's day says nothing until a bus is picked, and it came up
+// in search instead of the live map.
+const publicPages: Record<string, { id: keyof typeof pl.seo; path: string; noindex?: boolean }> = {
   'map.html': { id: 'map', path: '/' },
+  'planner.html': { id: 'planner', path: '/planer' },
   'schedule.html': { id: 'schedule', path: '/rozklad' },
   'heatmap.html': { id: 'heatmap', path: '/heatmapa' },
-  'bus.html': { id: 'bus', path: '/autobus' },
+  'bus.html': { id: 'bus', path: '/autobus', noindex: true },
   'about.html': { id: 'about', path: '/o-projekcie' },
 };
 
@@ -70,7 +74,7 @@ function seo(html: string, file: string) {
   const url = '__ORIGIN__' + page.path;
   const head = `<title>${title}</title>
 <meta name="description" content="${description}">
-<link rel="canonical" href="${url}">
+${page.noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${url}">`}
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Kiedy dojedzie">
 <meta property="og:locale" content="pl_PL">

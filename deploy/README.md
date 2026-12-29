@@ -59,14 +59,15 @@ The whole dev site asks for a password (`AUTH_USER` / `AUTH_HASH` in its `.env`,
 7. GitHub repo secrets: `DEV_HOST`, `DEV_SSH_KEY`, `DEV_KNOWN_HOSTS`.
 8. Actions -> "Deploy dev" runs on the next push to `develop` (or "Run workflow", once the file is on `main`).
 
-The dev database grows like production's: set up the archive (below) if the disk gets full.
+The dev database cleans itself (service `cleanup` in `compose.dev.yml`): positions and forecasts stay 1 day,
+everything else 30 (the forecast reads 28), deleted without an archive. No cron and no `ARCHIVE_REMOTE` are needed there.
 
 ## Password
 
-Public: the live map (`/`), the timetable (`/rozklad`), the heatmap (`/heatmapa`), a bus's whole day (`/autobus`), the page about the project (`/o-projekcie`), the privacy policy (`/polityka-prywatnosci`),
+Public: the live map (`/`), the trip planner (`/planer`), the timetable (`/rozklad`), the heatmap (`/heatmapa`), a bus's whole day (`/autobus`), the page about the project (`/o-projekcie`), the privacy policy (`/polityka-prywatnosci`),
 and what they ask for (`/api/live`, `/api/map`, `/api/sources`, `/api/routes`, `/api/vehicle/{id}`, `/api/vehicle/{id}/day`,
 `/api/vehicles`, `/api/at`, `/api/frames`, `/api/trip`, `/api/schedule`, `/api/schedule/options`, `/api/segments`,
-`/api/segments/heat`, `/api/retention`, `/static/`), plus `/robots.txt`, `/sitemap.xml` and `/health` for monitoring. Everything else, including the app under `/app` and its other pages and endpoints, sits behind basic
+`/api/segments/heat`, `/api/plan`, `/api/plan/stops`, `/api/plan/usual`, `/api/retention`, `/static/`), plus `/robots.txt`, `/sitemap.xml` and `/health` for monitoring. Everything else, including the app under `/app` and its other pages and endpoints, sits behind basic
 auth in Caddy. The expensive endpoints are also limited in the app (`kiedy.web` in `application.yml`: requests served
 at once, per client, a separate database pool with a statement timeout). On the server:
 

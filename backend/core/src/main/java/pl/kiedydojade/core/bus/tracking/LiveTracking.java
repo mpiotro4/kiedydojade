@@ -222,6 +222,13 @@ public final class LiveTracking {
         }
     }
 
+    /** When the timetable in use was loaded; null before the first one. */
+    public Instant timetableLoadedAt() {
+        synchronized (lock) {
+            return timetableLoadedAt;
+        }
+    }
+
     private void ensureTimetable(Instant now) {
         LocalDate d = Times.local(now).toLocalDate();
         synchronized (lock) {

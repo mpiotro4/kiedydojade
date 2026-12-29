@@ -4,7 +4,7 @@ package pl.kiedydojade.domain.enums;
 public enum GtfsFile {
     TRIPS("trips.txt"), STOP_TIMES("stop_times.txt"), STOPS("stops.txt"), SHAPES("shapes.txt"),
     CALENDAR("calendar.txt"), CALENDAR_DATES("calendar_dates.txt"), ROUTES("routes.txt"),
-    FEED_INFO("feed_info.txt");
+    FEED_INFO("feed_info.txt"), FREQUENCIES("frequencies.txt");
 
     private final String fileName;
 

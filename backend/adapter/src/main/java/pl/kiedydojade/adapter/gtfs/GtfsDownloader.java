@@ -50,6 +50,14 @@ public final class GtfsDownloader {
         return target;
     }
 
+    /**
+     * Whether the unpacked feed has no {@code frequencies.txt}, the only thing that says when the metro runs: a version of
+     * the app that did not read it yet left it out.
+     */
+    public boolean lacksFrequencies() {
+        return !Files.exists(target.resolve(GtfsFile.FREQUENCIES.fileName()));
+    }
+
     /** Downloads and swaps in a fresh feed. Throws, leaving the current one untouched, if anything goes wrong. */
     public synchronized void refresh() throws IOException {
         Path parent = target.getParent();

@@ -3,7 +3,7 @@
 .heat-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 340px minmax(0, 1fr); }
 .heat-side { padding: var(--s3); border-right: 1px solid var(--line); overflow: auto; }
 .heat-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
-.heat-controls label:nth-child(2), .heat-controls label:nth-child(5), .heat-controls label:nth-child(6), .heat-hours-field { grid-column: 1 / -1; }
+.heat-controls label:nth-child(2), .heat-controls label:nth-child(6), .heat-controls .linefield, .heat-hours-field { grid-column: 1 / -1; }
 .heat-controls select, .heat-controls input { width: 100%; box-sizing: border-box; }
 .heat-ref-note { grid-column: 1 / -1; margin: -4px 0 0; font-size: 12px; }
 .heat-hours-field { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--soft); font-weight: 600; }

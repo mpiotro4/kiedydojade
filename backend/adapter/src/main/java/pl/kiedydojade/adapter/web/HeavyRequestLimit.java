@@ -46,6 +46,10 @@ public class HeavyRequestLimit extends OncePerRequestFilter {
         String path = UrlPathHelper.defaultInstance.getPathWithinApplication(request);
         // of one vehicle only the whole day is heavy: its current state is polled by the map
         boolean vehicleDay = path.startsWith("/api/vehicle/") && path.endsWith("/day");
+        // the planner's list of stops is ready in memory; a page asks for it and for connections together
+        if (path.equals("/api/plan/stops")) {
+            return true;
+        }
         return !vehicleDay && HEAVY.stream().noneMatch(p -> path.equals(p) || path.startsWith(p + "/"));
     }
 

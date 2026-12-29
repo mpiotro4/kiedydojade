@@ -38,6 +38,15 @@ export const dayExtent = (trips: DayTrip[]): [number, number] => {
   return [a, Math.max(a + 1, b)];
 };
 
+/** What fits over a trip's strip: "line → direction", the direction cut short when need be, else the line, else nothing. */
+const stripLabel = (line: string, direction: string, chars: number) => {
+  const full = `${line} → ${direction}`;
+  if (full.length <= chars) return full;
+  // at least three letters of the direction, or it says nothing
+  if (chars >= line.length + 7) return full.slice(0, chars - 1).trimEnd() + '…';
+  return line.length <= chars ? line : '';
+};
+
 /**
  * One vehicle's delay over its day: time of day across, delay up. Each trip sits on its own shaded strip with its
  * line and direction on top, so the trip boundaries (and the layovers between them) show; the band is the forecast
@@ -123,9 +132,7 @@ export function DayChart({ trips, range, onRange, active, onActive }: {
             const first = tr.stops[0].t, last = tr.stops[tr.stops.length - 1].t;
             if (last < t0 || first > t1) return null;
             const a = Math.max(x(first), ML), b = Math.min(x(last), ML + pw);
-            // the line and direction if they fit over the visible part of the trip, else the line alone, else nothing
-            const full = `${tr.line} → ${tr.direction}`;
-            const label = full.length * 5.6 <= b - a + 4 ? full : tr.line.length * 6 <= b - a + 4 ? tr.line : '';
+            const label = stripLabel(tr.line, tr.direction, Math.floor((b - a + 4) / 5.6));   // 5.6 px a letter
             return (
               <g key={tr.trip_id + i} class={'trip' + (i % 2 ? ' odd' : '') + (active === i ? ' on' : '')}>
                 <rect x={a - 2} y={MT} width={Math.max(b - a, 0) + 4} height={H - MT - MB} clip-path={`url(#${id})`} />

@@ -7,6 +7,7 @@ import { t } from '../../shared/i18n';
 import { useInterval } from '../../shared/hooks';
 import type { Schedule, ScheduleOptions, ScheduleRow } from '../../shared/types';
 import './schedule.css';
+import { LineSelect } from '../../shared/lineselect';
 import { DateInput24, TimeInput24 } from '../../shared/timeinput';
 import { useRetention } from '../../shared/retention';
 
@@ -70,9 +71,8 @@ function App() {
   const stopsOf = (direction: string) => options?.directions.find(d => d.id === direction)?.stops ?? [];
 
   const lineSelect = (
-    <label>{t.common.line} <select value={pick.line} onChange={e => { scrollNext.current = true; setLineReq(e.currentTarget.value); }}>
-      {options?.lines.map(l => <option key={l} value={l}>{l}</option>)}
-    </select></label>
+    <LineSelect label={t.common.line} value={pick.line} lines={options?.lines ?? []}
+      onPick={line => { scrollNext.current = true; setLineReq(line); }} />
   );
   const shown = board && pick.stop ? board : null;
 
