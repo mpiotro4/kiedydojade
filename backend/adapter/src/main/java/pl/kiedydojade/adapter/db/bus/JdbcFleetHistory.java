@@ -245,6 +245,26 @@ public final class JdbcFleetHistory implements FleetHistory {
     }
 
     @Override
+    public List<LinePassage> lineDay(String line, LocalDate day) {
+        return sql.sql("""
+                SELECT sp.vehicle, sp.service_date, sp.trip_id, sp.line, sp.brigade, sp.seq, sp.scheduled, sp.actual,
+                       sp.delay_min, coalesce(t.headsign, '') AS headsign, coalesce(st.stop_name, sp.stop_id) AS stop_name
+                FROM stop_passages sp
+                LEFT JOIN timetable_trips t ON t.service_date = sp.service_date AND t.trip_id = sp.trip_id
+                LEFT JOIN timetable_stop_times st
+                       ON st.service_date = sp.service_date AND st.trip_id = sp.trip_id AND st.seq = sp.seq
+                WHERE sp.line = :line AND sp.service_date = :day
+                ORDER BY length(sp.brigade), sp.brigade, sp.vehicle, sp.actual, sp.seq""")
+                .param("line", line).param("day", day)
+                .query((rs, n) -> new LinePassage(rs.getString("vehicle"), new VehiclePassage(
+                        rs.getObject("service_date", LocalDate.class), rs.getString("trip_id"), rs.getString("line"),
+                        rs.getString("headsign"), rs.getString("brigade"), rs.getInt("seq"), rs.getString("stop_name"),
+                        rs.getTimestamp("scheduled").toInstant(), rs.getTimestamp("actual").toInstant(),
+                        rs.getDouble("delay_min"), null, null, null)))
+                .list();
+    }
+
+    @Override
     public List<DayRun> vehiclesOn(LocalDate day) {
         return sql.sql("""
                 SELECT line, brigade, vehicle, min(actual) AS first, max(actual) AS last

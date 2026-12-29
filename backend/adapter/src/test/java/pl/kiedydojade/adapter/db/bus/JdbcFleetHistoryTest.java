@@ -162,6 +162,15 @@ class JdbcFleetHistoryTest {
     }
 
     @Test
+    void aLinesDayListsThePassagesOfAllItsVehicles() {
+        var day = history.lineDay("134", java.time.LocalDate.of(2026, 12, 6));
+        assertThat(day).hasSize(2).allSatisfy(p -> assertThat(p.vehicle()).isEqualTo("1710"));
+        assertThat(day.get(0).passage().stopName()).isEqualTo("A 01");
+        assertThat(day.get(1).passage().delayMin()).isEqualTo(3.0);
+        assertThat(history.lineDay("135", java.time.LocalDate.of(2026, 12, 6))).isEmpty();
+    }
+
+    @Test
     void theRunsOfADayComeByLineWithTheirFirstAndLastPassage() {
         var runs = history.vehiclesOn(java.time.LocalDate.of(2026, 12, 6));
         assertThat(runs).containsExactly(new pl.kiedydojade.core.bus.port.FleetHistory.DayRun("134", "004", "1710",

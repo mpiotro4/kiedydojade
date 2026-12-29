@@ -38,6 +38,15 @@ public interface FleetHistory {
      */
     List<VehiclePassage> vehicleDay(String vehicle, LocalDate day);
 
+    /** A passage with the vehicle that made it: what a whole line's day is made of. */
+    record LinePassage(String vehicle, VehiclePassage passage) {}
+
+    /**
+     * The passages of all the line's vehicles on the service day {@code day}, by brigade and vehicle and then in the
+     * order they were made. Without forecasts: the line's overview does not draw them.
+     */
+    List<LinePassage> lineDay(String line, LocalDate day);
+
     /**
      * The runs measured on the service day {@code day}: one per line, brigade and vehicle, with when the vehicle was
      * first and last measured on it; by line, then first passage.

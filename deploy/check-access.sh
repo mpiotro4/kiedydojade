@@ -12,7 +12,7 @@ expect() {   # expect <status> <path> [curl options]
 # the planner answers 503 until it has loaded its timetable, shortly after the start
 for i in $(seq 30); do [ "$(curl -sk -o /dev/null -w '%{http_code}' "$base/api/plan/stops")" = 503 ] || break; sleep 2; done
 for p in / /planer /api/plan/stops '/api/plan/usual?line=1&direction=0&stop=0&scheduled=1766000000' /api/live /api/map /api/sources /api/retention '/api/routes?lines=134' '/api/at?time=2026-12-22T12:00' '/api/frames?time=2026-12-22T12:00&count=2' /static/favicon.png /health \
-         /rozklad /api/schedule/options /heatmapa /api/segments /api/segments/heat /autobus /api/vehicles /api/vehicle/0/day /o-projekcie /polityka-prywatnosci /robots.txt /sitemap.xml; do expect 200 "$p"; done
+         /rozklad /api/schedule/options /heatmapa /api/segments /api/segments/heat /autobus /api/vehicles /api/vehicle/0/day /api/line/0/day /o-projekcie /polityka-prywatnosci /robots.txt /sitemap.xml; do expect 200 "$p"; done
 expect 404 '/api/plan?from=x&to=y'   # public; no such stops
 expect 404 /nie-ma-takiej-strony -H 'Accept: text/html'   # no such page: "not found", not a password prompt
 expect 404 /api/vehicle/0     # public; no such bus

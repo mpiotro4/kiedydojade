@@ -268,6 +268,18 @@ final class Presenter {
         return new WebJson.VehicleDay(vehicle, day.toString(), trips);
     }
 
+    static WebJson.LineDay lineDay(String line, java.time.LocalDate day,
+                                   List<pl.kiedydojade.core.bus.port.FleetHistory.LinePassage> passages) {
+        record Run(String brigade, String vehicle) {}
+        Map<Run, List<VehiclePassage>> runs = new java.util.LinkedHashMap<>();
+        passages.forEach(p -> runs.computeIfAbsent(new Run(p.passage().brigade(), p.vehicle()), k -> new ArrayList<>())
+                .add(p.passage()));
+        return new WebJson.LineDay(line, day.toString(), runs.entrySet().stream()
+                .map(e -> new WebJson.LineRun(e.getKey().brigade(), e.getKey().vehicle(),
+                        vehicleDay(e.getKey().vehicle(), day, e.getValue()).trips()))
+                .toList());
+    }
+
     private static String clock(Instant t) {
         return t == null ? null : Times.hm(t);
     }
