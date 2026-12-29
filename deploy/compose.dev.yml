@@ -14,6 +14,31 @@ services:
     mem_limit: 1000m
     environment:
       JAVA_TOOL_OPTIONS: -Xms256m -Xmx700m -XX:MaxMetaspaceSize=160m -XX:+ExitOnOutOfMemoryError
+      # what the pages say about how far back they go: the same days as "cleanup" keeps
+      ARCHIVE_KEEP_DAYS: 7
+      ARCHIVE_KEEP_DAYS_POSITIONS: 1
+      ARCHIVE_KEEP_DAYS_FORECASTS: 1
+
+  # The database cleans itself: no archive, old rows are just deleted, after every start and then every 6 hours.
+  cleanup:
+    image: postgis/postgis:17-3.6
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    mem_limit: 64m
+    environment:
+      PGHOST: db
+      PGDATABASE: kiedy
+      PGUSER: ${KIEDY_DB_USER:-kiedy}
+      PGPASSWORD: ${KIEDY_DB_PASSWORD:-kiedy}
+    volumes:
+      - ./deploy:/deploy:ro,Z
+    # a failed run (the app has not created the tables yet) is tried again in 5 minutes
+    entrypoint:
+      - bash
+      - -c
+      - while true; do if psql -v ON_ERROR_STOP=1 -v keep=7 -v keep_heavy=1 -f /deploy/cleanup-dev.sql; then sleep 6h; else sleep 5m; fi; done
 
   caddy:
     environment:

@@ -45,6 +45,8 @@ jobs:
             docker compose exec -T db psql -q -v ON_ERROR_STOP=1 -U kiedy -d kiedy < "$f"
           done
           ARCHIVE_TEST=empties-the-database deploy/test-archive.sh
+      - name: The dev server's cleanup fits the schema
+        run: docker compose exec -T db psql -v ON_ERROR_STOP=1 -v keep=7 -v keep_heavy=1 -U kiedy -d kiedy < deploy/cleanup-dev.sql
 
   # Builds the image the prod deploy builds (docker compose `app` service), so a broken Dockerfile fails here
   docker:

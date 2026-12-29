@@ -59,7 +59,8 @@ The whole dev site asks for a password (`AUTH_USER` / `AUTH_HASH` in its `.env`,
 7. GitHub repo secrets: `DEV_HOST`, `DEV_SSH_KEY`, `DEV_KNOWN_HOSTS`.
 8. Actions -> "Deploy dev" runs on the next push to `develop` (or "Run workflow", once the file is on `main`).
 
-The dev database grows like production's: set up the archive (below) if the disk gets full.
+The dev database cleans itself (service `cleanup` in `compose.dev.yml`): positions and forecasts stay 1 day,
+everything else 7, deleted without an archive. No cron and no `ARCHIVE_REMOTE` are needed there.
 
 ## Password
 
