@@ -90,6 +90,12 @@ public final class WebJson {
     /** A vehicle's service day: its trips in the order it ran them. */
     public record VehicleDay(String vehicle, String date, List<DayTrip> trips) {}
 
+    /** One vehicle's work on one brigade of a line: its trips in order. */
+    public record LineRun(String brigade, String vehicle, List<DayTrip> trips) {}
+
+    /** A line's service day, brigade by brigade. */
+    public record LineDay(String line, String date, List<LineRun> runs) {}
+
     /** A vehicle's run of one line on a day (brigade, first and last passage), for picking a bus by its line. */
     public record DayVehicle(String line, String brigade, String vehicle, String from, String to) {}
 

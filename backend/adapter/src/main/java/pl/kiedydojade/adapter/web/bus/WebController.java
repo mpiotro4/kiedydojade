@@ -124,6 +124,12 @@ class WebController {
         return fleet.vehicleDay(vehicle, Params.blank(date) ? null : Params.date(date));
     }
 
+    /** Every brigade of a line through a service day, for the day chart's overview. */
+    @GetMapping("/api/line/{line}/day")
+    WebJson.LineDay lineDay(@PathVariable String line, @RequestParam(required = false) String date) {
+        return fleet.lineDay(line, Params.blank(date) ? null : Params.date(date));
+    }
+
     /** The vehicles measured on a service day, with their lines, for the day chart's picker. */
     @GetMapping("/api/vehicles")
     WebJson.DayVehicles vehicles(@RequestParam(required = false) String date) {

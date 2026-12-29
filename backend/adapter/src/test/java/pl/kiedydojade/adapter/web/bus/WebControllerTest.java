@@ -90,6 +90,12 @@ class WebControllerTest {
             return new FleetHistory() {
                 /** 1710 on 2026-12-06: two stops of t1 (the second with a forecast it missed), then one of t2. */
                 @Override
+                public List<LinePassage> lineDay(String line, java.time.LocalDate day) {
+                    return "134".equals(line) ? vehicleDay("1710", day).stream().map(p -> new LinePassage("1710", p)).toList()
+                            : List.of();
+                }
+
+                @Override
                 public List<pl.kiedydojade.domain.bus.VehiclePassage> vehicleDay(String vehicle, java.time.LocalDate day) {
                     if (!vehicle.equals("1710") || !day.equals(java.time.LocalDate.of(2026, 12, 6))) {
                         return List.of();
@@ -387,6 +393,18 @@ class WebControllerTest {
         mvc.perform(get("/api/vehicle/1710/day").param("date", "2026-12-05")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.trips").isEmpty());
         mvc.perform(get("/api/vehicle/1710/day").param("date", "6 grudnia")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void aLinesDayGroupsItsPassagesByBrigadeAndVehicle() throws Exception {
+        mvc.perform(get("/api/line/134/day").param("date", "2026-12-06")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.line").value("134"))
+                .andExpect(jsonPath("$.runs.length()").value(1))
+                .andExpect(jsonPath("$.runs[0].vehicle").value("1710"))
+                .andExpect(jsonPath("$.runs[0].trips.length()").value(2))
+                .andExpect(jsonPath("$.runs[0].trips[0].stops.length()").value(2));
+        mvc.perform(get("/api/line/999/day").param("date", "2026-12-06")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.runs").isEmpty());
     }
 
     @Test

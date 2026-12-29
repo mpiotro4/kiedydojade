@@ -16,7 +16,7 @@
 	rewrite @unknown /not-found
 
 	# no ";" anywhere in a public path: the app would drop it and might serve something else
-	@private not path_regexp ^/(api/live|api/map|api/sources|api/retention|api/routes|api/at|api/frames|api/trip|api/vehicle/[^/;]+|api/vehicle/[^/;]+/day|api/vehicles|planer|api/plan|api/plan/stops|api/plan/usual|rozklad|api/schedule|api/schedule/options|heatmapa|api/segments|api/segments/heat|autobus|o-projekcie|polityka-prywatnosci|static/[^;]*|favicon\.ico|robots\.txt|sitemap\.xml|health|not-found)?$
+	@private not path_regexp ^/(api/live|api/map|api/sources|api/retention|api/routes|api/at|api/frames|api/trip|api/vehicle/[^/;]+|api/vehicle/[^/;]+/day|api/line/[^/;]+/day|api/vehicles|planer|api/plan|api/plan/stops|api/plan/usual|rozklad|api/schedule|api/schedule/options|heatmapa|api/segments|api/segments/heat|autobus|o-projekcie|polityka-prywatnosci|static/[^;]*|favicon\.ico|robots\.txt|sitemap\.xml|health|not-found)?$
 	# the dev server sets "*" (compose.dev.yml): the password for everything
 	basic_auth {$AUTH_SCOPE:@private} {
 		{$AUTH_USER} {$AUTH_HASH}

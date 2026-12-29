@@ -134,6 +134,12 @@ public class FleetService {
         return Presenter.vehicleDay(vehicle, d, history.vehicleDay(vehicle, d));
     }
 
+    /** All the brigades of a line on a service day (today's when {@code day} is null). */
+    public WebJson.LineDay lineDay(String line, java.time.LocalDate day) {
+        java.time.LocalDate d = day != null ? day : today();
+        return Presenter.lineDay(line, d, history.lineDay(line, d));
+    }
+
     /** The vehicles that ran on a service day (today's when {@code day} is null). */
     public WebJson.DayVehicles vehiclesOn(java.time.LocalDate day) {
         java.time.LocalDate d = day != null ? day : today();

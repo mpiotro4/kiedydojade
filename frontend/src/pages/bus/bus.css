@@ -12,6 +12,21 @@ main.page-main.bus-page { max-width: none; }
   .bus-page .linefield { position: static; }
   .bus-page .linefield-pop { top: auto; margin-top: 4px; width: 100%; }
 }
+/* every brigade of a line, a row each */
+.line-runs-axis { position: relative; height: 16px; margin: 0 9px; font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.line-runs-axis span { position: absolute; transform: translateX(-50%); }
+.line-run { display: block; width: 100%; box-sizing: border-box; margin-bottom: var(--s2); padding: var(--s2); text-align: left; font: inherit;
+  color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; }
+.line-run:hover { background: var(--hover); border-color: var(--soft); }
+.line-run-head { display: flex; flex-wrap: wrap; gap: 2px var(--s3); align-items: baseline; font-size: 13px; }
+.line-run-nums { margin-left: auto; font-variant-numeric: tabular-nums; }
+.line-run svg { display: block; width: 100%; height: 48px; margin-top: var(--s1); }
+.line-run line { vector-effect: non-scaling-stroke; }
+.line-run .hour { stroke: var(--row-line); }
+.line-run .zero { stroke: var(--soft); stroke-dasharray: 3 3; }
+.line-run .delay { stroke-width: 2; stroke-linecap: round; }
+.line-runs-note { font-size: var(--fs-sm); }
+.bus-missing { font-weight: 600; }
 .bus-empty { max-width: 420px; margin: var(--s5) auto; padding: var(--s5); text-align: center; border: 1px solid var(--line); border-radius: var(--radius); }
 .bus-empty b { font-size: var(--fs-lg); }
 .bus-empty p { color: var(--soft); }
