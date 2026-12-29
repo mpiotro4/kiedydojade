@@ -7,6 +7,7 @@ import { pl } from './src/i18n/pl';
 // (WebController, ScheduleController, ...). The dev server does the same, and passes /api to the backend.
 const pages: Record<string, string> = {
   '/': 'map.html',
+  '/planer': 'planner.html',
   '/app': 'planner.html',
   '/dev': 'index.html',
   '/rozklad': 'schedule.html',
@@ -57,6 +58,7 @@ const counterHtml = `<script data-goatcounter="https://mpiotro4.goatcounter.com/
 // __ORIGIN__ is the site's address, filled in by the server (Pages.java), as the build does not know the domain.
 const publicPages: Record<string, { id: keyof typeof pl.seo; path: string }> = {
   'map.html': { id: 'map', path: '/' },
+  'planner.html': { id: 'planner', path: '/planer' },
   'schedule.html': { id: 'schedule', path: '/rozklad' },
   'heatmap.html': { id: 'heatmap', path: '/heatmapa' },
   'bus.html': { id: 'bus', path: '/autobus' },

@@ -22,6 +22,7 @@ class GtfsRefreshJob {
     private final LiveTracking tracking;
     private final TimetableAhead ahead;
     private final boolean saveAtStart;
+    private boolean frequenciesFetched;
 
     GtfsRefreshJob(GtfsDownloader downloader, LiveTracking tracking, TimetableAhead ahead, KiedyProperties props) {
         this.downloader = downloader;
@@ -54,19 +55,22 @@ class GtfsRefreshJob {
 
     /**
      * Self-healing: if the timetable in use has no trips of today (the feed is stale or the night's refresh failed), every
-     * half hour fetch the feed again until it has them.
+     * half hour fetch the feed again until it has them. The same, but once, when an older version of the app has not
+     * unpacked the metro's frequencies.
      */
     @Scheduled(initialDelay = 120_000, fixedDelay = 1_800_000)
     void healStaleTimetable() {
-        if (tracking.hasTimetableForToday()) {
-            return;
+        if (!tracking.hasTimetableForToday()) {
+            log.warn("The timetable in use has no trips of today: fetching the GTFS feed again");
+            refresh();
+        } else if (!frequenciesFetched && downloader.lacksFrequencies()) {
+            log.warn("The unpacked GTFS feed has no metro frequencies: fetching it again");
+            frequenciesFetched = refresh();                         // the feed itself may have none: no use asking again
         }
-        log.warn("The timetable in use has no trips of today: fetching the GTFS feed again");
-        refresh();
     }
 
     @Scheduled(cron = "${kiedy.gtfs-refresh-cron}", zone = "Europe/Warsaw")
-    void refresh() {
+    boolean refresh() {
         log.info("Nightly GTFS refresh started");
         try {
             downloader.refresh();
@@ -74,8 +78,10 @@ class GtfsRefreshJob {
             log.info("Today's timetable reloaded from the new feed");
             saveAhead();
             log.info("Nightly GTFS refresh finished");
+            return true;
         } catch (Exception e) {
             log.error("GTFS refresh failed, keeping the previous feed", e);
+            return false;
         }
     }
 }
